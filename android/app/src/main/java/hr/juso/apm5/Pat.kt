@@ -11,6 +11,7 @@ object O {
     const val FEG_N = 192; const val Q_SIZE = 102
     const val Q_NOTE = 6; const val Q_VEL = 0x16; const val Q_GL = 0x26; const val Q_PIT = 0x36; const val Q_GH = 0x46; const val Q_MUTE = 0x56
     const val NONE = 0x3FFF
+    const val SONG = SIZE; const val MEAS = 256; const val KEYS = SONG + 7 * MEAS; const val NKEY = 36; const val MEM = KEYS + NKEY      // after the pattern: the Song in hand, Pattern Select's keys
     fun seq(t: Int, q: Int, i: Int) = SEQ + Q_SIZE * t + q + i
     fun part(t: Int, m: Int) = PART + 5 * t + m
 }
@@ -133,5 +134,32 @@ object Pattern {
             if (s == 0 || s == 17) { val v = mix2(s); p[el(SCE[i + 1])] = (v shr 7).toByte(); p[el(SCE[i + 1]) + 1] = (v and 127).toByte() }
             else if (s == 14) p[el(0x32)] = p[(if (x < 64) a else b) + 14] else p[el(SCE[i + 1])] = mix(s).toByte() }
         p[O.BAL] = mix(0x13).toByte(); p[O.PART] = mix(0x14).toByte(); p[O.PART + 1] = mix(0x15).toByte(); p[O.PART + 2] = mix(0x16).toByte(); p[O.FXP] = mix(0x17).toByte() }
-    fun patName(n: Int) = if (n < 24) "P.%03d".format(n + 1) else "U.%03d".format(n - 23)
+    fun patName(n: Int, fact: Int) = if (n < fact) "P.%03d".format(n + 1) else "U.%03d".format(n - fact + 1)
+}
+
+/** The Song in hand, in the same memory after the pattern: 256 measures of seven bytes (PROTOCOL.md). A measure sets nothing where it holds 0. */
+object Song {
+    const val END = 255; const val PIT = 0; const val BPM = 1; const val SWING = 2; const val GATE = 3; const val BEAT = 4; const val WAY = 5; const val MUTE = 6
+    val NAMES = arrayOf("PITCH", "BPM", "SWING", "GATE TIME", "BEAT", "PLAY", "MUTES")
+    private val LO = intArrayOf(1, 200, 50, 1, 1, 1, 128); private val HI = intArrayOf(49, 3000, 83, 200, 3, 2, 143)
+    private fun u(m: ByteArray, k: Int, b: Int) = m[O.SONG + 7 * k + b].toInt() and 255
+    private fun w(m: ByteArray, k: Int, b: Int, v: Int) { m[O.SONG + 7 * k + b] = v.toByte() }
+    /** a pattern's code in a measure or on a key: 1.. the factory's, 127.. the player's own */
+    fun code(n: Int, fact: Int) = if (n < fact) n + 1 else 127 + n - fact
+    fun num(c: Int, fact: Int) = if (c == 0 || c == END) -1 else if (c < 127) (if (c <= fact) c - 1 else 0) else fact + c - 127
+    fun pat(m: ByteArray, k: Int) = u(m, k, 0)
+    fun len(m: ByteArray): Int { for (k in 0 until O.MEAS) if (pat(m, k) == END) return k; return O.MEAS }
+    fun setPat(m: ByteArray, k: Int, c: Int) { if (c != END) for (i in len(m) until k) if (pat(m, i) == END) w(m, i, 0, 0); w(m, k, 0, c) }
+    fun get(m: ByteArray, k: Int, e: Int): Int { val v = when (e) { PIT -> u(m, k, 1); BPM -> u(m, k, 2) or (u(m, k, 3) and 15 shl 8); SWING -> u(m, k, 4); GATE -> u(m, k, 5); BEAT -> u(m, k, 3) shr 4 and 3; WAY -> (u(m, k, 3) shr 6).let { if (it > 2) 0 else it }; else -> if (u(m, k, 6) and 128 != 0) u(m, k, 6) and 143 else 0 }
+        return if (v == 0) 0 else v.coerceIn(LO[e], HI[e]) }
+    fun set(m: ByteArray, k: Int, e: Int, v0: Int) { val v = if (v0 == 0) 0 else v0.coerceIn(LO[e], HI[e])
+        when (e) { PIT -> w(m, k, 1, v); BPM -> { w(m, k, 2, v and 255); w(m, k, 3, u(m, k, 3) and 0xF0 or (v shr 8)) }; SWING -> w(m, k, 4, v); GATE -> w(m, k, 5, v); BEAT -> w(m, k, 3, u(m, k, 3) and 0xCF or (v shl 4)); WAY -> w(m, k, 3, u(m, k, 3) and 0x3F or (v shl 6)); else -> w(m, k, 6, v) } }
+    fun any(m: ByteArray, k: Int) = (1..6).any { u(m, k, it) != 0 }
+    /** what is in force at measure k: the last one set, or what the pattern has */
+    fun now(m: ByteArray, k: Int, e: Int): Int { for (i in k downTo 0) get(m, i, e).let { if (it != 0) return it }
+        return when (e) { PIT -> 25; BPM -> Params.bpm.get(m); SWING -> Params.swing.get(m); GATE -> Params.gate.get(m); BEAT -> when (Params.beat.get(m)) { 8 -> 3; 12 -> 2; else -> 1 }; WAY -> 1 + (m[O.REVERSE].toInt() and 1); else -> 128 } }
+    fun playing(m: ByteArray, k: Int, fact: Int): Int { for (i in minOf(k, O.MEAS - 1) downTo 0) num(pat(m, i), fact).let { if (it >= 0) return it }; return -1 }
+    fun shift(m: ByteArray, k: Int, ins: Boolean) { val a = O.SONG + 7 * k; if (ins) { m.copyInto(m, a + 7, a, O.KEYS - 7); m.fill(0, a, a + 7) } else { m.copyInto(m, a, a + 7, O.KEYS); m.fill(0, O.KEYS - 7, O.KEYS); m[O.KEYS - 7] = END.toByte() } }
+    fun clear(m: ByteArray) { for (k in 0 until O.MEAS) for (b in 0..6) w(m, k, b, if (b == 0) END else 0) }
+    fun text(e: Int, v: Int): String = if (v == 0) "----" else when (e) { PIT -> Prm.signed(v - 25); BPM -> "${v / 10}.${v % 10}"; BEAT -> arrayOf("16", "12", "8")[v - 1]; WAY -> if (v == 2) "REVERSE" else "FORWARD"; MUTE -> "S123".mapIndexed { i, c -> if (v shr i and 1 == 1) '-' else c }.joinToString(""); else -> "$v%" }
 }

@@ -15,12 +15,12 @@ class MainActivity : Activity(), Host {
     private lateinit var usb: Usb; private lateinit var link: Link; private lateinit var panel: Panel; private lateinit var sound: Sound; private var after: (() -> Unit)? = null; private var backAt = -9999L
     override fun onCreate(b: Bundle?) { super.onCreate(b)
         usb = Usb(this) { link }; link = Link({ usb.send(it) }) { SystemClock.elapsedRealtime() }
-        getSharedPreferences("app", MODE_PRIVATE).getString("pattern", null)?.let { val d = android.util.Base64.decode(it, 0); if (d.size == O.SIZE) d.copyInto(link.pat) }     // last seen, until the FM-1 is on the cable
+        getSharedPreferences("app", MODE_PRIVATE).getString("pattern", null)?.let { val d = android.util.Base64.decode(it, 0); if (d.size >= O.SIZE) d.copyInto(link.pat, 0, 0, O.SIZE) }     // last seen, until the FM-1 is on the cable
         panel = Panel(this, link, this); link.onChange = { panel.postInvalidateOnAnimation() }; sound = Sound(this) { panel }
         setContentView(panel); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); usb.start(); sound.start(); hide(); intent?.data?.let { open(it) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.data?.let { open(it) } }
     override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f) hide() }
-    override fun onPause() { super.onPause(); getSharedPreferences("app", MODE_PRIVATE).edit().putString("pattern", android.util.Base64.encodeToString(synchronized(link) { link.pat.copyOf() }, 0)).apply() }
+    override fun onPause() { super.onPause(); getSharedPreferences("app", MODE_PRIVATE).edit().putString("pattern", android.util.Base64.encodeToString(synchronized(link) { link.pat.copyOf(O.SIZE) }, 0)).apply() }
     override fun onDestroy() { sound.stop(); usb.stop(); super.onDestroy() }
     @Suppress("DEPRECATION") private fun hide() { if (Build.VERSION.SDK_INT >= 30) { window.setDecorFitsSystemWindows(false); window.insetsController?.let { it.hide(WindowInsets.Type.systemBars()); it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE } }
         else window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE }

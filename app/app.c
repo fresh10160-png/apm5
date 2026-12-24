@@ -302,7 +302,7 @@ static int32_t song_state(int32_t k, eng_ov_t *o)   /* everything set up to meas
         for (e = 0; e < NEV; e++) { v = ev_get(song[i], (uint32_t)e); if (v) w[e] = v; }
     }
     o->on = 64;
-    o->pitch = (int8_t)(w[EV_PIT] ? w[EV_PIT] - 25 : 0);
+    o->pitch = (int8_t)clamp((w[EV_PIT] ? w[EV_PIT] - 25 : 0) + trans, -24, 24);
     if (w[EV_BPM]) { o->on |= 1u; o->bpm10 = (uint16_t)w[EV_BPM]; }
     if (w[EV_GAT]) { o->on |= 2u; o->gate = (uint16_t)w[EV_GAT]; }
     if (w[EV_BEAT]) { o->on |= 4u; o->beat = w[EV_BEAT] == 1 ? 16 : w[EV_BEAT] == 2 ? 12 : 8; }
@@ -388,6 +388,12 @@ static void song_tick(void)              /* the measure to come, made ready whil
     pat_read(p, &P_next);
     ui.want = p;
     eng_next_ready = 1;
+}
+static void transpose(int32_t v)         /* Transpose: heard at once, over a Song's own pitch too */
+{
+    trans = (int8_t)clamp(v, -24, 24);
+    if (sg.run) { eng_ov_t o; song_state(sg.at, &o); eng_pitch = o.pitch; song_again(); }
+    else { eng_pitch = trans; if (eng_ov.on == 64u) eng_ov.pitch = trans; }
 }
 static void psel(int32_t n)              /* Pattern Select: now, next, or after those already asked for */
 {
@@ -858,7 +864,7 @@ static void ph_status(uint32_t now)
     f[n++] = sg.n;
     f[n++] = (uint8_t)(sg.at >> 7); f[n++] = (uint8_t)(sg.at & 127); f[n++] = (uint8_t)(sg.cur >> 7); f[n++] = (uint8_t)(sg.cur & 127);
     f[n++] = (uint8_t)psq_n; f[n++] = (uint8_t)(psq_n ? psq[0] >> 7 : 0); f[n++] = (uint8_t)(psq_n ? psq[0] & 127u : 0);
-    f[n++] = (uint8_t)(eng_pitch + 64); f[n++] = EV.lead; f[n++] = set.metro;
+    f[n++] = (uint8_t)((ui.km == KM_KEY || !sg.run ? trans : eng_pitch) + 64); f[n++] = EV.lead; f[n++] = set.metro; f[n++] = (uint8_t)NFACT;
     for (i = 5; i < n; i++) if (i != 32u && f[i] != last[i - 5u]) d = 1;   /* (32: the load) */
     if (now - at < (d ? 30u : 400u)) return;
     for (i = 5; i < n; i++) last[i - 5u] = f[i];
@@ -891,7 +897,7 @@ static void phone_tick(uint32_t now)
         ph_sync += k;
     }
     if (ph_sync < MEM_N) return;
-    for (i = mem_diff(4), m = 0; i < MEM_N && m < 6u; i = mem_diff(i + 1u)) {
+    for (i = mem_diff(4), m = 0; i < MEM_N && m < 12u; i = mem_diff(i + 1u)) {
         k = i;
         while (k + 1u < MEM_N && k + 1u - i < 80u && (*mem(k + 1u) != told[k + 1u] || (k + 2u < MEM_N && *mem(k + 2u) != told[k + 2u]))) k++;
         if (plat_sysex_room() < 2u * (k + 1u - i) + 24u) return;
@@ -995,7 +1001,7 @@ static void phone_in(const uint8_t *p, uint32_t n)
     case 0x27: if (n > 3u && v2 < NMEAS) song_shift((int32_t)v2, p[3] & 1u); break;
     case 0x28: if (v < 3u) { set.metro = (uint8_t)v; plat_store_save(OBJ_SETTINGS, &set, sizeof set); } break;
     case 0x29: eng_half(v & 1u); break;
-    case 0x2A: eng_pitch = trans = (int8_t)clamp((int32_t)v - 64, -24, 24); break;
+    case 0x2A: transpose((int32_t)v - 64); break;
     default: break;
     }
     ui.redraw = 1;
@@ -1204,7 +1210,7 @@ static void press(uint32_t k, int shift)
     case B_HOME:
         if (!shift) { section(S_HOME); break; }
         ui.km = ui.km == KM_KEY ? KM_PLAY : KM_KEY; ui.seq = 0;
-        eng_pitch = trans = 0;
+        transpose(0);
         app_say("KEYS", ui.km ? "TRANSPOSE" : "PLAY");
         break;
     case B_FX: if (shift) { eng_half(0); app_say("NEXT BAR", "HALF TIME"); } else section(S_FX); break;
@@ -1216,7 +1222,7 @@ static void press(uint32_t k, int shift)
     case B_SEQ:
         ui.saving = 0; ui.khold = 0;
         if (shift) { ui.km = ui.km == KM_SEL ? KM_PLAY : KM_SEL; ui.seq = 0; app_say("KEYS", ui.km ? "PATTERN SELECT" : "PLAY"); }
-        else if (ui.km) { if (ui.km == KM_KEY) eng_pitch = trans = 0; ui.km = KM_PLAY; app_say("KEYS", "PLAY"); }
+        else if (ui.km) { if (ui.km == KM_KEY) transpose(0); ui.km = KM_PLAY; app_say("KEYS", "PLAY"); }
         else { ui.seq ^= 1u; ui.view = V_PAGE; app_say(ui.seq ? "STEPS" : "KEYS", TRK[cur_trk]); }
         break;
     case B_PLAY:
@@ -1282,8 +1288,8 @@ static void key_play(uint32_t k, int down)
         int32_t n = cur_trk ? 36 + (int32_t)k + 12 * ui.oct : 53 + (int32_t)k + 12 * ui.oct;
         if (n < 0 || n > (cur_trk ? 120 : 127)) return;
         if (ui.km == KM_KEY) {           /* Transpose: C3 is the pattern as it is */
-            eng_pitch = trans = (int8_t)clamp(53 + (int32_t)k + 12 * ui.oct - 60, -24, 24);
-            sgn(eng_pitch, t); app_say("TRANSPOSE", t);
+            transpose(53 + (int32_t)k + 12 * ui.oct - 60);
+            sgn(trans, t); app_say("TRANSPOSE", t);
             return;
         }
         v = set.vel ? set.vel : touch_vel(k);
@@ -1328,7 +1334,7 @@ static void lights(uint32_t btn)
         }
         b |= 1u << B_SEQ;
     } else if (ui.km == KM_KEY) {
-        for (i = 0; i < NKEYS; i++) if (53 + (int32_t)i + 12 * ui.oct - 60 == eng_pitch) k |= 1u << i;
+        for (i = 0; i < NKEYS; i++) if (53 + (int32_t)i + 12 * ui.oct - 60 == trans) k |= 1u << i;
         b |= 1u << B_HOME;
     } else if (ui.seq) {
         for (i = 0; i < 16u; i++) {
@@ -1764,7 +1770,7 @@ static void draw_seq(void)
         char u[40];
         uint32_t k;
         cv_rect(0, 3, 240, 20, COL_BG);
-        if (ui.km == KM_KEY) { u[0] = 0; cat(u, "TRANSPOSE  "); sgn(eng_pitch, b); cat(u, b); cv_text(6, 5, &FONT_XS, u, COL_HI); }
+        if (ui.km == KM_KEY) { u[0] = 0; cat(u, "TRANSPOSE  "); sgn(trans, b); cat(u, b); cv_text(6, 5, &FONT_XS, u, COL_HI); }
         else {
             int32_t x = cv_text(6, 5, &FONT_XS, "SELECT  ", COL_OR);
             pat_name(ui.pat, b); x = cv_text(x, 5, &FONT_XS, b, COL_HI) + 8;

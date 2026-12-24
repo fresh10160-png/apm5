@@ -627,7 +627,7 @@ static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
     d->n = s->n; d->at = 0; d->age = ++dage;
     d->pred = 0; d->idx = 0; d->fr = 0.0f; d->sm = d->s0 = 0.0f; d->s1 = ima(d); d->s2 = ima(d);
     d->step = (float)s->rate / SR * fm_exp2f(((float)pitch + (float)s->tune * 0.01f) / 12.0f);
-    d->a = vel * vel * (float)s->gain * (1.0f / 128.0f);
+    d->a = vel * fm_sqrtf(vel) * (float)s->gain * (1.0f / 128.0f);   /* (measured: the power of 1.5) */
     d->env = 1.0f; d->off = 0; d->rel = 1.0f;
     d->trk = (uint8_t)trk;
     pan = P.part[trk][M_PAN] ? ((float)P.part[trk][M_PAN] - 64.0f) * (1.0f / 63.0f) : (float)(int32_t)rnd(&seed) * TOF * 0.8f;
@@ -1476,7 +1476,7 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
             sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
         for (i = 0; i < CT; i++) {       /* out: clean to -3 dB, rounded off above */
-            float a = ol[i], b = or_[i], q;
+            float a = ol[i] * 0.84f, b = or_[i] * 0.84f, q;   /* room for the drums' heads: recordings have 14 dB of it */
             SM(gm, gt, 0.004f);
             q = fm_fabsf(a); if (q > 0.7f) { q = 0.7f + 0.3f * (1.0f - 1.0f / (1.0f + (q - 0.7f) * (1.0f / 0.3f))); a = a < 0.0f ? -q : q; }
             q = fm_fabsf(b); if (q > 0.7f) { q = 0.7f + 0.3f * (1.0f - 1.0f / (1.0f + (q - 0.7f) * (1.0f / 0.3f))); b = b < 0.0f ? -q : q; }

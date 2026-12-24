@@ -122,6 +122,6 @@ it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing ano
 
 - **From Yamaha's documents:** the voice structure, all parameters and their ranges, wave shapes, 21 LFO waves, six filter types, the control matrix, effect tables, sequencer and Free EG rules.
 - **Fitted to 192 of Yamaha's own AN1x voices:** envelope times, LFO speeds, FM strength, the resonance that sings by itself.
-- **Compared with recordings of a real AN200:** the kick's shape, the balance of low and high, how clean the filter stays. From 250 Hz to 8 kHz, in half octaves, the average of our 64 patterns lies within 3 dB of theirs; around 60 Hz theirs have about 5 dB more.
-- **Estimated:** the cutoff's frequencies, the filter's exact curve, the three Inner waves, distortion. No AN200 was at hand; a recording with known settings would settle these.
-- **APM-5's own:** the 121 rhythm sounds, in the original list's order and kinds, the 64 factory patterns and the three factory Songs. None of Yamaha's samples or patterns are here.
+- **Measured on recordings of an AN200:** 40 of the rhythm sounds and two of the basses (pitch curves, levels and decay times), how velocity sets their loudness, and the balance of the whole. The recordings, 23 patterns as audio and most as MIDI too, are P. J. Drongowski's ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)). In half octaves from 60 Hz to 11 kHz the middle of our 64 patterns lies within 3 dB of theirs, but for 5 dB more around 500 Hz.
+- **Estimated:** the cutoff's frequencies, the filter's exact curve (three candidates fit a recorded bass equally well), the three Inner waves, distortion, the other rhythm sounds. No AN200 was at hand; a recording with known settings would settle these.
+- **APM-5's own:** the 121 rhythm sounds, all synthesised, in the original list's order and kinds, the 64 factory patterns and the three factory Songs. None of Yamaha's samples or patterns are here.

@@ -104,8 +104,8 @@ footer.wrap { padding: 10px 16px 40px; }
   </div></section>
   <section class="sec"><h2 class="bar"><span class="num">2</span>App, on the Android phone</h2><div class="plate">
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
-    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.2.1.apk" download>Download the app</a></p>
-    <p class="small sum">Version 0.2.1, 93 KB. SHA-256: <code>5bdcb50bd96b3aba351cf2426e61b9d3804290c63cdac06bb16fff28e5e1a390</code></p>
+    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.3.0.apk" download>Download the app</a></p>
+    <p class="small sum">Version 0.3.0, 117 KB. SHA-256: <code>e92dd955326340f4b95ebf0682345d3c3bd83804388420ed316432ba4f684fe5</code></p>
   </div></section>
   <section class="sec"><h2 class="bar"><span class="num">3</span>Join them</h2><div class="plate">
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app. FM-1 CONNECTED lights up and the loaded pattern appears.</p>
@@ -1136,7 +1136,7 @@ const log = (t) => {
   if (atEnd) el.scrollTop = el.scrollHeight;
 };
 let image = null, boot = null, res = null;
-const meta = {"version": "0.2.1", "product": "FM-1_57000201", "pkg": "../firmware/apm-5-0.2.1.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
+const meta = {"version": "0.3.0", "product": "FM-1_57000300", "pkg": "../firmware/apm-5-0.3.0.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
 /* the firmware's own steps around an install (its site's install_app script, or none): before(midi, ui) runs before
    anything is written, may ask (ui.ask) and returns its state, or false to stop there; after(midi, ui, state) once
    the new firmware has started (it waits for it itself). A failure in after is said, the install stays done */

@@ -76,7 +76,7 @@ nav a { padding: 6px 0; }
 <header class="wrap">
   <div class="panel">
     <div class="top">
-      <div id="led" role="img" aria-label="Version 0.2.1"></div>
+      <div id="led" role="img" aria-label="Version 0.3.0"></div>
       <h1>APM-5</h1>
       <p class="lede">Your FM-1 and your Android phone as one groovebox. The FM-1 makes the sound, the phone is the panel, one USB cable joins them.</p>
     </div>
@@ -87,30 +87,35 @@ nav a { padding: 6px 0; }
 <main>
   <div class="steps">
     <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware</h2><div class="plate"><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div></section>
-    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.2.1.apk" download>Download the app</a></div></section>
+    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.3.0.apk" download>Download the app</a></div></section>
     <section class="sec"><h2 class="bar"><span class="num">3</span>Cable</h2><div class="plate"><p>Close the installer's tab, connect the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div></section>
   </div>
   <section class="sec"><h2 class="bar">Listen</h2><div class="plate">
     <audio controls preload="none" src="app/demo.mp3"></audio>
-    <p class="small">Ten factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Night Bus, Dusty 88, Ice Bells, Iron Line, FEG Rider, Hoover 91, Cold Keys, Tube Stab, Rust Drone. Rendered by the firmware's own code.</p>
+    <p class="small">Twelve of the 64 factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Open Road, Dusty 88, Reese, Iron Line, Pluck Side, Horn Sect, FEG Rider, Glass Step, Block Rock, Dub Chord, End Titles. Rendered by the firmware's own code.</p>
   </div></section>
   <section class="sec"><h2 class="bar">Two halves, one pattern</h2><div class="plate">
     <p>Turn a knob on either and it moves on the other. Touch a section on the phone and the FM-1's four knobs go there.</p>
+    <p>Every pattern is also a preset, and the synth's sound can be chosen by itself. Take only the voice, the synth's steps or the rhythm out of any of the 64, and hear it at once in yours. Then line patterns up from the keys, or write a Song of up to 256 measures.</p>
+    <p>The app opens AN200 dumps, AN1x voices and MIDI files of patterns you have, and saves a backup of everything on the FM-1.</p>
     <div class="two">
+      <figure><img class="shot" loading="lazy" src="manual/img/patterns.webp" width="1600" height="720" alt="PATTERNS: a list of patterns, with buttons for what a tap takes"><figcaption class="small">PATTERNS: a tap takes all of it, or only the voice, steps or rhythm</figcaption></figure>
+      <figure><img class="shot" loading="lazy" src="manual/img/song.webp" width="1600" height="720" alt="SONG: measures in rows of sixteen, the settings of one below"><figcaption class="small">SONG: patterns in a row, and what each measure sets</figcaption></figure>
       <figure><img class="shot" loading="lazy" src="manual/img/steps.webp" width="1600" height="720" alt="STEPS: four tracks of sixteen steps, the synth's notes below"><figcaption class="small">STEPS: four tracks at once, notes and velocity drawn by finger</figcaption></figure>
       <figure><img class="shot" loading="lazy" src="manual/img/freeeg.webp" width="1600" height="720" alt="FREE EG: two curves over four bars"><figcaption class="small">FREE EG: four curves that move any parameter</figcaption></figure>
     </div>
   </div></section>
   <section class="sec"><h2 class="bar">How close to an AN200</h2><div class="plate"><dl>
     <dt>Documented</dt><dd>The voice, every parameter and its range, the control matrix, the sequencer and Free EG follow Yamaha's published manuals.</dd>
+    <dt>Measured</dt><dd>The rhythm sounds, on <a href="https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples">Legowelt's single hits</a> of the DX200, which has the same ones, and on <a href="https://sandsoftwaresound.net/yamaha-an-200-crate-digging/">P. J. Drongowski's recordings</a> of an AN200.</dd>
     <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
-    <dt>Estimated</dt><dd>The filter's exact frequencies and the distortion. No AN200 was at hand to compare with.</dd>
-    <dt>Its own</dt><dd>All 121 rhythm sounds and 24 patterns. None of Yamaha's samples or patterns are in it.</dd>
+    <dt>Estimated</dt><dd>The filter's exact curve and frequencies, the distortion and the sound of the effects. No AN200 was at hand.</dd>
+    <dt>Its own</dt><dd>All 121 rhythm sounds, synthesised, and 64 patterns. None of Yamaha's samples or patterns are in it.</dd>
     <dt>Tested</dt><dd>In a simulator and on an emulation of the FM-1's chip, and the app against the same firmware. Not yet on a real FM-1.</dd>
   </dl></div></section>
 </main>
 <footer class="wrap">
-  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.2.1.fwsc">apm-5-0.2.1.fwsc</a></nav>
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.3.0.fwsc">apm-5-0.3.0.fwsc</a></nav>
   <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
 </footer>
 <script>
@@ -123,7 +128,7 @@ function leds(el, text) {
   el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => `<path d="${d}" fill="${(S[x.c] || 0) >> k & 1 ? "#ff282c" : "#2c0a0c"}"/>`).join("") + `<circle cx="19" cy="29" r="1.6" fill="${x.dot ? "#ff282c" : "transparent"}"/></g>`).join("") + "</g></svg>";
 }
 
-leds(document.getElementById("led"), "0.2.1");
+leds(document.getElementById("led"), "0.3.0");
 </script>
 </body>
 </html>

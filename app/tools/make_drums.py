@@ -217,36 +217,66 @@ SI = [-24, -14, 0, -3, -20, -60, -20, -21, -40, -12, -17, -40, -34, -40, -40, -4
 t = T(.44); f = 261.63 * (1 + .17 * np.exp(-t / .022)) * (1 + .034 * np.where(t > .1, (t / .080 % 1) - .5, 0)); add(116, hs(f, SI) * lev(t, (0, 2), (50, -1), (100, -4), (150, -8), (200, -11), (300, -17), (440, -26)), 12000)
 n = 902; k = np.arange(n * 2); w = 2 * np.pi * k / n; p = 2 * np.pi * 112 * k / n + 1056 * .078 / 9.42 * np.sin(w); held(117, np.sin(p) + .45 * np.sin(2 * p) + .22 * np.sin(3 * p), 8500, n)
 t = T(.80); f = glide(t, (0, 550), (20, 412), (40, 292), (60, 211), (80, 152), (92, 138), (100, 142), (120, 203), (140, 290), (160, 397), (185, 525)) * (1 + .025 * np.sin(2 * np.pi * 7 * t) * (t > .185)); add(118, hs(f, lambda h, F: 1 / h ** 1.25, 9000) * lev(t, (0, 1), (25, 0), (50, -1), (100, -3), (150, -5), (200, -7), (300, -11), (400, -15), (600, -23), (800, -32)), 16000)
-# how loud each is beside the others: the peaks of the hits, which were recorded at one level (effects and claves louder, as in whole patterns)
-PEAK = {0: 85, 12: 100, 24: 85, 36: 111, 37: 112, 38: 110, 39: 106, 40: 119, 41: 108, 42: 97, 43: 105, 44: 86, 45: 75, 46: 63, 47: 94, 48: 107, 49: 87, 50: 102, 51: 90, 52: 67, 53: 81, 54: 90, 55: 106, 56: 120, 57: 74, 58: 98, 59: 89, 60: 51, 61: 51, 62: 97, 63: 120, 64: 120, 65: 68, 66: 58, 67: 62, 68: 75, 69: 87, 70: 106, 71: 98, 72: 111, 73: 88, 74: 94, 75: 34, 76: 51, 77: 65, 78: 62, 79: 65, 80: 42, 81: 61, 82: 39, 83: 86, 84: 101, 85: 97, 86: 52, 87: 65, 88: 66, 89: 50, 90: 107, 91: 50, 92: 31, 93: 107, 94: 75, 95: 75, 96: 80, 97: 104, 98: 125, 99: 91, 100: 68, 101: 125, 102: 82, 103: 87, 104: 118, 105: 90, 106: 79, 107: 95, 108: 85, 109: 85, 110: 80, 111: 75, 112: 70, 113: 75, 114: 82, 115: 75, 116: 90, 117: 89, 118: 69, 119: 109, 120: 86}
-for i, g in PEAK.items():
-    if len(S[i]) == 4: S[i] = S[i][:2] + (g / 100, 0)
+# What a second round of measuring showed: beside the hits, the sounds above were 2 to 5 dB quieter at the same peak and short of their lowest octave,
+# so thin and hidden under the synth. HIT makes the ones that were furthest off anew, FINISH fills out the others octave by octave and drives them until
+# they are as dense, LEVEL is how loud each one is at the level all the hits were recorded at (effects louder, as in whole patterns).
+from drum_hits import HIT, FINISH, LEVEL
+NB = [250 * 2 ** (k / 2) for k in range(13)]
+_M = np.random.default_rng(23).uniform(-1, 1, 1 << 17); _B = {}
+def nband(n, k):
+    if k not in _B: F = np.fft.rfft(_M); f = np.maximum(np.fft.rfftfreq(len(_M), 1 / SR), 1); y = np.fft.irfft(F * np.exp(-.5 * (np.log2(f / NB[k]) / .2) ** 2)); _B[k] = y / np.sqrt((y ** 2).mean())
+    return np.take(_B[k], np.arange(k * 3000, k * 3000 + n), mode='wrap')
+def hit(q):
+    n = int(q['ms'] * 44.1); t = np.arange(n) / 44.1; o = np.zeros(n); P = q['t']; at = lambda z: 10 ** (np.interp(t, P, z) / 20)
+    if q['hz']:
+        p = 2 * np.pi * np.cumsum(np.exp(np.interp(t, P, np.log(q['hz'])))) / SR + q['ph']
+        for h, z in enumerate(q['tone'], 1): o += at(z) * np.sin(h * p)
+    for on, f, a, d in q['ring']: u = np.maximum(t - on, 0); o += (t >= on) * 10 ** (a / 20) * np.exp(-u / d) * np.sin(2 * np.pi * f * u / 1000)
+    for k, z in enumerate(q['noise']):
+        if z: o += nband(n, k) * at(z)
+    return np.tanh(o * q['drive']) if q['drive'] else o
+def finish(x, g, dr):                    # octave gains, minimum phase: nothing sounds before the stroke
+    n = 1 << int(np.ceil(np.log2(len(x) + 8192))); f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1); m = np.interp(np.log2(f), np.log2([45, 90, 180, 350, 700, 1400, 2800, 5600, 11200]), g) * np.log(10) / 20
+    w = np.zeros(n); w[0] = w[n // 2] = 1; w[1:n // 2] = 2; y = np.fft.irfft(np.fft.rfft(x, n) * np.exp(np.fft.rfft(np.fft.irfft(m, n) * w)), n)[:len(x)]; y /= np.abs(y).max(); return np.tanh(y * dr) / np.tanh(dr) if dr else y
+for i, (r, q) in HIT.items(): add(i, hit(q), r)
+for i, (g, dr) in FINISH.items(): S[i] = (finish(S[i][0], g, dr),) + S[i][1:]
+for i, x in S.items():
+    if len(x) == 4: S[i] = x[:2] + (LEVEL.get(i, 85) / 100, 0)
 
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767]
 IDX = [-1, -1, -1, -1, 2, 4, 6, 8]
-def adpcm(x):
-    p = i = 0; out = []; back = []
-    for v in x:
-        st = STEP[i]; d = int(v) - p; c = 0
-        if d < 0: c = 8; d = -d
-        if d >= st: c |= 4; d -= st
-        if d >= st >> 1: c |= 2; d -= st >> 1
-        if d >= st >> 2: c |= 1
-        q = st >> 3
-        if c & 4: q += st
-        if c & 2: q += st >> 1
-        if c & 1: q += st >> 2
-        p = max(-32768, min(32767, p - q if c & 8 else p + q)); i = max(0, min(88, i + IDX[c & 7])); out.append(c); back.append(p)
-    if len(out) & 1: out.append(0)
-    return bytes(out[k] | out[k + 1] << 4 for k in range(0, len(out), 2)), np.array(back)
+def adpcm(X, keep=24):                   # all sounds at once; of every path through the codes the `keep` best go on, and the first step size is chosen too
+    ST = np.array(STEP); IX = np.array(IDX); m = len(X); n = max(map(len, X)); Y = np.zeros((m, n)); L = np.array([len(x) for x in X])
+    for j, x in enumerate(X): Y[j, :len(x)] = x
+    codes = np.arange(16); lo = codes & 7; sg = np.where(codes & 8, -1, 1)
+    p = np.zeros((m, 89), int); i = np.tile(np.arange(89), (m, 1)); e = np.zeros((m, 89)); back = []; sel = []; r = np.arange(m)[:, None]
+    for t in range(n):
+        st = ST[i][:, :, None]; d = (st >> 3) + np.where(lo & 4, st, 0) + np.where(lo & 2, st >> 1, 0) + np.where(lo & 1, st >> 2, 0)
+        q = np.clip(p[:, :, None] + sg * d, -32768, 32767); c = e[:, :, None] + (q - Y[:, t, None, None]) ** 2; k = c.shape[1]; c = c.reshape(m, -1)
+        o = np.argpartition(c, keep, 1)[:, :keep]; back.append(o // 16); sel.append(o % 16); e = c[r, o]; e -= e.min(1)[:, None]; p = q.reshape(m, -1)[r, o]; i = np.clip(i[r, o // 16] + IX[lo[o % 16]], 0, 88)
+        done = t + 1 >= L; e[done] = np.where(np.arange(keep) == e[done].argmin(1)[:, None], 0, 1e18) if done.any() else e[done]
+    w = e.argmin(1); C = np.zeros((m, n), int); q = np.arange(m)
+    for t in range(n - 1, -1, -1): C[:, t] = sel[t][q, w]; w = back[t][q, w]
+    out = []
+    for j in range(m):
+        c = C[j, :L[j]]; k = int(w[j]); pr = 0; b = np.empty(L[j]); i0 = k
+        for t, v in enumerate(c):
+            st = STEP[k]; d = (st >> 3) + (st if v & 4 else 0) + (st >> 1 if v & 2 else 0) + (st >> 2 if v & 1 else 0); pr = max(-32768, min(32767, pr - d if v & 8 else pr + d)); k = max(0, min(88, k + IDX[v & 7])); b[t] = pr
+        c = np.append(c, 0) if len(c) & 1 else c; out.append((bytes([i0]) + bytes((c[::2] | c[1::2] << 4).tolist()), b))   # the first byte: the step size to begin with
+    return out
 data = bytearray(); tab = [None] * 121; done = {}
 wav = sys.argv[sys.argv.index('--wav') + 1] if '--wav' in sys.argv else None
 if wav: os.makedirs(wav, exist_ok=True)
+Y = {}
+for i in range(121):
+    if len(S[i]) == 4: x, rate = S[i][:2]; k = gcd(rate, SR); y = x if i in LOOP else resample_poly(x, rate // k, SR // k); Y[i] = y / max(1e-9, np.abs(y).max()) * 30500
+order = sorted(Y, key=lambda i: len(Y[i])); CODE = {}
+for k in range(0, len(order), 22): g = order[k:k + 22]; CODE.update(zip(g, adpcm([Y[i] for i in g])))   # the short ones together
 for i in range(121):
     e = S[i]
     if len(e) == 2: b, k = e; o, n, lp0, r, g, fl, _ = done[b]; tab[i] = (o, n, lp0, r, g, fl, k * 100); continue
-    x, rate, gain, tune = e; k = gcd(rate, SR); lp0, fl = LOOP.get(i, (0, 0)); y = x if i in LOOP else resample_poly(x, rate // k, SR // k); y = y / max(1e-9, np.abs(y).max()) * 30500
-    c, back = adpcm(y); done[i] = tab[i] = (len(data), len(y), lp0, rate, min(255, int(round(gain * 100))), fl, tune); data += c
+    x, rate, gain, tune = e; lp0, fl = LOOP.get(i, (0, 0)); y = Y[i]; c, back = CODE[i]
+    done[i] = tab[i] = (len(data), len(y), lp0, rate, min(255, int(round(gain * 100))), fl, tune); data += c
     if wav:
         w = wave.open(f'{wav}/{i:03d}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); z = back if i not in LOOP else np.concatenate([back] + [back[lp0:]] * int(1 + 2.5 * rate / (len(back) - lp0)))[:int(2.5 * rate)] * (np.exp(-np.maximum(np.arange(int(2.5 * rate)) - lp0, 0) / rate / (fl / 10)) if fl else 1); w.writeframes(np.asarray(z).astype('<i2').tobytes()); w.close()
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

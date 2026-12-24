@@ -19,7 +19,7 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 | | |
 |---|---|
 | `app/` | the firmware: `dsp/engine.c` the sound and the sequencer, `app.c` panel, screen, MIDI, SysEx, the phone |
-| `app/tools/` | makes the rhythm sounds (from the numbers in `drum_fit.py`) and the factory patterns |
+| `app/tools/` | makes the rhythm sounds (from the numbers in `drum_fit.py` and `drum_hits.py`) and the factory patterns |
 | `app/tests/` | scripts for the simulator, the phone link (`phone.py`, `work.py`), measurements (`level.py`, `solo.py`) |
 | `android/` | the app, in Kotlin |
 | `site/` | the site: `make.py` |

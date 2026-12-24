@@ -635,7 +635,7 @@ static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
     }
     d->p = DRUM_DATA + s->off;
     d->n = s->n; d->at = 0; d->age = ++dage; d->loop = s->loop; d->fall = s->fall; d->in = 0;
-    d->pred = 0; d->idx = 0; d->fr = 0.0f; d->sm = d->s0 = 0.0f; d->s1 = ima(d); d->s2 = ima(d);
+    d->pred = 0; d->idx = *d->p++; d->fr = 0.0f; d->sm = d->s0 = 0.0f; d->s1 = ima(d); d->s2 = ima(d);
     d->step = (float)s->rate / SR * fm_exp2f(((float)pitch + (float)s->tune * 0.01f) / 12.0f);
     d->a = vel * fm_sqrtf(vel) * (float)s->gain * (1.0f / 128.0f);   /* (measured: the power of 1.5) */
     d->env = 1.0f; d->off = 0; d->rel = 1.0f;
@@ -1464,13 +1464,13 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
         /* the parts */
         pl = LP.pan < 1.0f ? 0.0f : (LP.pan - 64.0f) * (1.0f / 63.0f);
         pr = fm_minf(1.0f + pl, 1.0f); pl = fm_minf(1.0f - pl, 1.0f);
-        v = lv7(LP.vol) * 1.6f;
+        v = lv7(LP.vol) * 1.2f;                    /* beside the rhythm as in recordings of the instrument: about as loud as all of it */
         SM(sl, v * pl, 0.1f); SM(sr_, v * pr, 0.1f);
         ins = P.fx_type != 0u;           /* flanger, phaser, amp: the amount fades the track into it; delay, reverb: a send */
         for (i = 0; i < CT; i++) { ol[i] = or_[i] = xl[i] = xr[i] = 0.0f; sl_[i] = syn[i] * sl; sr2[i] = syn[i] * sr_; }
         for (t = 0; t < 4u; t++) {
             const float *a = t ? dbus[t - 1u][0] : sl_, *b = t ? dbus[t - 1u][1] : sr2;
-            float g = t ? lv7((float)P.part[t][M_VOL]) * 0.9f : 1.0f, w = (t ? (float)P.part[t][M_SEND] : LP.send) * (1.0f / 127.0f), d;
+            float g = t ? lv7((float)P.part[t][M_VOL]) : 1.0f, w = (t ? (float)P.part[t][M_SEND] : LP.send) * (1.0f / 127.0f), d;
             SM(wetg[t], ins ? w : w * w, 0.1f);
             w = wetg[t];
             d = ins ? 1.0f - w : 1.0f;

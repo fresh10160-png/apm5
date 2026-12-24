@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APM-5: APM-5 manual</title>
+<meta name="description" content="APM-5 manual for APM-5, a firmware for the M-VAVE FM-1.">
+<style>
+/* paper and ink: warm white paper, ink-blue type, vermilion for what is played, mustard for asides; a shade of the
+   paper for code and callouts (CTL-1's; a firmware may restyle its site) */
+:root {
+  --paper: #e9ecf2; --sheet: #d9dee8; --rule: #b3bccb; --ink: #193850; --muted: #465364;
+  --hot: #e8a238; --hot-t: #f6e2bd; --cool: #e8a238; --cool-t: #f6e2bd;
+  --hot-ink: #8f5608;                                 /* the vermilion as text: 4.5:1 on the paper */
+  color-scheme: light;
+}
+body {
+  background: var(--paper); color: var(--ink); margin: 0;
+  font: 400 17px/1.6 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  padding-inline: 16px; padding-block: 32px 64px;
+}
+main { max-width: 46rem; margin: 0 auto; }
+.page > .site { max-width: 46rem; margin-inline: auto; }
+main:focus { outline: none; }
+h1, h2, h3 { font-family: inherit; text-wrap: balance; line-height: 1.2; }
+h1 { font-size: 2.2rem; font-weight: 700; margin: 0 0 .4rem; letter-spacing: .02em; }
+h2 { font-size: 1.3rem; font-weight: 700; margin: 3rem 0 .8rem; padding-top: .8rem; border-top: 2px solid var(--ink); }
+h2 .num { color: var(--hot); margin-right: .5em; font-variant-numeric: tabular-nums; }
+h3 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 .5rem; }
+p, li { max-width: 65ch; }
+p { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; margin: 0 0 1rem; }
+li { margin: .2rem 0; }
+li::marker { color: var(--hot); }
+strong { font-weight: 700; }
+a { color: var(--ink); text-decoration-color: var(--hot); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { background: var(--hot-t); }
+:focus-visible { outline: 3px solid var(--hot-ink); outline-offset: 2px; }
+.skip { position: absolute; left: 16px; top: -100px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 0 0 6px 6px; z-index: 1; }
+.skip:focus { top: 0; }
+code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .86em; }
+code { background: var(--sheet); padding: .08em .35em; border-radius: 3px; }
+pre { background: var(--sheet); border-radius: 6px; padding: 14px 16px; overflow-x: auto; line-height: 1.45; margin: 0 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: inherit; }
+hr { display: none; }
+.table { overflow-x: auto; margin: 0 0 1.3rem; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: .45rem .7rem .45rem 0; border-bottom: 1px solid var(--rule); }
+th { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; color: var(--muted); border-bottom: 2px solid var(--ink); }
+td:first-child { white-space: nowrap; }
+.lede { margin-bottom: 1.6rem; }
+.status { background: var(--sheet); border-radius: 6px; padding: 12px 16px; }
+.status p { margin: 0; }
+.site { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.2rem; margin: 0 0 1.6rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); }
+.site .home { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; color: var(--ink); text-decoration: none; }
+.site .home:hover { color: var(--hot-ink); background: none; }
+.site nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: .2rem 1rem; font-size: .92rem; }
+.site nav a { color: var(--ink); text-underline-offset: 3px; }
+.site nav a[aria-current] { text-decoration: none; color: var(--hot-ink); }
+a.home { color: inherit; text-decoration: none; }
+a.home:hover { background: none; color: var(--hot-ink); }
+main > a.home { display: inline-block; font-size: .9rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+.callout { border-left: 4px solid var(--cool); background: var(--cool-t); padding: 10px 16px; margin: 0 0 1.2rem; max-width: 65ch; border-radius: 0 6px 6px 0; }
+.callout p { margin: 0; }
+details { background: var(--sheet); border-radius: 6px; padding: 0 16px; margin: 0 0 1.2rem; }
+details > summary { cursor: pointer; padding: 10px 0; }
+details[open] > summary { margin-bottom: .4rem; }
+details > :last-child { margin-bottom: 1rem; }
+.swatch { display: inline-block; width: .7em; height: .7em; margin-right: .4em; vertical-align: .02em; }
+nav.contents ol { columns: 2 14rem; column-gap: 2rem; padding-left: 1.3rem; }
+.figs { display: flex; flex-wrap: wrap; gap: 20px; margin: .4rem 0 1.6rem; }
+figure { margin: 0; flex: 0 1 auto; }
+figure img { display: block; max-width: 100%; height: auto; }
+figure.shot img { width: 300px; image-rendering: pixelated; border-radius: 4px; box-shadow: 0 0 0 1px var(--rule); }
+figure.wide { flex-basis: 100%; }
+figure.wide img { width: 100%; }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: .4rem; max-width: 300px; }
+figure.wide figcaption { max-width: none; }
+nav.contents li { break-inside: avoid; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+figure.shot { flex-basis: 100%; } figure.shot img { width: 100%; image-rendering: auto; border-radius: 8px; box-shadow: none; } figure.shot img[src$="fm1.png"] { width: 280px; image-rendering: pixelated; } figcaption { max-width: none; } td:first-child { font-weight: 700; padding-right: 1.2rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="page">
+<main id="content" tabindex="-1">
+<a class="home" href="../">APM-5</a>
+<h1>APM-5 manual</h1>
+<p>APM-5 turns an M-VAVE FM-1 and an Android phone into one groovebox, built on the documented structure of the Yamaha AN200: five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes and a four-track Free EG.</p>
+<div class="figs"><figure class="shot"><img src="img/panel.webp" alt="The app: every control of the synth on the phone" loading="lazy"><figcaption>The app</figcaption></figure></div>
+<h2 id="install">Install</h2>
+<p>Back up your own sounds from the firmware you have now: APM-5 can overwrite them when it saves. Then open the <a href="../install/">installer</a> in Chrome or Edge, on the phone or on a computer, and follow its three steps.</p>
+<h2 id="fm-1-and-phone-together">FM-1 and phone together</h2>
+<ul><li>Connect the FM-1 to the phone with a USB-C cable and open the app. FM-1 CONNECTED lights up and the panel shows the pattern that is loaded.</li><li>Whatever you turn on one moves on the other. The FM-1's LEDs show the value you turn on the phone.</li><li>Touch a control on the phone and the FM-1's four knobs go to that section. Red numbers 1 to 4 on the phone mark what they turn.</li></ul>
+<div class="table" tabindex="0" role="region" aria-label="Table: FM-1 and phone together (Page, What it is for)"><table><thead><tr><th>Page</th><th>What it is for</th></tr></thead><tbody><tr><td>PANEL</td><td>Everything you play with. Drag a knob up or down, several at once. Double tap: back to the saved value. Buttons step through their choices; hold for the list</td></tr><tr><td>STEPS</td><td>All four tracks. Swipe to switch steps on or off. Below, draw notes, velocity, gate and pitch. Tap a note or sound for the list</td></tr><tr><td>FREE EG</td><td>Draw the four curves with a finger, or press REC KNOBS and turn any knob on either</td></tr><tr><td>EDIT</td><td>Every parameter, the matrix and EQ too</td></tr><tr><td>PATTERNS</td><td>Load and save. OPEN .SYX / .MID reads AN200 pattern dumps and AN1x voices from files you have. EXPORT writes an AN200 dump</td></tr><tr><td>SOUND</td><td>Hear the FM-1 through the phone, or record a WAV into Music/APM-5. Android calls this the microphone</td></tr><tr><td>Bottom row</td><td>16 keys: steps, or notes with KEYS lit. Hold a track button to mute it. Slide from S1 to S2 to morph; hold S1 or S2 to store</td></tr></tbody></table></div>
+<p>Drag the BPM to change the tempo. Tap the name to change it.</p>
+<div class="figs"><figure class="shot"><img src="img/steps.webp" alt="STEPS: the four tracks, and the notes of the synth below" loading="lazy"><figcaption>STEPS</figcaption></figure><figure class="shot"><img src="img/freeeg.webp" alt="FREE EG: curves drawn with a finger" loading="lazy"><figcaption>FREE EG</figcaption></figure></div>
+<h2 id="the-fm-1-by-itself">The FM-1 by itself</h2>
+<div class="figs"><figure class="shot"><img src="img/fm1.png" alt="The FM-1&#x27;s screen: LEDs, scope, four knobs and the steps" loading="lazy"><figcaption>The FM-1's screen</figcaption></figure></div>
+<p>Press PLAY. Turn PRESETS for another pattern; it comes in at the end of the bar. Turn ALGORITHM to morph from Scene 1 to Scene 2. KNOB 1 to 4 turn the four values on the screen; the black mark shows where the pattern had them.</p>
+<div class="table" tabindex="0" role="region" aria-label="Table: The FM-1 by itself (Control, What it does)"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>HOME</td><td>Cutoff, resonance, FEG depth, VCO 1/2. Next pages: FM depth, sync pitch, noise, portamento; track levels</td></tr><tr><td>FX</td><td>Effect, amounts, distortion, EQ</td></tr><tr><td>ENV</td><td>Amp EG, filter EG, pitch EG, depths</td></tr><tr><td>LFO</td><td>LFO 1, its depths, LFO 2</td></tr><tr><td>EDIT</td><td>VCO 1, VCO 2, sync, FM, mixer, filter, key mode, bend, control matrix</td></tr><tr><td>GLO</td><td>Tempo, swing, beat (16, 12, 8), gate, direction, clock out, speaker, rhythm filters and pan</td></tr><tr><td>ARP</td><td>Free EG</td></tr><tr><td>SEQ</td><td>Keys play notes, or edit steps</td></tr><tr><td>SELECT</td><td>The section's next page, or press its button again. In the matrix, the slot. In steps, the track</td></tr><tr><td>SEL, held</td><td>Shift: fine knobs, PRESETS by 16, PLAY restarts the pattern, OCT- and OCT+ jump to Scene 1 and 2, REC arms the Free EG</td></tr></tbody></table></div>
+<h3 id="steps">Steps</h3>
+<p>With SEQ lit the 16 white keys are the steps. Tap one to switch it on or off. Hold one and turn KNOB 1 to 4: note or drum sound, velocity, gate, pitch. The black keys, left to right: 1 to 4 choose the track, 5 to 8 mute it, 9 to 11 roll the synth over 1, 2 or 4 steps while held.</p>
+<h3 id="recording">Recording</h3>
+<p>REC, then PLAY: notes land on the nearest step of the chosen track. SEL and REC, then PLAY: each knob you turn takes a free track of the Free EG; SEL and REC again stops it.</p>
+<h3 id="scenes-and-saving">Scenes and saving</h3>
+<p>Hold SAVE and press OCT- or OCT+ to store the sound as Scene 1 or 2. Tap SAVE, choose U.001 to U.128 with PRESETS, name it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing another pattern drops them.</p>
+<h2 id="with-other-gear">With other gear</h2>
+<ul><li>One USB cable carries the sound at full level and MIDI. With SPEAKER on AUTO the FM-1's own speaker rests while a phone or computer records.</li><li>MIDI channel 1 is the synth, 2 to 4 the rhythm tracks. An outside MIDI clock leads by itself.</li><li>SysEx uses the AN200's published addresses: parameter changes, bulk dumps and dump requests for the pattern being edited.</li></ul>
+<h2 id="close-to-the-original-and-not">Close to the original, and not</h2>
+<ul><li><strong>From Yamaha's documents:</strong> the voice structure, all parameters and their ranges, wave shapes, 21 LFO waves, six filter types, the control matrix, effect tables, sequencer and Free EG rules.</li><li><strong>Fitted to 192 of Yamaha's own AN1x voices:</strong> envelope times, LFO speeds, FM strength, the resonance that sings by itself.</li><li><strong>Estimated:</strong> the cutoff's frequencies, the three Inner waves, distortion. No AN200 was at hand to compare with.</li><li><strong>APM-5's own:</strong> the 121 rhythm sounds, in the original list's order and kinds, and the 24 factory patterns. None of Yamaha's samples or patterns are here.</li><li><strong>Not in this version:</strong> Song mode, Pattern Select from the keys, the metronome lead-in.</li></ul>
+</main>
+</div>
+</body>
+</html>

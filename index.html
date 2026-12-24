@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APM-5: a groovebox from an FM-1 and a phone</title>
+<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one analog-modelling groovebox over a USB cable.">
+<meta name="theme-color" content="#193850">
+<meta property="og:title" content="APM-5">
+<meta property="og:description" content="An FM-1 and an Android phone as one analog-modelling groovebox.">
+<meta property="og:image" content="https://fresh10160-png.github.io/apm5/manual/img/panel.webp">
+<style>
+/* APM-5's pages: navy panel, orange section bars, silver body, black keys with a red light. SPDX-License-Identifier: MPL-2.0 */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/Barlow-400.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/Barlow-600.woff2) format("woff2"); }
+@font-face { font-family: BarlowSC; font-weight: 600; font-display: swap; src: url(fonts/BarlowSemiCondensed-600.woff2) format("woff2"); }
+@font-face { font-family: BarlowSC; font-weight: 700; font-display: swap; src: url(fonts/BarlowSemiCondensed-700.woff2) format("woff2"); }
+:root { --navy: #193850; --navy2: #122b40; --deep: #0b1e2e; --orange: #e8a238; --sil: #e3e7ee; --sil2: #c3cad7; --plate: #d9dee8; --ink: #12171d; --grey: #465364; --pale: #c4d5e4; --red: #ff282c; --bad: #b3161a;
+  color-scheme: light; }
+* { box-sizing: border-box; }
+html { background: var(--sil2); }
+body { margin: 0; color: var(--ink); background: linear-gradient(var(--sil), var(--sil2)) fixed; font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+main, .wrap { max-width: 60rem; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3, .key, .bar { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; line-height: 1.15; text-wrap: balance; }
+p { margin: 0 0 1em; max-width: 62ch; }
+a { color: inherit; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
+.small { font-size: 15px; color: var(--grey); }
+/* the navy panel */
+.panel { background: linear-gradient(var(--navy), var(--navy2)); color: #fff; border: 2px solid #8e99aa; border-radius: 16px; padding: 22px; }
+.panel .small, .panel p { color: var(--pale); }
+/* a section: its orange bar, its plate */
+.sec { background: var(--orange); border-radius: 10px; margin: 0 0 18px; box-shadow: 0 0 0 2px var(--deep); }
+.sec > .bar { margin: 0; padding: 8px 16px 7px; font-size: 19px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+.sec > .plate { background: linear-gradient(var(--sil), var(--plate)); margin: 0 4px 4px; padding: 18px 16px; border-radius: 0 0 7px 7px; }
+.sec > .plate > :last-child { margin-bottom: 0; }
+.num { flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--red); background: #d4151a; color: #fff; display: grid; place-items: center; font-size: 17px; letter-spacing: 0; }
+/* a black key with its light */
+.key, button { font: 600 18px/1.2 BarlowSC, "Arial Narrow", Arial, sans-serif; letter-spacing: .03em; display: inline-block; position: relative; min-height: 52px; padding: 19px 24px 11px; border: 0; border-radius: 7px; cursor: pointer; text-align: center; text-decoration: none;
+  color: #fff; background: linear-gradient(#3a4046, #14171a); box-shadow: 0 2px 0 1px rgba(8, 14, 20, .55); }
+.key::before, button::before { content: ""; position: absolute; top: 5px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 2px; background: #4a0f12; }
+.key.on::before, button.on::before, button:not(:disabled):not(.plain):hover::before, .key:hover::before { background: var(--red); box-shadow: 0 0 9px var(--red); }
+.key:active, button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: default; }
+button.plain { background: linear-gradient(#f3f5f9, #c9d0dc); color: var(--ink); }
+button.plain::before { background: #8c97a8; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+header.wrap { padding: 18px 16px 20px; }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 8px 22px; align-items: center; }
+#led { background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 9px 12px; width: 168px; }
+#led svg { display: block; width: 100%; }
+h1 { font-size: clamp(44px, 11vw, 76px); letter-spacing: .01em; margin: 0; }
+.lede { grid-column: 1 / -1; font-size: 20px; color: #fff !important; margin: 6px 0 0; }
+.keys { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 20px; }
+.shot { display: block; width: 100%; height: auto; border-radius: 10px; }
+.steps { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0 0 18px; }
+.steps .sec { margin: 0; display: flex; flex-direction: column; }
+.steps .plate { flex: 1; display: flex; flex-direction: column; }
+.steps .key { margin-top: auto; }
+.two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+.two figure { margin: 0; }
+figcaption { margin-top: 8px; }
+audio { width: 100%; margin: 4px 0 10px; }
+dl { margin: 0; display: grid; gap: 4px 18px; grid-template-columns: max-content 1fr; }
+dt { font-weight: 600; }
+dd { margin: 0 0 8px; max-width: 58ch; }
+@media (max-width: 34rem) { dl { display: block; } }
+footer.wrap { padding: 4px 16px 40px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 14px; font-weight: 600; }
+nav a { padding: 6px 0; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="panel">
+    <div class="top">
+      <div id="led" role="img" aria-label="Version 0.2.1"></div>
+      <h1>APM-5</h1>
+      <p class="lede">Your FM-1 and your Android phone as one groovebox. The FM-1 makes the sound, the phone is the panel, one USB cable joins them.</p>
+    </div>
+    <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
+    <img class="shot" src="manual/img/panel.webp" width="1600" height="720" alt="The app's panel: oscillators, sync, filter, envelopes, LFO, effect, sixteen step keys and the Scene slider, in navy, orange and silver">
+  </div>
+</header>
+<main>
+  <div class="steps">
+    <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware</h2><div class="plate"><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div></section>
+    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.2.1.apk" download>Download the app</a></div></section>
+    <section class="sec"><h2 class="bar"><span class="num">3</span>Cable</h2><div class="plate"><p>Close the installer's tab, connect the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div></section>
+  </div>
+  <section class="sec"><h2 class="bar">Listen</h2><div class="plate">
+    <audio controls preload="none" src="app/demo.mp3"></audio>
+    <p class="small">Ten factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Night Bus, Dusty 88, Ice Bells, Iron Line, FEG Rider, Hoover 91, Cold Keys, Tube Stab, Rust Drone. Rendered by the firmware's own code.</p>
+  </div></section>
+  <section class="sec"><h2 class="bar">Two halves, one pattern</h2><div class="plate">
+    <p>Turn a knob on either and it moves on the other. Touch a section on the phone and the FM-1's four knobs go there.</p>
+    <div class="two">
+      <figure><img class="shot" loading="lazy" src="manual/img/steps.webp" width="1600" height="720" alt="STEPS: four tracks of sixteen steps, the synth's notes below"><figcaption class="small">STEPS: four tracks at once, notes and velocity drawn by finger</figcaption></figure>
+      <figure><img class="shot" loading="lazy" src="manual/img/freeeg.webp" width="1600" height="720" alt="FREE EG: two curves over four bars"><figcaption class="small">FREE EG: four curves that move any parameter</figcaption></figure>
+    </div>
+  </div></section>
+  <section class="sec"><h2 class="bar">How close to an AN200</h2><div class="plate"><dl>
+    <dt>Documented</dt><dd>The voice, every parameter and its range, the control matrix, the sequencer and Free EG follow Yamaha's published manuals.</dd>
+    <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
+    <dt>Estimated</dt><dd>The filter's exact frequencies and the distortion. No AN200 was at hand to compare with.</dd>
+    <dt>Its own</dt><dd>All 121 rhythm sounds and 24 patterns. None of Yamaha's samples or patterns are in it.</dd>
+    <dt>Tested</dt><dd>In a simulator and on an emulation of the FM-1's chip, and the app against the same firmware. Not yet on a real FM-1.</dd>
+  </dl></div></section>
+</main>
+<footer class="wrap">
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.2.1.fwsc">apm-5-0.2.1.fwsc</a></nav>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
+</footer>
+<script>
+/* the LED window: seven segments a digit, the dark ones just visible. SPDX-License-Identifier: MPL-2.0 */
+function leds(el, text) {
+  const S = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111, "-": 64, P: 115, A: 119, O: 63, F: 113, E: 121, r: 80, d: 94, n: 84, o: 92, " ": 0 };
+  const seg = ["M3 2H15L13 4.4H5Z", "M16 3V14.4L14.7 15.6 13.6 14.4V5.2Z", "M16 17.6V29L13.6 26.8V17.6L14.7 16.4Z", "M3 30H15L13 27.6H5Z", "M2 17.6 3.3 16.4 4.4 17.6V26.8L2 29Z", "M2 3 4.4 5.2V14.4L3.3 15.6 2 14.4Z", "M4 16 5.2 14.8H12.8L14 16 12.8 17.2H5.2Z"];
+  const cells = [];
+  for (const c of text) { if (c === "." && cells.length) cells[cells.length - 1].dot = true; else cells.push({ c, dot: false }); }
+  el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => `<path d="${d}" fill="${(S[x.c] || 0) >> k & 1 ? "#ff282c" : "#2c0a0c"}"/>`).join("") + `<circle cx="19" cy="29" r="1.6" fill="${x.dot ? "#ff282c" : "transparent"}"/></g>`).join("") + "</g></svg>";
+}
+
+leds(document.getElementById("led"), "0.2.1");
+</script>
+</body>
+</html>

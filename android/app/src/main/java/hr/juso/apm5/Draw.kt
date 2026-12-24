@@ -14,7 +14,7 @@ object C {
 class Draw {
     val p = Paint(Paint.ANTI_ALIAS_FLAG); private val tp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG); private val r = RectF(); private val path = Path()
     private val bold = Typeface.create("sans-serif-condensed", Typeface.BOLD); private val plain = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-    lateinit var c: Canvas
+    lateinit var c: Canvas; var wide: Typeface = bold
 
     fun rect(x: Float, y: Float, w: Float, h: Float, col: Int, round: Float = 0f) { p.style = Paint.Style.FILL; p.shader = null; p.color = col; if (round > 0) { r.set(x, y, x + w, y + h); c.drawRoundRect(r, round, round, p) } else c.drawRect(x, y, x + w, y + h, p) }
     fun grad(x: Float, y: Float, w: Float, h: Float, a: Int, b: Int, round: Float = 0f) { p.style = Paint.Style.FILL; p.color = -1; p.shader = LinearGradient(0f, y, 0f, y + h, a, b, Shader.TileMode.CLAMP); r.set(x, y, x + w, y + h); c.drawRoundRect(r, round, round, p); p.shader = null }
@@ -26,20 +26,30 @@ class Draw {
     fun text(s: String, x: Float, y: Float, size: Float, col: Int, al: Int = 0, b: Boolean = true, max: Float = 0f, wide: Float = 1f, sp: Float = 0.02f): Float {
         tpt(size, col, b, wide, sp); var w = tp.measureText(s); if (max > 0 && w > max) { tp.textScaleX = wide * max / w; w = max }
         val x0 = if (al == 0) x else if (al == 1) x - w / 2 else x - w; c.drawText(s, x0, y + size * 0.355f, tp); return x0 + w }
+    /** the instrument's own lettering: wide and leaning, on the sections and the sixteen keys; y the capitals' middle */
+    fun wide(s: String, x: Float, y: Float, size: Float, col: Int, al: Int = 0, max: Float = 0f, lean: Float = -.17f): Float {
+        tp.textSize = size; tp.color = col; tp.typeface = wide; tp.textScaleX = 1f; tp.letterSpacing = 0f; tp.textSkewX = lean; tp.isFakeBoldText = true; var w = tp.measureText(s); if (max > 0 && w > max) { tp.textScaleX = max / w; w = max }
+        val x0 = if (al == 0) x else if (al == 1) x - w / 2 else x - w; c.drawText(s, x0 + size * .06f, y + size * .37f, tp); tp.textSkewX = 0f; tp.isFakeBoldText = false; return x0 + w }
+    fun mix(a: Int, b: Int, f: Float): Int { val k = f.coerceIn(0f, 1f); var o = 255 shl 24; for (s in intArrayOf(16, 8, 0)) { val p = a ushr s and 255; o = o or ((p + ((b ushr s and 255) - p) * k).toInt() shl s) }; return o }
     /** a section: the orange band with its name, the light plate under it */
-    fun section(x: Float, y: Float, w: Float, h: Float, name: String) { rect(x - 1.5f, y - 1.5f, w + 3, h + 3, C.DEEP, 5f); rect(x, y, w, h, C.ORANGE, 4f); grad(x + 2, y + 16, w - 4, h - 18, C.SIL, C.CELL, 3f); text(name, x + 7, y + 8.4f, 10.5f, C.INK, wide = 1.2f, sp = 0.1f, max = w - 12) }
+    fun section(x: Float, y: Float, w: Float, h: Float, name: String) { rect(x - 1.5f, y - 1.5f, w + 3, h + 3, C.DEEP, 5f); rect(x, y, w, h, C.ORANGE, 4f); grad(x + 2, y + 16, w - 4, h - 18, C.SIL, C.CELL, 3f); if (name.length < 14) wide(name.replace(" ", "  "), x + 7, y + 8.2f, 8.6f, C.INK, max = w - 12, lean = 0f) else text(name, x + 7, y + 8.4f, 10.5f, C.INK, wide = 1.2f, sp = 0.1f, max = w - 12) }
     fun led(x: Float, y: Float, on: Boolean, rad: Float = 2.6f) { dot(x, y, rad + 0.8f, 0xFF20242A.toInt()); if (on) { dot(x, y, rad * 2.1f, 0x40FF282C); dot(x, y, rad, C.RED); dot(x - rad * .3f, y - rad * .3f, rad * .35f, 0xFFFFB0A8.toInt()) } else dot(x, y, rad, 0xFF6A2A2C.toInt()) }
     /** a black button with a red light along its top */
     fun button(x: Float, y: Float, w: Float, h: Float, name: String, on: Boolean, down: Boolean = false, size: Float = 10.5f, light: Boolean = true, dim: Boolean = false) {
         rect(x - 1, y - 0.5f, w + 2, h + 2.5f, 0x66000000, 4f); grad(x, y, w, h, if (down) 0xFF14171A.toInt() else 0xFF3A4046.toInt(), if (down) 0xFF2A2E33.toInt() else 0xFF14171A.toInt(), 3.5f)
         if (light) { val lw = minOf(w * .5f, 26f); if (on) rect(x + w / 2 - lw / 2 - 2, y - 0.5f, lw + 4, 6.5f, 0x50FF282C, 3f); rect(x + w / 2 - lw / 2, y + 1, lw, 3.4f, if (on) C.RED else C.OFF, 1.2f) }
         text(name, x + w / 2, y + h / 2 + (if (light) 2f else 0f), size, if (dim) 0xFF7A8492.toInt() else C.WHITE, 1, max = w - 5) }
-    /** a silver key, lit red from inside when on */
+    /** one of the sixteen keys: a grey rubber cap in a dark slot, in it a lens with the step's lamp behind it, the harder the step the brighter. dark: a black key's lens */
     fun pad(x: Float, y: Float, w: Float, h: Float, lit: Float, here: Boolean, dark: Boolean, down: Boolean) {
-        rect(x - 1.2f, y - 1.2f, w + 2.4f, h + 3.4f, 0x70202830, 6f)
-        if (dark) grad(x, y, w, h, 0xFF343A42.toInt(), 0xFF15181C.toInt(), 5f) else grad(x, y, w, h, if (down) C.SIL2 else 0xFFEEF1F6.toInt(), if (down) C.SH else 0xFFBCC5D4.toInt(), 5f)
-        if (lit > 0) { p.style = Paint.Style.FILL; p.color = -1; p.shader = RadialGradient(x + w / 2, y + h * .62f, maxOf(w, h) * .62f, intArrayOf(Color.argb((150 + 105 * lit).toInt(), 255, 44, 44), Color.argb((60 + 100 * lit).toInt(), 255, 70, 64), 0x18FF5040), floatArrayOf(0f, .55f, 1f), Shader.TileMode.CLAMP); r.set(x, y, x + w, y + h); c.drawRoundRect(r, 5f, 5f, p); p.shader = null }
-        if (here) { frame(x + 1.4f, y + 1.4f, w - 2.8f, h - 2.8f, C.WHITE, 2.8f, 4f); frame(x - .4f, y - .4f, w + .8f, h + .8f, C.RED, 1.2f, 5.5f) } }
+        rect(x, y, w, h, 0xFF4F5965.toInt(), 3.6f); val t = if (down) 2f else 0f; val foot = if (down) 1f else 3f; val top = if (lit > 0) 0xFFEFE2E2.toInt() else 0xFFDDE2EA.toInt()
+        rect(x + 1.1f, y + 1.1f + t, w - 2.2f, h - 2.2f - t, 0xFF97A1AF.toInt(), 2.8f); rect(x + 1.1f, y + 1.1f + t, w - 2.2f, h - 2.2f - t - foot, top, 2.8f); rect(x + 3f, y + 1.1f + t, w - 6f, .9f, 0xFFF7F9FB.toInt())       // the cap, its front edge, the light on its rim
+        val lx = x + 4.6f; val lw = w - 9.2f; val ly = y + (if (dark) 4.6f else 18.5f) + t; val lh = y + h - 7.2f - ly; rect(lx - .8f, ly - .8f, lw + 1.6f, lh + 1.6f, 0xFF7C8794.toInt(), 1.8f)
+        rect(lx, ly, lw, lh, if (here && lit > 0) 0xFFFFD2CA.toInt() else if (lit > 0) mix(0xFFD98A82.toInt(), 0xFFFF332E.toInt(), (lit - .3f) / .6f) else if (here) C.WHITE else if (dark) 0xFF15191E.toInt() else 0xFFB3BBC7.toInt(), 1.2f)
+        if (lit > 0 || here) rect(lx + 1f, ly + 1f, lw - 2f, 1.1f, 0x55FFFFFF, .5f) }
+    /** the running light: a small lamp in its hole */
+    fun lamp(x: Float, y: Float, on: Boolean) { dot(x, y, 2.6f, 0xFF4B5560.toInt()); dot(x, y, 1.9f, if (on) 0xFFFF2E28.toInt() else 0xFF6A3436.toInt()); if (on) dot(x, y, .9f, 0xFFFFC4BA.toInt()) }
+    /** a step in a black window: dark until it plays, the harder the brighter */
+    fun step(v: Int, here: Boolean) = if (here) 0xFFFFC2B8.toInt() else mix(0xFF7E1A1C.toInt(), 0xFFFF3630.toInt(), (v - 20) / 95f)
     fun knob(cx: Float, cy: Float, rad: Float, v: Float, org: Float, mid: Boolean, touched: Boolean, badge: Int = 0) {
         val ro = rad * 1.36f; val t = rad * .2f
         p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.BUTT; p.strokeWidth = t; p.shader = null; r.set(cx - ro, cy - ro, cx + ro, cy + ro)

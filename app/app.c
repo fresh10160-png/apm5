@@ -1922,15 +1922,16 @@ static void draw_seq(void)
     cv_rect(176 + (int32_t)P.scene * 38 / 127, 7, 6, 13, COL_BLK);
     cv_text(223, 5, &FONT_XS, "S2", P.scene == 127 ? COL_REC : COL_INK);
     }
+    cv_rect(2, 25, 236, 35, COL_BLK);    /* the steps in a black window: lit as high as they are hard, the one that sounds nearly white */
     for (i = 0; i < 16u; i++) {
         const uint8_t *q = P.seq[cur_trk];
-        int32_t x = 4 + (int32_t)i * 14 + (int32_t)(i >> 2) * 3, h = 5 + q[Q_VEL + i] * 25 / 127;
+        int32_t x = 4 + (int32_t)i * 14 + (int32_t)(i >> 2) * 3, h = 4 + q[Q_VEL + i] * 27 / 127;
         int on = !q[Q_MUTE + i] && q[Q_VEL + i], here = EV.playing && EV.step == i;
-        if (i >= P.beat) { cv_rect(x, 42, 12, 1, COL_SH); continue; }
-        cv_rect(x, 26, 12, 34, here ? COL_INK : COL_GRY);   /* a button lit red from below, as hard as it is played */
-        cv_rect(x + 1, 27, 10, 32, here ? COL_HI : on ? RGB(255, 206, 202) : RGB(176, 188, 204));
-        if (on) cv_rect(x + 1, 59 - h, 10, h, COL_REC);
-        if (ui.seq && ui.step == i) cv_rect(x, 62, 12, 4, COL_OR);
+        if (i >= P.beat) continue;
+        cv_rect(x, 27, 12, 31, on ? RGB(92, 18, 20) : here ? RGB(74, 86, 98) : RGB(30, 36, 43));
+        if (on) cv_rect(x, 58 - h, 12, h, here ? RGB(255, 206, 196) : COL_REC);
+        if (!(i & 3u)) cv_rect(x, 62, 53 - (P.beat < i + 4u ? (int32_t)(i + 4u - P.beat) * 14 : 0), 2, COL_INK);   /* a line under each beat */
+        if (ui.seq && ui.step == i) cv_rect(x, 61, 12, 5, COL_OR);
     }
     cv_blit(0, 172);
 }

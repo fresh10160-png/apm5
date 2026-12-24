@@ -580,7 +580,7 @@ static void voice_tick(voice_t *v, float *out)
 /* ------------------------------------------------------------ rhythm sounds --- */
 #define ND 8
 typedef struct {
-    const uint8_t *p;                    /* 4-bit ADPCM */
+    const uint8_t *p;                    /* 4-bit ADPCM, or 16-bit samples: idx 255 */
     uint32_t n, at, age, loop;           /* loop: where a held sound goes on from; 0 it plays out */
     float fr, step, sm, s0, s1, s2, a, l, r, env, rel;   /* four points round where it is */
     int32_t pred, idx, lp, li;           /* the decoder's state at the loop's start */
@@ -596,8 +596,11 @@ static const int16_t IMA_STEP[89] = {
 static const int8_t IMA_IDX[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
 static inline float ima(drum_t *d)
 {
-    uint32_t c = d->p[d->at >> 1];
-    int32_t st = IMA_STEP[d->idx], df = st >> 3;
+    uint32_t c;
+    int32_t st, df;
+    if (d->idx == 255) { const uint8_t *q = d->p + 2u * d->at++; return (float)(int16_t)(q[0] | q[1] << 8) * (1.0f / 32768.0f); }
+    c = d->p[d->at >> 1];
+    st = IMA_STEP[d->idx]; df = st >> 3;
     c = d->at & 1u ? c >> 4 : c & 15u;
     d->at++;
     if (c & 4u) df += st;

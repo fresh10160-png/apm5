@@ -35,9 +35,9 @@ class Sound(private val ctx: Context, private val ui: () -> Panel) {
             while (run && (mon || rec != null)) { val n = r.read(b, 0, b.size); if (n <= 0) break
                 val w = rec; if (w != null) { if (w !== from) { from = w; frames = 0 }; try { w.write(b, n) } catch (e: IOException) { endRec() }; frames += n / 2; ui().recSecs = (frames / sr).toInt() }
                 t.write(if (mon) b else zero, 0, n, AudioTrack.WRITE_NON_BLOCKING)
-                var pk = 0; for (i in 0 until n) pk = max(pk, abs(b[i].toInt())); lv = max(pk / 32768f, lv * .9f); if (++cnt % 6 == 0) { val sc = ui().scope; for (i in 0 until 128) { sc[2 * i] = b[min(2 * i, n - 1)] / 32768f; sc[2 * i + 1] = b[min(2 * i + 2, n - 2) and 1.inv()] / 32768f }; ui().level = sqrt(lv); ui().postInvalidateOnAnimation() } }
+                var pk = 0; for (i in 0 until n) pk = max(pk, abs(b[i].toInt())); lv = max(pk / 32768f, lv * .97f); if (++cnt % 6 == 0) { val sc = ui().scope; for (i in 0 until 128) { sc[2 * i] = b[min(2 * i, n - 1)] / 32768f; sc[2 * i + 1] = b[min(2 * i + 2, n - 2) and 1.inv()] / 32768f }; ui().level = 20 * log10(max(lv, 1e-5f)); ui().postInvalidateOnAnimation() } }
         } catch (e: Exception) { ui().post { ui().say("THE PHONE DID NOT OPEN THE FM-1'S SOUND") } }
-        finally { try { r?.stop() } catch (_: Exception) {}; r?.release(); try { t?.stop() } catch (_: Exception) {}; t?.release(); run = false; mon = false; ui().monitoring = false; ui().level = 0f; ui().postInvalidate() } }
+        finally { try { r?.stop() } catch (_: Exception) {}; r?.release(); try { t?.stop() } catch (_: Exception) {}; t?.release(); run = false; mon = false; ui().monitoring = false; ui().level = -99f; ui().postInvalidate() } }
 
     /** 16-bit stereo WAV, in Music/APM-5 */
     class Wav(private val ctx: Context, val name: String) { private val uri: android.net.Uri?; private val f: RandomAccessFile?; private val pfd: ParcelFileDescriptor?; private val out: BufferedOutputStream; private val ch: java.nio.channels.FileChannel; private var bytes = 0L; val where: String

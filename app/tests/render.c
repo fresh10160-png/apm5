@@ -6,8 +6,8 @@
 #include "plat.h"
 int main(void)
 {
-    char c[32]; int a, b, d, e;
-    int32_t lr[512];
+    char c[32]; int a, b, d, e, usb = 0;
+    int32_t lr[512], ub[512];
     eng_init();
     while (scanf("%31s", c) == 1) {
         if (!strcmp(c, "set") && scanf("%i %i", &a, &b) == 2) P.el[a] = (uint8_t)b;
@@ -26,13 +26,15 @@ int main(void)
         else if (!strcmp(c, "scene") && scanf("%i", &a) == 1) scene_apply(&P, a);
         else if (!strcmp(c, "play")) eng_play(1);
         else if (!strcmp(c, "stop")) eng_play(0);
+        else if (!strcmp(c, "usb") && scanf("%i", &a) == 1) usb = a;      /* what the cable gets, not the speaker: at a hundredth of this */
         else if (!strcmp(c, "init")) { pat_default(&P); eng_panic(); }
         else if (!strcmp(c, "run") && scanf("%i", &a) == 1) {
             int n = (int)(a * 44.1 / 256 + 0.5);
             while (n--) {
                 float f[512]; int i;
+                eng_usb = usb ? ub : 0; eng_usb_gain = (float)usb * 0.01f;
                 eng_render(lr, 256, 4096);
-                for (i = 0; i < 512; i++) f[i] = lr[i] / 8388608.0f;
+                for (i = 0; i < 512; i++) f[i] = (usb ? ub : lr)[i] / 8388608.0f;
                 fwrite(f, 4, 512, stdout);
             }
             fflush(stdout);

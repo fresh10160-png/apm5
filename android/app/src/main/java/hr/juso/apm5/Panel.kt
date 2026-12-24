@@ -18,7 +18,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private val keys get() = mode == 1; private var takes = 0; private val took = intArrayOf(-1, -1, -1, -1); private var tookPat = -2; private var allSteps = false; private var cur = 0; private var songSc = 0f; private val taps = ArrayList<Long>()
     private var shown: Prm? = null; private var shownAt = 0L; private var msg = ""; private var msgAt = 0L
     // the sound page, filled in by the activity
-    @Volatile var level = 0f; @Volatile var usbIn = false; @Volatile var monitoring = false; @Volatile var recording = false; @Volatile var recSecs = 0; @Volatile var soundNote = ""; val scope = FloatArray(256)
+    @Volatile var level = -99f; @Volatile var usbIn = false; @Volatile var monitoring = false; @Volatile var recording = false; @Volatile var recSecs = 0; @Volatile var soundNote = ""; val scope = FloatArray(256)
     // files opened
     private var found = Files.Found(emptyList(), emptyMap(), null); private var fileName = ""; val items get() = found.items; private var voiceSel = -1; private var voiceAt = 0L
 
@@ -254,7 +254,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         g.forEachIndexed { i, x -> wd += Btn(L + (i % 2) * (lw / 2), top + (i / 2) * rh, lw / 2 - 5, rh - 5, x.name, { group == i }, 11f) { group = i; scroll = 0f; build() } }
         val gx = L + lw + 4; val gw = W - L - gx; wd += Sec(gx, top, gw, bot - top, g[group].name); val q = g[group].p; val cols = max(3, (gw / 80).toInt()).let { if (g[group].name == "MATRIX") it / 3 * 3 else it }; val cw = (gw - 6) / cols; val ch = (bot - top - 18) / 2
         val util = if (g[group].name == "UTILITY") { val ch16 = List(16) { "${it + 1}" } + "OFF"; val s = link; fun st(i: Int) = s.status?.set(i) ?: 0
-            listOf(Triple("LEAD-IN", listOf("1 BAR", "2 BARS", "OFF"), SET_LEAD), Triple("ROLL", listOf("LO", "MID", "HI"), SET_ROLL), Triple("MEMORY PROTECT", listOf("OFF", "ON"), SET_PROT), Triple("CLOCK", listOf("AUTO", "INTERNAL"), SET_CLK), Triple("START AND STOP", listOf("ON", "OUT", "IN", "OFF"), SET_MCTL), Triple("KNOBS AS CC", listOf("NORM", "ALL"), SET_CC), Triple("NOTES OUT", listOf("ON", "OFF"), SET_NOTES))
+            listOf(Triple("LEAD-IN", listOf("1 BAR", "2 BARS", "OFF"), SET_LEAD), Triple("ROLL", listOf("LO", "MID", "HI"), SET_ROLL), Triple("MEMORY PROTECT", listOf("OFF", "ON"), SET_PROT), Triple("CLOCK", listOf("AUTO", "INTERNAL"), SET_CLK), Triple("START AND STOP", listOf("ON", "OUT", "IN", "OFF"), SET_MCTL), Triple("KNOBS AS CC", listOf("NORM", "ALL"), SET_CC), Triple("NOTES OUT", listOf("ON", "OFF"), SET_NOTES), Triple("USB LEVEL", listOf("-6 DB", "-12 DB", "FULL"), SET_USB))
                 .map { (n, o, i) -> { x: Float, y: Float, w: Float, h: Float -> Cho(x, y, w, h, n, o, { if (i == SET_LEAD) s.status?.metro ?: 0 else st(i) }) { v -> if (i == SET_LEAD) s.lead(v) else s.setup(i, v) } } } +
                 (0..3).map { t -> { x: Float, y: Float, w: Float, h: Float -> Cho(x, y, w, h, "${TRK[t]} CHANNEL", ch16, { st(SET_CH + t) - 1 }) { v -> s.setup(SET_CH + t, v + 1) } } } } else emptyList()
         val rows = (q.size + util.size + cols - 1) / cols; val inner = ArrayList<Wd>(); q.forEachIndexed { i, a -> val x = gx + 3 + (i % cols) * cw; val y = top + 17 + (i / cols) * ch; inner += if (a.opts != null || a === Params.wave1) Win(a, x, y, cw, ch) else Knob(a, x, y, cw, ch) }; util.forEachIndexed { i, f -> inner += f(gx + 3 + (i % cols) * cw, top + 17 + (i / cols) * ch, cw, ch) }
@@ -325,10 +325,11 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
 
     // ------------------------------------------------------------- sound through the phone
     private fun sound(top: Float, bot: Float) { val rw = 150f; wd += Sec(L, top, W - 2 * L - rw - 8, bot - top, "SOUND FROM THE FM-1, OVER THE SAME CABLE")
-        wd += object : Wd(L + 6, top + 20, W - 2 * L - rw - 20, bot - top - 26) { override fun draw() { d.rect(x, y, w, h, C.DEEP, 4f); val m = y + (h - 24) / 2; d.line(x + 4, m, x + w - 4, m, C.LINE, .8f)
-                if (usbIn && (monitoring || recording)) { var px = 0f; var py = 0f; for (i in scope.indices) { val xx = x + 4 + (w - 8) * i / (scope.size - 1); val yy = m - scope[i].coerceIn(-1f, 1f) * (h - 34) / 2; if (i > 0) d.line(px, py, xx, yy, C.ORANGE, 1.8f); px = xx; py = yy } }
+        wd += object : Wd(L + 6, top + 20, W - 2 * L - rw - 20, bot - top - 26) { override fun draw() { d.rect(x, y, w, h, C.DEEP, 4f); val m = y + (h - 32) / 2; d.line(x + 4, m, x + w - 4, m, C.LINE, .8f)
+                if (usbIn && (monitoring || recording)) { var px = 0f; var py = 0f; for (i in scope.indices) { val xx = x + 4 + (w - 8) * i / (scope.size - 1); val yy = m - scope[i].coerceIn(-1f, 1f) * (h - 42) / 2; if (i > 0) d.line(px, py, xx, yy, C.ORANGE, 1.8f); px = xx; py = yy } }
                 else d.text(if (usbIn) "MONITOR PLAYS THE FM-1 THROUGH THE PHONE, RECORD MAKES A WAV" else "NO SOUND FROM THE FM-1 ON THE CABLE YET", x + w / 2, m, 12f, C.PALE, 1, max = w - 20)
-                val n = 32; for (i in 0 until n) { val on = level * n > i; d.rect(x + 8 + i * (w - 16) / n, y + h - 16, (w - 16) / n - 2, 9f, if (on) (if (i > 27) C.RED else C.ORANGE) else C.NAVY, 1.5f) } } }
+                val n = 48; val sw = (w - 16) / n; for (i in 0 until n) { val on = level > i - 48; d.rect(x + 8 + i * sw, y + h - 24, sw - 1.5f, 9f, if (on) (if (i > 45) C.RED else C.ORANGE) else C.NAVY, 1.5f) }     // a decibel each; red: the last two
+                for (q in intArrayOf(-48, -36, -24, -18, -12, -6, 0)) d.text("$q", (x + 8 + (q + 48) * sw).coerceAtMost(x + w - 12), y + h - 8, 9f, C.PALE, if (q == -48) 0 else 1) } }
         val bx = W - L - rw; wd += Btn(bx, top, rw, 58f, { "MONITOR" }, { monitoring }, 14f) { host.monitor(!monitoring) }
         wd += Btn(bx, top + 66, rw, 58f, { if (recording) "STOP  %d:%02d".format(recSecs / 60, recSecs % 60) else "RECORD" }, { recording }, 14f) { host.record(!recording) }
         wd += object : Wd(bx, top + 132, rw, bot - top - 132) { override fun draw() { val s = soundNote.split("\n"); s.forEachIndexed { i, t -> d.text(t, x + 4, y + 8 + i * 14, 11f, C.PALE, max = w - 6) } } } }
@@ -393,7 +394,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         invalidate(); return true }
     fun back(): Boolean { if (popup != null) { popup = null; invalidate(); return true }; if (tab != Tab.PANEL) { tab = Tab.PANEL; return true }; return false }
 
-    companion object { const val SET_LEAD = 3; const val SET_ROLL = 4; const val SET_PROT = 5; const val SET_CLK = 6; const val SET_MCTL = 7; const val SET_CC = 8; const val SET_NOTES = 9; const val SET_CH = 10
+    companion object { const val SET_LEAD = 3; const val SET_ROLL = 4; const val SET_PROT = 5; const val SET_CLK = 6; const val SET_MCTL = 7; const val SET_CC = 8; const val SET_NOTES = 9; const val SET_CH = 10; const val SET_USB = 14
         val TRK = arrayOf("SYNTH", "RHY 1", "RHY 2", "RHY 3"); val WHAT = arrayOf("WHOLE PATTERN", "VOICE", "SYNTH STEPS", "RHYTHM", "RHYTHM 1", "RHYTHM 2", "RHYTHM 3"); private val MASK = intArrayOf(0, 1, 2, 28, 4, 8, 16)
         /** the Free EG's own number for a panel parameter */
         val FEG_OF: Map<Int, Int> = mapOf(0x33 to 43, 0x34 to 44, 0x35 to 45, 0x14 to 14, 0x10 to 10, 0x2C to 36, 0x07 to 4, 0x3A to 49, 0x3B to 50, 0x3C to 51, 0x3D to 52, 0x2D to 37, 0x2E to 38, 0x2F to 39, 0x30 to 40, 0x76 to 57, 0x03 to 1, 0x04 to 2, 0x37 to 46, 0x40 to 55, 0x3F to 54, 0x0A to 6, 0x09 to 5, 0x0C to 7, 0x41 to 56, 0x39 to 48, 0x1E to 24, 0x27 to 32, 0x0D to 8, 0x77 to 58,

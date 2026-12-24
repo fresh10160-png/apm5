@@ -26,12 +26,12 @@ top bit first. Yamaha's own SysEx (`F0 43 ..`, models 5C and 6D, the addresses i
 | 27 hi lo n | 1 insert a measure, 0 delete it |
 | 2B hi lo | a saved slot as it is: 0..127 the user's patterns, 128..137 the Songs |
 | 2C hi lo (b b)* / 2D hi lo | bytes for a slot, from this offset / write them into slot n |
-| 2E i n | the FM-1's own settings: 4 Roll (Lo, Mid, Hi), 5 Protect, 6 clock (auto, internal), 7 start and stop (on, out, in, off), 8 controllers (norm, all), 9 notes out (on, off), 10..13 the tracks' MIDI channels, 17 off |
+| 2E i n | the FM-1's own settings: 4 Roll (Lo, Mid, Hi), 5 Protect, 6 clock (auto, internal), 7 start and stop (on, out, in, off), 8 controllers (norm, all), 9 notes out (on, off), 10..13 the tracks' MIDI channels, 17 off, 14 the USB sound's level (-6 dB, -12 dB, full) |
 | 28 n / 29 n / 2A n | lead-in: 0 one bar, 1 two, 2 none / the next bar at half (0) or double (1) speed / transpose, 64 + semitones |
 
 | From the FM-1 | |
 |---|---|
-| 01 .. | status, on a change and every 0.4 s: flags (1 playing, 2 rec, 4 unsaved, 8 outside clock, 16 the phone has everything, 32 speaker resting), step, pattern, pattern asked for, tempo x 10, track, page, Free EG recording, voices, roll, bar, version (3), saves, octave, the four knobs' offsets (3FFF none), a sum of all the bytes, CPU %; flags (1 Song playing, 2 measure repeated, 4 Song unsaved, 8 Pattern Select, 16 Transpose), Song, measure playing, measure in hand, patterns waiting, the first of them, transposition + 64, beats still to count in, lead-in, how many factory patterns; the pattern the synth's voice came from (3FFF its own), settings 4..13 |
+| 01 .. | status, on a change and every 0.4 s: flags (1 playing, 2 rec, 4 unsaved, 8 outside clock, 16 the phone has everything, 32 speaker resting), step, pattern, pattern asked for, tempo x 10, track, page, Free EG recording, voices, roll, bar, version (3), saves, octave, the four knobs' offsets (3FFF none), a sum of all the bytes, CPU %; flags (1 Song playing, 2 measure repeated, 4 Song unsaved, 8 Pattern Select, 16 Transpose), Song, measure playing, measure in hand, patterns waiting, the first of them, transposition + 64, beats still to count in, lead-in, how many factory patterns; the pattern the synth's voice came from (3FFF its own), settings 4..14 |
 | 02 hi lo n (used name)* | names, ten letters each |
 | 03 n | frames taken so far, modulo 128: the phone keeps no more than twelve on the way |
 | 04 hi lo (b b)* | pattern bytes from this offset |

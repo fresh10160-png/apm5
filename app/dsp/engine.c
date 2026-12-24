@@ -1050,6 +1050,14 @@ static struct {
 static void click(int first) { sq.cl_ph = 0.0f; sq.cl_a = first ? 0.5f : 0.3f; sq.cl_inc = (first ? 1760.0f : 1320.0f) / SR; }
 volatile uint32_t eng_mo[32], eng_mo_w; uint32_t eng_mo_r;
 static void mo(uint32_t t, uint32_t n, uint32_t v) { if (eng_mo_w - eng_mo_r < 32u) { eng_mo[eng_mo_w & 31u] = t << 16 | (n & 127u) << 8 | (v & 127u); eng_mo_w++; } }
+int32_t *eng_usb; float eng_usb_gain = 0.5f;
+static inline float knee(float a)        /* clean to -3 dB, rounded off above */
+{
+    float q = fm_fabsf(a);
+    if (q <= 0.7f) return a;
+    q = 0.7f + 0.3f * (1.0f - 1.0f / (1.0f + (q - 0.7f) * (1.0f / 0.3f)));
+    return a < 0.0f ? -q : q;
+}
 #define TPS (SR / CT)                    /* ticks a second */
 void eng_play(int on) { if (on) sq.start = 1; else sq.stop = 1; }
 void eng_top(void) { sq.top = 1; }
@@ -1489,13 +1497,12 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
             sq.cl_ph += sq.cl_inc; if (sq.cl_ph >= 1.0f) sq.cl_ph -= 1.0f;
             sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
-        for (i = 0; i < CT; i++) {       /* out: clean to -3 dB, rounded off above */
-            float a = ol[i] * 0.84f, b = or_[i] * 0.84f, q;   /* room for the drums' heads: recordings have 14 dB of it */
+        for (i = 0; i < CT; i++) {
+            float a = ol[i] * 0.84f, b = or_[i] * 0.84f;      /* room for the drums' heads: recordings have 14 dB of it */
             SM(gm, gt, 0.004f);
-            q = fm_fabsf(a); if (q > 0.7f) { q = 0.7f + 0.3f * (1.0f - 1.0f / (1.0f + (q - 0.7f) * (1.0f / 0.3f))); a = a < 0.0f ? -q : q; }
-            q = fm_fabsf(b); if (q > 0.7f) { q = 0.7f + 0.3f * (1.0f - 1.0f / (1.0f + (q - 0.7f) * (1.0f / 0.3f))); b = b < 0.0f ? -q : q; }
-            *lr++ = (int32_t)(a * gm);
-            *lr++ = (int32_t)(b * gm);
+            if (eng_usb) { *eng_usb++ = (int32_t)(knee(a * eng_usb_gain) * gm); *eng_usb++ = (int32_t)(knee(b * eng_usb_gain) * gm); }
+            *lr++ = (int32_t)(knee(a) * gm);
+            *lr++ = (int32_t)(knee(b) * gm);
         }
     }
 }

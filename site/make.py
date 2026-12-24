@@ -7,6 +7,7 @@ import hashlib, re, shutil, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 TESTED = "In a simulator and on an emulation of the FM-1's chip, and the app against the same firmware. Not yet on a real FM-1."
+DEMO = "Twelve of the 64 factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Open Road, Dusty 88, Reese, Iron Line, Pluck Side, Horn Sect, FEG Rider, Glass Step, Block Rock, Dub Chord, End Titles."
 version, apk, demo, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
 read = lambda n: (HERE / n).read_text(encoding="utf-8")
 def once(s, a, b, n=1):
@@ -15,7 +16,7 @@ def once(s, a, b, n=1):
 subprocess.run([sys.executable, str(ROOT / "base/tools/make_site.py"), str(ROOT / "app"), str(ROOT / f"app/build/apm-5-{version}.fwsc"), version, str(out)], check=True)
 shutil.rmtree(out / "emu/o2", ignore_errors=True)
 (out / "app").mkdir(); name = f"APM-5-{version}.apk"; shutil.copy(apk, out / "app" / name); shutil.copy(demo, out / "app/demo.mp3")
-val = {"VERSION": version, "PKG": f"apm-5-{version}.fwsc", "APK": name, "APKSIZE": str(round(apk.stat().st_size / 1024)), "APKSHA": hashlib.sha256(apk.read_bytes()).hexdigest(), "REPO": "https://github.com/fresh10160-png/apm5", "TESTED": TESTED}
+val = {"VERSION": version, "PKG": f"apm-5-{version}.fwsc", "APK": name, "APKSIZE": str(round(apk.stat().st_size / 1024)), "APKSHA": hashlib.sha256(apk.read_bytes()).hexdigest(), "REPO": "https://github.com/fresh10160-png/apm5", "TESTED": TESTED, "DEMO": DEMO}
 def fill(s):
     for k, v in val.items(): s = s.replace("{{" + k + "}}", v)
     assert "{{" not in s, re.findall(r"\{\{\w+\}\}", s)

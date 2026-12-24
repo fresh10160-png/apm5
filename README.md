@@ -9,9 +9,10 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 **[Manual](https://fresh10160-png.github.io/apm5/manual/)**
 
 - Five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes to morph between, a four-track Free EG.
+- The AN200's way of working: 64 patterns to start from, the voice, steps or rhythm of any of them copied into yours, Pattern Select from the keys, ten Songs of 256 measures.
 - Both halves hold the same pattern: a knob turned on one moves on the other, and the FM-1's knobs follow the section touched on the phone ([PROTOCOL.md](PROTOCOL.md)).
 - Yamaha's published SysEx addresses. The app opens AN200 pattern dumps and AN1x voices from files you have.
-- All 121 rhythm sounds and 24 patterns are APM-5's own. No samples, patterns or code of Yamaha's are here.
+- All 121 rhythm sounds and 64 patterns are APM-5's own. No samples, patterns or code of Yamaha's are here.
 
 ## What is where
 
@@ -19,7 +20,7 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 |---|---|
 | `app/` | the firmware: `dsp/engine.c` the sound and the sequencer, `app.c` panel, screen, MIDI, SysEx, the phone |
 | `app/tools/` | makes the rhythm sounds and the factory patterns |
-| `app/tests/` | scripts for the simulator, the phone link (`phone.py`), measurements |
+| `app/tests/` | scripts for the simulator, the phone link (`phone.py`), measurements (`level.py`, `solo.py`) |
 | `android/` | the app, in Kotlin |
 | `site/` | the site: `make.py` |
 | `base/` | [fm1-base](https://github.com/charlesvestal/fm1-base), a submodule |
@@ -30,7 +31,8 @@ In fm1-base's simulator and on [fm1-emu](https://github.com/joakimeriksson/fm1-e
 voices held over a playing pattern, no late blocks. The installer's page put it on an emulated FM-1 over SCAN-8, DCO-8 and an
 earlier APM-5, through the update loader's own code. The app runs its tests against this firmware in the simulator. Not yet on
 a real FM-1 or phone, and never beside an AN200: envelope times, LFO speeds, FM strength and resonance are fitted to how 192 of
-Yamaha's AN1x voices are set, the filter's frequencies and the distortion are estimates.
+Yamaha's AN1x voices are set, kicks, tone balance and the filter's cleanness to recordings of an AN200, the filter's frequencies
+and the distortion are estimates.
 
 ## Build
 

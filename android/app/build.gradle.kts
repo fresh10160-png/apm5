@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "hr.juso.apm5"
     compileSdk = 35
-    defaultConfig { applicationId = "hr.juso.apm5"; minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "0.2.1" }
+    defaultConfig { applicationId = "hr.juso.apm5"; minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "0.3.0" }
     val key = file(System.getenv("APM5_KEY") ?: "../key.jks")      // your own key, not in the source
     signingConfigs { if (key.exists()) create("rel") { storeFile = key; storePassword = System.getenv("APM5_PASS"); keyAlias = "apm5"; keyPassword = System.getenv("APM5_PASS") } }
     buildTypes { release { isMinifyEnabled = true; isShrinkResources = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"); signingConfig = signingConfigs.findByName("rel") ?: signingConfigs.getByName("debug") } }

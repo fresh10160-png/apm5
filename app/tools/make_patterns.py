@@ -69,8 +69,8 @@ def pat(name, bpm, syn, mel, dr, sc2=None, fx=None, parts=None, feg=None, **g):
     if fx: b[O['fxt']], b[O['fxv']] = FXT[fx[0]]; b[O['fxp']] = fx[1]; b[O['part'] + 2] = fx[2]
     for k, v in g.items():
         if k != '_': b[O[k]] = v
-    parts = {t: {**dict(vol=(112, 100, 104)[t - 1]), **(parts or {}).get(t, {})} for t in (1, 2, 3)}
-    if len(PATS) < 24: parts[2]['vol'] = min(118, parts[2]['vol'] + 26); parts[3]['vol'] = min(118, parts[3]['vol'] + 14)
+    parts = {t: {**dict(vol=(119, 98, 104)[t - 1]), **(parts or {}).get(t, {})} for t in (1, 2, 3)}
+    if len(PATS) < 24: parts[1]['vol'] = min(123, parts[1]['vol'] + 6); parts[2]['vol'] = min(114, parts[2]['vol'] + 24); parts[3]['vol'] = min(118, parts[3]['vol'] + 14)
     for t, v in parts.items():
         for k, x in v.items(): b[O['part'] + 5 * t + dict(vol=0, pan=1, send=2, cut=3, res=4)[k]] = x + (64 if k in ('cut', 'res', 'pan') else 0)
     q = O['seq']

@@ -95,7 +95,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         popup = Pop("SAVE \"${Pattern.name(p)}\" TO", 128, first, 4, { "U.%03d  %s".format(it + 1, if (link.used[link.fact + it]) link.names[link.fact + it] ?: "" else "-") }, { link.used[link.fact + it] }) { if (link.live) link.save(it) else say("CONNECT THE FM-1 TO SAVE") } }
     /** Yamaha's Copy Voice and Copy Sequence, and the rhythm: out of another pattern into this one */
     private fun take(n: Int, w: Int) { if (!link.live) { say("CONNECT THE FM-1 FIRST"); return }; if (link.old) { say("THIS NEEDS APM-5 0.3 ON THE FM-1"); return }
-        link.take(n, MASK[w]); if (w < 4) took[w] = n; if (w == 3) took[2] = n; host.buzz(); say("${WHAT[w]} OF ${link.nameOf(n)} ${link.names[n] ?: ""}")
+        link.take(n, MASK[w]); if (w < 4) took[w] = n; host.buzz(); say("${WHAT[w]} OF ${link.nameOf(n)} ${link.names[n] ?: ""}")
         if (w == 1 && link.status?.playing != true) { val nt = (0..15).firstOrNull { on(0, it) }?.let { u8(O.seq(0, O.Q_NOTE, it)) } ?: 60; postDelayed({ link.midi(0x90, nt, 100) }, 140); postDelayed({ link.midi(0x80, nt, 0) }, 640) } }     // heard at once, also when nothing plays
     private fun pickPattern(title: String, cur: Int, go: (Int) -> Unit) { popup = Pop(title, link.npat, cur, 4, { "${link.nameOf(it)}  ${if (link.used[it]) link.names[it] ?: "" else "-"}" }, { link.used[it] }, go) }
     private fun tapTempo() { val t = link0(); if (taps.isNotEmpty() && t - taps.last() > 2000) taps.clear(); taps += t; if (taps.size > 5) taps.removeAt(0); if (taps.size > 2) set(Params.bpm, (600000L * (taps.size - 1) / (t - taps.first()).coerceAtLeast(1)).toInt()) else say("TAP ON"); host.buzz() }

@@ -1,7 +1,7 @@
 # APM-5 manual
 
 APM-5 turns an M-VAVE FM-1 and an Android phone into one groovebox, built on the documented structure of the Yamaha
-AN200: five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes and a four-track Free EG.
+AN200: five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes, a four-track Free EG and Songs.
 
 ![The app: every control of the synth on the phone](img/panel.webp "The app")
 
@@ -9,6 +9,21 @@ AN200: five analog-modelled voices, three rhythm tracks, a 16-step sequencer, tw
 
 Back up your own sounds from the firmware you have now: APM-5 can overwrite them when it saves. Then open the
 [installer](../install/) in Chrome or Edge, on the phone or on a computer, and follow its three steps.
+
+If an earlier APM-5 is on the FM-1, install the new one the same way: your saved patterns stay. The app says so when the two
+do not match.
+
+## How it is meant to be used
+
+As on the AN200, everything lives in a **pattern**: one bar that holds the synth's sound (its voice), the synth's steps, three
+rhythm tracks and the effect. There is no separate list of sounds. The 64 factory patterns are the presets, and you make
+your own out of them:
+
+1. Pick a pattern and press PLAY.
+2. Like the drums but not the synth? Take only the voice, only the synth's steps or only the rhythm out of any other pattern. You hear it at once; the rest stays.
+3. Turn knobs, change steps, store two Scenes to slide between.
+4. Save it as one of the 128 user patterns.
+5. Line patterns up live with Pattern Select, or write them into a Song.
 
 ## FM-1 and phone together
 
@@ -19,18 +34,38 @@ Back up your own sounds from the firmware you have now: APM-5 can overwrite them
 | Page | What it is for |
 | --- | --- |
 | PANEL | Everything you play with. Drag a knob up or down, several at once. Double tap: back to the saved value. Buttons step through their choices; hold for the list |
-| STEPS | All four tracks. Swipe to switch steps on or off. Below, draw notes, velocity, gate and pitch. Tap a note or sound for the list |
+| STEPS | All four tracks. Swipe to switch steps on or off. Below, draw notes, velocity, gate and pitch. Tap a note or sound for the list. COPY FROM takes a track out of another pattern. ALL STEPS sets sixteen at once; MOVE, PITCH and CLEAR work on the track in hand |
 | FREE EG | Draw the four curves with a finger, or press REC KNOBS and turn any knob on either |
-| EDIT | Every parameter, the matrix and EQ too |
-| PATTERNS | Load and save. OPEN .SYX / .MID reads AN200 pattern dumps and AN1x voices from files you have. EXPORT writes an AN200 dump |
+| EDIT | Every parameter, the matrix and EQ too. PLAY has the lead-in, half time and double time |
+| PATTERNS | Load and save. A TAP TAKES the whole pattern, or only its VOICE, SYNTH STEPS or RHYTHM; V, S and R mark where the parts in hand came from. OPEN .SYX / .MID reads AN200 pattern dumps and AN1x voices from files you have. EXPORT writes an AN200 dump |
+| SONG | Write a Song: below |
 | SOUND | Hear the FM-1 through the phone, or record a WAV into Music/APM-5. Android calls this the microphone |
-| Bottom row | 16 keys: steps, or notes with KEYS lit. Hold a track button to mute it. Slide from S1 to S2 to morph; hold S1 or S2 to store |
+| Bottom row | 16 pads. The STEPS button makes them KEYS (notes), SELECT (Pattern Select) or TRANSP (the pattern in another key as it plays). Hold a track button to mute it. Slide from S1 to S2 to morph; hold S1 or S2 to store |
 
-Drag the BPM to change the tempo. Tap the name to change it.
+Drag the BPM to change the tempo, or tap on it in time. Tap the name to change it.
+
+![PATTERNS: a tap takes all of a pattern, or a part of it](img/patterns.webp "PATTERNS")
 
 ![STEPS: the four tracks, and the notes of the synth below](img/steps.webp "STEPS")
 
 ![FREE EG: curves drawn with a finger](img/freeeg.webp "FREE EG")
+
+## Pattern Select
+
+Each key stands for a pattern. While one plays, tap the next ones in the order you want, repeats too: each starts when the
+one before it ends. On the phone, set the pads to SELECT; hold a pad to give it another pattern. On the FM-1, SEL and SEQ;
+hold a key and turn PRESETS to give it another pattern. The keys are kept without saving.
+
+## Songs
+
+Ten Songs of up to 256 measures. A measure names a pattern, or `----` to go on with the one before. It can also set pitch,
+tempo, beat, swing, gate time, direction and mutes; what it sets holds until a later measure sets it again, and the pattern
+itself is not changed.
+
+- **On the phone, SONG.** Tap a measure, then tap PATTERN to choose. Drag the other values, or tap one to go back to `----`. A dot marks a measure that sets something. PLAY starts from the measure in hand, TOP from the first. LOOP MEASURE repeats one while you work on it. SAVE SONG keeps it.
+- **On the FM-1, SEL and ARP.** SELECT moves through the measures, PRESETS sets the pattern, to the left of P.001 `----` and End. KNOB 1 to 4: pitch, tempo, swing, gate; press ARP for beat, direction, mutes and the Song's number. SEL and a knob to the left: `----`. SEL and OCT+ or OCT-: insert or delete a measure. REC repeats the measure. SAVE keeps the Song.
+
+![SONG: patterns in a row, and what each measure sets](img/song.webp "SONG")
 
 ## The FM-1 by itself
 
@@ -51,16 +86,25 @@ Scene 2. KNOB 1 to 4 turn the four values on the screen; the black mark shows wh
 | SEQ | Keys play notes, or edit steps |
 | SELECT | The section's next page, or press its button again. In the matrix, the slot. In steps, the track |
 | SEL, held | Shift: fine knobs, PRESETS by 16, PLAY restarts the pattern, OCT- and OCT+ jump to Scene 1 and 2, REC arms the Free EG |
+| SEL + SEQ | Pattern Select on the keys. SEQ goes back |
+| SEL + HOME | Transpose on the keys: C3 is the pattern as written. SEQ goes back |
+| SEL + ARP | Songs |
+| SEL + EDIT | Copy: KNOB 1 the pattern to take from, KNOB 2 what (voice, steps, rhythm, or clear the track), EDIT does it. KNOB 3 moves the track's steps, KNOB 4 its pitch, SELECT the track |
+| SEL + GLO | Tap the tempo |
+| SEL + FX, ENV | The next bar at half or at double speed |
+| SEL + LFO | Forward or reverse |
 
 ### Steps
 
 With SEQ lit the 16 white keys are the steps. Tap one to switch it on or off. Hold one and turn KNOB 1 to 4: note or drum
-sound, velocity, gate, pitch. The black keys, left to right: 1 to 4 choose the track, 5 to 8 mute it, 9 to 11 roll the
+sound, velocity, gate, pitch. With SEL held as well they set all 16 (the synth's notes move together), and SELECT moves the
+track a step earlier or later. The black keys, left to right: 1 to 4 choose the track, 5 to 8 mute it, 9 to 11 roll the
 synth over 1, 2 or 4 steps while held.
 
 ### Recording
 
-REC, then PLAY: notes land on the nearest step of the chosen track. SEL and REC, then PLAY: each knob you turn takes a
+REC, then PLAY: the clicks count one bar in, then notes land on the nearest step of the chosen track (GLO, page RECORD: one
+bar, two or none). SEL and REC, then PLAY: each knob you turn takes a
 free track of the Free EG; SEL and REC again stops it.
 
 ### Scenes and saving
@@ -78,6 +122,6 @@ it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing ano
 
 - **From Yamaha's documents:** the voice structure, all parameters and their ranges, wave shapes, 21 LFO waves, six filter types, the control matrix, effect tables, sequencer and Free EG rules.
 - **Fitted to 192 of Yamaha's own AN1x voices:** envelope times, LFO speeds, FM strength, the resonance that sings by itself.
-- **Estimated:** the cutoff's frequencies, the three Inner waves, distortion. No AN200 was at hand to compare with.
-- **APM-5's own:** the 121 rhythm sounds, in the original list's order and kinds, and the 24 factory patterns. None of Yamaha's samples or patterns are here.
-- **Not in this version:** Song mode, Pattern Select from the keys, the metronome lead-in.
+- **Compared with recordings of a real AN200:** the kick's shape, the balance of low and high, how clean the filter stays. From 250 Hz to 8 kHz, in half octaves, the average of our 64 patterns lies within 3 dB of theirs; around 60 Hz theirs have about 5 dB more.
+- **Estimated:** the cutoff's frequencies, the filter's exact curve, the three Inner waves, distortion. No AN200 was at hand; a recording with known settings would settle these.
+- **APM-5's own:** the 121 rhythm sounds, in the original list's order and kinds, the 64 factory patterns and the three factory Songs. None of Yamaha's samples or patterns are here.

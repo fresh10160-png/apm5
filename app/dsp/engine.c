@@ -47,6 +47,7 @@ typedef struct {
     uint8_t on, held, note, uni;         /* sounding, key down, its note, its place in a unison (0..3) */
     float vel, pitch, target, age, rndk;   /* rndk: the note's random number, for the matrix */
     uint32_t p1[7], pm, p2, q1, q2;      /* phases: VCO1 (the multi-saw's), the sync master, VCO2; the second saws' last */
+    uint32_t z1[2], z2[2];               /* VCO1's and VCO2's phase in the last two samples: the waves come out two samples late */
     float b1[CT + 4], b2[CT + 4];        /* band-limited steps reach 4 samples: the last 4 carry over */
     float e1a, e1b, e2a, e2b;            /* the edge filters */
     float x1, x2, hp;                    /* the brightening FIR, the high-pass */
@@ -215,8 +216,9 @@ static void osc_sync(voice_t *v, uint32_t w, const uint32_t *im, const uint32_t 
     v->pm = pm;
 }
 
-/* the edge: harmonics above f0 x 2^(edge / 16) rounded off, down to a sine at 0 */
-static void edge(float *o, float e, float f0, float *a, float *b, uint32_t ph, uint32_t inc)
+/* the edge: harmonics above f0 x 2^(edge / 16) rounded off, down to a sine at 0; ph: the wave's phase in every sample, z: in the two before,
+ * so that the sine bends with FM, vibrato and a new note as the wave itself does */
+static void edge(float *o, float e, float f0, float *a, float *b, const uint32_t *ph, uint32_t *z_)
 {
     uint32_t i;
     if (e < 126.5f) {
@@ -233,13 +235,10 @@ static void edge(float *o, float e, float f0, float *a, float *b, uint32_t ph, u
         }
         if (e < 24.0f) {
             float w = 1.0f - e / 24.0f, k = 1.0f - w;
-            uint32_t p = ph - 2u * inc;
-            for (i = 0; i < CT; i++) {
-                p += inc;
-                o[i] = k * o[i] - w * 0.8f * fm_sin_turns((float)p * (0.5f * TOF));
-            }
+            for (i = 0; i < CT; i++) o[i] = k * o[i] - w * 0.8f * fm_sin_turns((float)(i < 2u ? z_[i] : ph[i - 2u]) * (0.5f * TOF));
         }
     }
+    z_[0] = ph[CT - 2u]; z_[1] = ph[CT - 1u];
 }
 
 /* --------------------------------------------------------- envelopes, LFOs --- */
@@ -336,7 +335,7 @@ static void voice_tick(voice_t *v, float *out)
 {
     float m[47], peg, feg, aeg, l1, l2, lv1, lv2, lvf, lva, dly, semis, pt, p1, p2, f1, f2, amp, fc, g, gi, k, x;
     float wr[CT], o1[CT], o2[CT], mixb[CT], pw1, pw2, lev1, lev2, lring, lnoise, fbk, a0, da, hpc;
-    uint32_t inc1[CT], inc2[CT], pha2[CT], i, w1 = L[E_WAVE1], w2 = L[E_WAVE2], sync = L[E_SYNC], as = L[E_LFO_ASSIGN], in1, in2;
+    uint32_t inc1[CT], inc2[CT], pha1[CT], pha2[CT], i, w1 = L[E_WAVE1], w2 = L[E_WAVE2], sync = L[E_SYNC], as = L[E_LFO_ASSIGN], in1, in2;
     lfo_t *a, *b;
     float kt = ((float)v->note - 60.0f) * (1.0f / 60.0f);
     /* the control matrix: what each slot adds to (or scales) its parameter by */
@@ -432,7 +431,7 @@ static void voice_tick(voice_t *v, float *out)
     }
     for (i = 0; i < CT; i++) o2[i] = v->b2[i];
     for (i = 0; i < 4u; i++) v->b2[i] = v->b2[CT + i];
-    if (w2 < 4u) edge(o2, u7(E_EDGE2) + m[21], f2, &v->e2a, &v->e2b, v->p2, in2);
+    if (w2 < 4u) edge(o2, u7(E_EDGE2) + m[21], f2, &v->e2a, &v->e2b, pha2, v->z2);
     /* VCO1, with FM (exponential, on the pitch) and sync */
     {
         float sp = 0.0f, fd = s7(E_FM_DEPTH) * MUL(12) * (1.0f / 64.0f), ps, pmst;
@@ -465,6 +464,7 @@ static void voice_tick(voice_t *v, float *out)
                 }
             }
         }
+        for (i = 0; i < CT; i++) pha1[i] = v->p1[0] + (i + 1u) * in1;   /* (the multi-saw's first; with sync there is no sine) */
         if (sync) {
             osc_sync(v, w1 > 6u ? 0u : w1, imst, isl, pw1, v->b1, sync == 2u ? wr : 0, pha2);
         } else if (w1 >= 4u) {            /* multi-saw: the width is its mix, the PWM depth its detune (0..127) */
@@ -483,13 +483,13 @@ static void voice_tick(voice_t *v, float *out)
                 dmp = dma;
             }
             if (fm_fabsf(d - v->d1) > 0.45f) v->d1 = d;
-            osc_two(&v->p1[0], &v->q1, inc1, A, B, C, v->d1, d, v->b1, 0, 0, dmp);
+            osc_two(&v->p1[0], &v->q1, inc1, A, B, C, v->d1, d, v->b1, 0, pha1, dmp);
             v->d1 = d;
         }
     }
     for (i = 0; i < CT; i++) o1[i] = v->b1[i];
     for (i = 0; i < 4u; i++) v->b1[i] = v->b1[CT + i];
-    edge(o1, sync && u7(E_EDGE1) < 24.0f ? 24.0f : u7(E_EDGE1) + m[15], (float)(sync ? in1 : in1) * (SR / 4294967296.0f), &v->e1a, &v->e1b, v->p1[0], in1);
+    edge(o1, sync && u7(E_EDGE1) < 24.0f ? 24.0f : u7(E_EDGE1) + m[15], (float)(sync ? in1 : in1) * (SR / 4294967296.0f), &v->e1a, &v->e1b, pha1, v->z1);
     /* the mixer */
     lev1 = sm_l1 * MUL(25);
     lev2 = sm_l2 * MUL(26);
@@ -950,6 +950,7 @@ static void voice_start(voice_t *v, uint32_t note, float vel, int retrig, uint32
         v->p2 = v->pm = 0; v->q1 = v->q2 = 0; v->p1[0] = 0;
         if (P.uni) { v->p1[0] = sd; v->p2 = sd ^ 0x5A5A5A5Au; }
         v->q1 = v->p1[0]; v->q2 = v->p2;
+        v->z1[0] = v->z1[1] = v->p1[0]; v->z2[0] = v->z2[1] = v->p2;
         v->e1a = v->e1b = v->e2a = v->e2b = v->x1 = v->x2 = v->hp = v->s5 = v->last = 0.0f;
         v->g = 0.0f; v->amp = 0.0f; v->nseed = sd; v->nval = 0.0f;
         v->d1 = v->d2 = 0.0f;

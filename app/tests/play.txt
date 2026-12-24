@@ -1,0 +1,146 @@
+wait 700
+press SEL
+tap SEQ
+release SEL
+wait 40
+key 1 down
+wait 30
+key 1 up
+wait 60
+expect pat 1
+tap PLAY
+wait 200
+key 3 down
+wait 30
+key 3 up
+wait 40
+key 3 down
+wait 30
+key 3 up
+wait 40
+key 4 down
+wait 30
+key 4 up
+wait 60
+expect queue 2
+shot k1.png
+wait 1900
+expect pat 3
+wait 1950
+expect pat 3
+expect queue 0
+wait 2000
+expect pat 4
+key 6 down
+wait 30
+turn PRESET 3
+wait 60
+key 6 up
+wait 40
+expect queue 0
+tap PLAY
+wait 60
+key 6 down
+wait 30
+key 6 up
+wait 60
+expect pat 9
+tap SEQ
+wait 40
+press SEL
+tap HOME
+release SEL
+wait 40
+key 12 down
+wait 30
+key 12 up
+expect pitch 5
+wait 1300
+shot k2.png
+tap SEQ
+wait 40
+expect pitch 0
+press SEL
+tap ARP
+release SEL
+wait 1300
+expect len 28
+shot k3.png
+turn SELECT 2
+wait 40
+expect cur 2
+turn K1 1
+wait 40
+turn K1 2
+wait 40
+press SEL
+tap PLAY
+release SEL
+wait 200
+expect song 1
+expect mute 12
+wait 3900
+expect meas 2
+expect mute 0
+shot k4.png
+tap PLAY
+wait 100
+expect song 0
+expect playing 0
+expect pitch 0
+tap ARP
+wait 40
+shot k5.png
+tap HOME
+wait 40
+turn PRESET -30
+wait 100
+expect pat 0
+press SEL
+tap EDIT
+release SEL
+wait 40
+turn PRESET 2
+turn K2 3
+wait 40
+tap EDIT
+wait 60
+expect rhy6 50
+shot k6.png
+turn K3 1
+wait 60
+turn K4 2
+wait 60
+tap HOME
+wait 40
+tap SEQ
+press SEL
+turn K2 -5
+release SEL
+wait 40
+expect seq22 77
+expect seq23 77
+tap SEQ
+tap REC
+wait 20
+tap PLAY
+wait 300
+expect lead 4
+shot k7.png
+wait 1900
+expect lead 0
+expect playing 1
+tap PLAY
+tap REC
+press SEL
+tap GLO
+wait 500
+tap GLO
+wait 500
+tap GLO
+wait 500
+tap GLO
+release SEL
+wait 40
+expect bpm >1000
+expect bpm <1290

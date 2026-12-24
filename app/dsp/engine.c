@@ -8,7 +8,9 @@
 #include "drums.h"
 
 pat_t P, P_next;
-volatile uint8_t eng_next_ready, eng_roll_n, eng_clock_out, eng_rec_on, eng_rec_track, eng_feg_rec;
+volatile uint8_t eng_next_ready, eng_roll_n, eng_clock_out, eng_rec_on, eng_rec_track, eng_feg_rec, eng_lead, eng_fresh;
+volatile int8_t eng_pitch;
+eng_ov_t eng_ov;
 volatile uint32_t eng_loaded;
 eng_view_t EV;
 int16_t eng_scope[128];
@@ -517,7 +519,7 @@ static void voice_tick(voice_t *v, float *out)
     g = fm_tanf(3.14159265f * fc / SR);
     x = fm_clampf(sm_res * MUL(35), -12.0f, 102.0f);
     k = fm_exp2f(-x * (6.6f / 102.0f));   /* damping: 1 at 0, 1.7 at -12, and past 96 less than none: it sings by itself */
-    if (x > 92.0f) k -= (x - 92.0f) * 0.012f;
+    if (x > 92.0f) k -= (x - 92.0f) * 0.006f;
     /* the amplifier */
     {
         float vs = s7(E_AVEL) * (1.0f / 64.0f), am = (s7(E_AMD) + m[44]) * (1.0f / 64.0f);
@@ -533,10 +535,10 @@ static void voice_tick(voice_t *v, float *out)
     if (v->g <= 0.0f) { v->g = g; if (u7(E_RESO) > 117.0f) v->s[0] = 1.0f; }   /* something for it to sing from */
     gi = (g - v->g) * (1.0f / CT);
     g = v->g;
-#define SATC (0.10f / (1.0f + 1.4f * g))
+#define SATC (0.045f / (1.0f + 1.4f * g))   /* the recordings are clean: only what sings by itself is held */
 #define SVF(ic1, ic2, in_, kk) \
         float a1 = 1.0f / (1.0f + g * (g + (kk))), v3 = (in_) - ic2, v1 = a1 * (ic1 + g * v3), v2; \
-        v1 = fm_clampf(v1, -2.6f, 2.6f); v1 -= g * SATC * v1 * v1 * v1; v2 = ic2 + g * v1; \
+        v1 = fm_clampf(v1, -3.6f, 3.6f); v1 -= g * SATC * v1 * v1 * v1; v2 = ic2 + g * v1; \
         ic1 = 2.0f * v1 - ic1; ic2 = 2.0f * v2 - ic2;
 #define LOOP(...) for (i = 0; i < CT; i++) { float in_s = mixb[i], y; g += gi; a0 += da; \
         if (fbk > 0.0f) in_s += fbk * fm_clampf(v->last, -1.0f, 1.0f); __VA_ARGS__; y *= a0; v->last = y; out[i] += y; }
@@ -580,7 +582,7 @@ static void voice_tick(voice_t *v, float *out)
 typedef struct {
     const uint8_t *p;                    /* 4-bit ADPCM */
     uint32_t n, at, age;
-    float fr, step, s0, s1, a, l, r, env, rel;
+    float fr, step, sm, s0, s1, s2, a, l, r, env, rel;   /* four points round where it is */
     int32_t pred, idx;
     uint8_t trk, off;
 } drum_t;
@@ -623,7 +625,7 @@ static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
     }
     d->p = DRUM_DATA + s->off;
     d->n = s->n; d->at = 0; d->age = ++dage;
-    d->pred = 0; d->idx = 0; d->fr = 0.0f; d->s0 = 0.0f; d->s1 = ima(d);
+    d->pred = 0; d->idx = 0; d->fr = 0.0f; d->sm = d->s0 = 0.0f; d->s1 = ima(d); d->s2 = ima(d);
     d->step = (float)s->rate / SR * fm_exp2f(((float)pitch + (float)s->tune * 0.01f) / 12.0f);
     d->a = vel * vel * (float)s->gain * (1.0f / 128.0f);
     d->env = 1.0f; d->off = 0; d->rel = 1.0f;
@@ -655,13 +657,16 @@ static void drums_tick(void)
             float y;
             while (fr >= 1.0f) {
                 fr -= 1.0f;
-                d->s0 = d->s1;
-                if (d->at < d->n) d->s1 = ima(d);
-                else if (d->s0 == 0.0f) { d->p = 0; break; }
-                else d->s1 = 0.0f;
+                d->sm = d->s0; d->s0 = d->s1; d->s1 = d->s2;
+                if (d->at < d->n) d->s2 = ima(d);
+                else if (d->s1 == 0.0f) { d->p = 0; break; }
+                else d->s2 = 0.0f;
             }
             if (!d->p) break;
-            y = (d->s0 + (d->s1 - d->s0) * fr) * d->a * env;
+            {                            /* a cubic through them: the hats keep their top */
+                float c1 = 0.5f * (d->s1 - d->sm), c2 = d->sm - 2.5f * d->s0 + 2.0f * d->s1 - 0.5f * d->s2, c3 = 0.5f * (d->s2 - d->sm) + 1.5f * (d->s0 - d->s1);
+                y = (((c3 * fr + c2) * fr + c1) * fr + d->s0) * d->a * env;
+            }
             env *= d->rel;
             fr += d->step;
             l[i] += y * d->l;
@@ -1028,10 +1033,15 @@ static struct {
     uint32_t ext_seen, ext_n, ext_at, ext_c, ext_ring[24]; float ext_per, ext_t, tot;   /* tot: bars since the start, patterns changed or not */
     uint8_t start, stop, top;
     float fegpos; uint8_t fegrun;
+    float lead, mul, mul_t;              /* bars of clicks still to go; half or double time, and for how long */
+    uint8_t lead_b, mul_ask;
+    float cl_ph, cl_a, cl_inc;           /* the click */
 } sq;
+static void click(int first) { sq.cl_ph = 0.0f; sq.cl_a = first ? 0.5f : 0.3f; sq.cl_inc = (first ? 1760.0f : 1320.0f) / SR; }
 #define TPS (SR / CT)                    /* ticks a second */
 void eng_play(int on) { if (on) sq.start = 1; else sq.stop = 1; }
 void eng_top(void) { sq.top = 1; }
+void eng_half(int dbl) { sq.mul_ask = dbl ? 2 : 1; }
 void eng_clock(uint32_t st, uint32_t t24)
 {
     if (st == 0xF8u) {
@@ -1080,6 +1090,7 @@ static void play_step(uint32_t k, uint32_t len, float tps, uint32_t tracks)   /*
         if (!(tracks >> t & 1u) || (P.mute >> t & 1u) || !vel || q[Q_MUTE + k]) continue;
         gt = (float)(((uint32_t)(q[Q_GATEH + k] & 7u) << 7 | q[Q_GATEL + k]) + 1u) * (1.0f / 64.0f) * (float)P.gate * 0.01f * tps;
         if (t == 0u) {
+            note = (uint32_t)((int32_t)note + eng_pitch);
             if (note > 127u) continue;
             for (j = 0; j < 4u; j++)       /* the same note still sounding: let it go first */
                 if (sq.off[0][j] > 0.0f && sq.offn[0][j] == note) { synth_off(note); sq.off[0][j] = 0.0f; }
@@ -1087,6 +1098,7 @@ static void play_step(uint32_t k, uint32_t len, float tps, uint32_t tracks)   /*
         } else {
             int32_t pi = q[Q_PITCH + k] & 127;
             if (pi > 63) pi -= 128;        /* seven bits, signed: -64 .. 24 */
+            if (note < 36u || (note >= 108u && note < 114u)) pi += eng_pitch;   /* the rhythm tracks' basses go with the key */
             drum_on(t, note, (float)vel * (1.0f / 127.0f), pi);
         }
         for (j = 0; j < 3u; j++) if (sq.off[t][j] <= 0.0f) break;
@@ -1211,6 +1223,26 @@ void scene_store(pat_t *p, uint32_t n)
 static uint8_t rk_id; static uint32_t rk_last;
 static uint8_t rec_n[8]; static float rec_t0[8]; static uint8_t rec_st[8];
 void eng_rec_knob(uint32_t id) { rk_id = (uint8_t)id; }
+static void ov_take(void)                /* what a Song's measure sets over its pattern */
+{
+    if (eng_ov.on & 1u) P.bpm10 = eng_ov.bpm10;
+    if (eng_ov.on & 2u) P.gate = eng_ov.gate;
+    if (eng_ov.on & 4u) P.beat = eng_ov.beat;
+    if (eng_ov.on & 8u) P.swing = eng_ov.swing;
+    if (eng_ov.on & 16u) P.reverse = eng_ov.reverse;
+    if (eng_ov.on & 32u) P.mute = eng_ov.mute;
+    if (eng_ov.on & 64u) eng_pitch = eng_ov.pitch;
+}
+static void next_take(int ext)
+{
+    uint16_t b = P.bpm10;
+    eng_fresh = eng_next_ready != 2u;
+    if (eng_fresh) P = P_next;
+    ov_take();
+    if (ext) P.bpm10 = b;
+    eng_next_ready = 0;
+    eng_loaded++;
+}
 static void rec_note(uint32_t t, uint32_t note, uint32_t vel, uint32_t len)
 {
     uint8_t *q = P.seq[t];
@@ -1252,23 +1284,35 @@ static void seq_tick(void)
     EV.clock_ext = (uint8_t)ext;
     EV.bpm10 = (uint32_t)(bpm * 10.0f + 0.5f);
     spt = bpm * (1.0f / 240.0f) * (float)len / TPS;   /* steps a tick: a bar is always four beats */
+    if (sq.mul > 0.0f && !ext) spt *= sq.mul;
     tps = 1.0f / spt;
     if (!ext) {                          /* our clock, 24 a beat */
         sq.clk += bpm * 24.0f / 60.0f / TPS;
         if (sq.clk >= 1.0f) { sq.clk -= 1.0f; eng_clock_out++; }
     }
-    if (sq.stop) { sq.stop = 0; EV.playing = 0; EV.rec = 0; all_off(); for (t = 0; t < 4u; t++) for (j = 0; j < 4u; j++) sq.off[t][j] = 0.0f; }
+    if (eng_next_ready == 4u) { next_take(0); sq.start = 1; }   /* a Song, from where it is asked to begin */
+    if (sq.stop) { sq.stop = 0; sq.lead = sq.mul = 0.0f; sq.mul_ask = 0; EV.lead = 0; EV.playing = 0; EV.rec = 0; all_off(); for (t = 0; t < 4u; t++) for (j = 0; j < 4u; j++) sq.off[t][j] = 0.0f; }
     if (sq.start || (sq.top && EV.playing)) {
-        if (sq.start) { sq.bars = sq.tot = 0.0f; EV.bar = 0; sq.clk = 0.99f; }
+        if (sq.start) {
+            sq.bars = sq.tot = 0.0f; EV.bar = 0; sq.clk = 0.99f;
+            if ((eng_rec_on || eng_feg_rec) && eng_lead && !ext && !EV.playing) { sq.lead = (float)eng_lead; sq.lead_b = 255; }   /* counted in */
+        }
         sq.start = sq.top = 0;
-        sq.pos = 0.0f; sq.next = 0; EV.playing = 1; sq.roll_n = 0;
+        sq.pos = 0.0f; sq.next = 0; EV.playing = 1; sq.roll_n = 0; sq.mul = 0.0f;
+    }
+    if (EV.playing && sq.lead > 0.0f) {
+        uint32_t b = (uint32_t)(((float)eng_lead - sq.lead) * 4.0f + 0.0001f);
+        if (b != sq.lead_b) { sq.lead_b = (uint8_t)b; click((b & 3u) == 0); }
+        sq.lead -= bpm * (1.0f / 240.0f) / TPS;
+        EV.lead = (uint8_t)(1.0f + sq.lead * 4.0f);
+        if (sq.lead <= 0.0f) { sq.lead = 0.0f; EV.lead = 0; }
     }
     for (t = 0; t < 4u; t++)             /* gates that end */
         for (j = 0; j < 4u; j++)
             if (sq.off[t][j] > 0.0f && (sq.off[t][j] -= 1.0f) <= 0.0f) {
                 if (t) drum_off(t); else synth_off(sq.offn[0][j]);
             }
-    if (EV.playing) {
+    if (EV.playing && sq.lead <= 0.0f) {
         uint32_t tr = 15u;
         if (eng_roll_n && !sq.roll_n) { sq.roll_n = eng_roll_n; sq.roll_at = (int32_t)(sq.next ? sq.next - 1u : 0u); sq.roll_pos = 0.0f; sq.roll_next = 0; }
         if (!eng_roll_n) sq.roll_n = 0;
@@ -1287,20 +1331,22 @@ static void seq_tick(void)
         sq.pos += spt;
         sq.bars += spt / (float)len;
         sq.tot += spt / (float)len;
+        if (sq.mul > 0.0f) {             /* half: the first half of it in a bar's time; double: twice through */
+            sq.mul_t -= spt / (float)len / sq.mul;
+            if (sq.mul_t <= 0.5f * spt / (float)len) { if (sq.mul < 1.0f) sq.pos = (float)len; sq.mul = 0.0f; }
+        }
         if (sq.pos >= (float)len) {
-            sq.pos -= (float)len;
+            sq.pos = fm_maxf(sq.pos - (float)len, 0.0f);
             sq.next = 0;
-            EV.bar++;
-            if (eng_next_ready) {        /* the pattern asked for, from the top */
-                uint16_t b = P.bpm10;
-                P = P_next;
-                if (ext) P.bpm10 = b;
-                eng_next_ready = 0;
-                eng_loaded++;
-                sq.bars = 0.0f;
+            if (!(sq.mul > 1.0f && sq.mul_t > 0.25f)) {   /* (not between the two fast ones) */
+                if (sq.mul_ask && !ext) { sq.mul = sq.mul_ask == 2u ? 2.0f : 0.5f; sq.mul_t = 1.0f; }
+                sq.mul_ask = 0;
+                EV.bar++;
+                if (eng_next_ready == 3u) { eng_next_ready = 0; eng_fresh = 0; eng_loaded++; sq.stop = 1; }   /* a Song's end */
+                else if (eng_next_ready) { if (eng_next_ready != 2u) sq.bars = 0.0f; next_take(ext); }   /* the pattern asked for, from the top */
             }
         }
-    } else if (eng_next_ready) { P = P_next; eng_next_ready = 0; eng_loaded++; }
+    } else if (!EV.playing && eng_next_ready) next_take(0);
     /* keys and MIDI */
     while (evr != evw) {
         uint32_t e = evq[evr & 63u], tk = e >> 16 & 3u, n = e >> 8 & 127u, v = e & 127u;
@@ -1308,7 +1354,7 @@ static void seq_tick(void)
         if (tk == 0u) { if (v) synth_on(n, v); else synth_off(n); }
         else if (v) drum_on(tk, n, (float)v * (1.0f / 127.0f), 0);
         else drum_off(tk);
-        if (eng_rec_on && EV.playing) rec_note(tk, n, v, len);
+        if (eng_rec_on && EV.playing && sq.lead < 0.5f / (float)len) rec_note(tk, n, v, len);   /* (a hair before the one is on it) */
         if (tk == 0u && v && !EV.playing && P.feg_trig != 3u) sq.bars = 0.0f;
     }
     EV.rec = eng_rec_on;
@@ -1423,6 +1469,11 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
         case 1: fx_mod(xl, xr, ol, or_, P.fx_var); break;
         case 2: fx_phaser(xl, xr, ol, or_, P.fx_var); break;
         default: fx_amp(xl, xr, ol, or_, P.fx_var); break;
+        }
+        if (sq.cl_a > 0.001f) for (i = 0; i < CT; i++) {
+            float c = sq.cl_a * fm_sin_turns(sq.cl_ph);
+            sq.cl_ph += sq.cl_inc; if (sq.cl_ph >= 1.0f) sq.cl_ph -= 1.0f;
+            sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
         for (i = 0; i < CT; i++) {       /* out: clean to -3 dB, rounded off above */
             float a = ol[i], b = or_[i], q;

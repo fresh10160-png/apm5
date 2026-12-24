@@ -53,11 +53,17 @@ static inline void put2(uint8_t *p, int32_t v) { p[0] = (uint8_t)(v >> 7 & 1); p
 
 extern pat_t P;                          /* the pattern being played and edited */
 extern pat_t P_next;                     /* the one that follows at the bar's end */
-extern volatile uint8_t eng_next_ready;  /* 1: P_next is whole; the render takes it and clears this */
+extern volatile uint8_t eng_next_ready;  /* 1: P_next is whole; the render takes it at the bar's end and clears this. 2: the same pattern
+                                          * again (as it is, edits and all), 3: stop there, 4: P_next now, and start */
+typedef struct { uint16_t bpm10, gate; uint8_t beat, swing, reverse, mute, on; int8_t pitch; } eng_ov_t;
+extern eng_ov_t eng_ov;                  /* taken with the pattern: what on's bits (tempo, gate, beat, swing, way, mutes, pitch) set over it */
+extern volatile int8_t eng_pitch;        /* the synth track played this much higher */
+extern volatile uint8_t eng_lead;        /* bars of clicks before a recording started from a standstill */
 extern volatile uint32_t eng_loaded;     /* counts the patterns taken */
+extern volatile uint8_t eng_fresh;       /* the last one came from P_next (or was the same going on) */
 
 typedef struct {                         /* what the screen shows */
-    volatile uint8_t playing, step, rec, clock_ext, roll;
+    volatile uint8_t playing, step, rec, clock_ext, roll, lead;   /* lead: beats still to be counted in */
     volatile uint32_t bar;
     volatile uint8_t vmask;              /* voices sounding */
     volatile uint32_t bpm10;             /* now, the clock's when it follows one */
@@ -72,6 +78,7 @@ void eng_panic(void);
 void eng_note(uint32_t track, uint32_t note, uint32_t vel);   /* vel 0: off */
 void eng_play(int on);
 void eng_top(void);                      /* back to the pattern's first step, now */
+void eng_half(int dbl);                  /* the next bar at half the speed (its first half), or at double (twice through) */
 void eng_clock(uint32_t status, uint32_t t24);   /* MIDI F8 / FA / FB / FC, and when, on a 24 MHz clock */
 void eng_ctrl(uint32_t cc, uint32_t val);   /* a controller, for the matrix (1..95; 96 after touch) */
 void eng_bend(int32_t v);                /* -8192..8191 */

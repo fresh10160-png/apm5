@@ -25,7 +25,7 @@ expect scene 127
 expect el51 66
 turn ALGO -40
 wait 60
-expect el51 38
+expect el51 47
 tap PLAY
 wait 2300
 expect playing 1
@@ -58,13 +58,13 @@ tap SAVE
 wait 40
 tap SAVE
 wait 200
-expect pat 24
+expect pat 64
 expect dirty 0
 reboot
 wait 700
-turn PRESET 24
+turn PRESET 64
 wait 100
-expect pat 24
+expect pat 64
 expect seq6 62
 shot saved.png
 press SEL

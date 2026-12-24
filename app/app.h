@@ -17,6 +17,8 @@ enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 #define USER_AT 0x97000u                 /* the 128 user patterns, 2 KB each, to 0xD7000 */
 #define NUSER 128u
+#define SONG_AT 0xD7000u                 /* the ten Songs, 2 KB each, to 0xDC000 */
+#define NSONG 10u
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);
 void app_panic(void);

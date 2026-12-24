@@ -11,13 +11,13 @@
 enum { K_NONE, K_EL, K_EL2, K_PAT, K_PART, K_FX, K_BPM, K_GATE, K_MTX, K_SET };
 enum { F_NUM, F_SGN, F_SG2, F_RES, F_WAVE1, F_WAVE2, F_LFO, F_SRC, F_FM2, F_PWS, F_SYNC, F_VSW, F_FT, F_KEY, F_ON, F_AMP, F_HZ,
        F_FXT, F_PAN, F_MS, F_MP, F_FEG, F_LEN, F_LOOP, F_TRIG, F_BPM, F_PCT, F_FMA, F_DW, F_GAIN, F_POR, F_EQG, F_OCT, F_Q, F_DIR,
-       F_ROLL, F_TRK, F_SPK, F_ASG, F_SW };
+       F_ROLL, F_TRK, F_SPK, F_ASG, F_SW, F_MET };
 typedef struct { const char *nm; uint8_t kind; uint16_t at; uint8_t lo; uint16_t hi; uint8_t fmt, feg; } prm_t;
 #define EL(n, a, lo, hi, f, g) {n, K_EL, a, lo, hi, f, g}
 #define E7(n, a, f, g) {n, K_EL, a, 0, 127, f, g}
 #define PO(m) ((uint16_t)__builtin_offsetof(pat_t, m))
 #define PT(n, m, lo, hi, f) {n, K_PAT, PO(m), lo, hi, f, 0}
-static struct { uint32_t magic; uint8_t speaker, vel, sync_out, rsv[5]; } set;
+static struct { uint32_t magic; uint8_t speaker, vel, sync_out, metro, rsv[4]; } set;
 static uint8_t cur_trk;                  /* the track the panel is on: 0 the synth, 1..3 */
 
 static const prm_t PRM[] = {
@@ -64,6 +64,8 @@ static const prm_t PRM[] = {
     PT("TRACK 1", feg_prm[0], 0, 64, F_FEG), PT("TRACK 2", feg_prm[1], 0, 64, F_FEG), PT("TRACK 3", feg_prm[2], 0, 64, F_FEG), PT("TRACK 4", feg_prm[3], 0, 64, F_FEG),
     PT("1", feg_on[0], 0, 1, F_ON), PT("2", feg_on[1], 0, 1, F_ON), PT("3", feg_on[2], 0, 1, F_ON), PT("4", feg_on[3], 0, 1, F_ON),
     PT("LENGTH", feg_len, 2, 0x60, F_LEN), PT("LOOP", feg_loop, 0, 4, F_LOOP), PT("TRIGGER", feg_trig, 0, 3, F_TRIG), {0, 0, 0, 0, 0, 0, 0},
+    /* 144 recording */
+    {"LEAD-IN", K_SET, 3, 0, 2, F_MET, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 0},
 };
 enum { G_SCOPE, G_AEG, G_FEG, G_VCF, G_LFO, G_FREE, G_NONE };
 typedef struct { const char *nm; uint8_t p, g; } page_t;
@@ -74,11 +76,13 @@ static const page_t PAGES[] = {
     {"LFO 1", 52, G_LFO}, {"LFO DEPTH", 56, G_LFO}, {"LFO 2", 60, G_LFO},
     {"VCO 1", 64, G_SCOPE}, {"VCO 1", 68, G_SCOPE}, {"VCO 2", 72, G_SCOPE}, {"VCO 2", 76, G_SCOPE}, {"SYNC", 80, G_SCOPE}, {"FM", 84, G_SCOPE},
     {"MIXER", 88, G_SCOPE}, {"FILTER", 92, G_VCF}, {"FILTER, AMP", 96, G_VCF}, {"KEYS", 100, G_NONE}, {"BEND", 104, G_NONE}, {"MATRIX", 108, G_NONE},
-    {"PLAY", 112, G_SCOPE}, {"PLAY, SETUP", 116, G_NONE}, {"RHYTHM CUTOFF", 120, G_NONE}, {"RHYTHM RESO", 124, G_NONE}, {"RHYTHM PAN", 128, G_NONE},
+    {"PLAY", 112, G_SCOPE}, {"PLAY, SETUP", 116, G_NONE}, {"RHYTHM CUTOFF", 120, G_NONE}, {"RHYTHM RESO", 124, G_NONE}, {"RHYTHM PAN", 128, G_NONE}, {"RECORD", 144, G_NONE},
     {"FREE EG", 132, G_FREE}, {"FREE EG ON", 136, G_FREE}, {"FREE EG PLAY", 140, G_FREE},
 };
 enum { S_HOME, S_FX, S_ENV, S_LFO, S_EDIT, S_GLO, S_FREE, NSEC };
-static const uint8_t SEC_AT[NSEC + 1] = {0, 3, 9, 13, 16, 28, 33, 36};
+static const uint8_t SEC_AT[NSEC + 1] = {0, 3, 9, 13, 16, 28, 34, 37};
+enum { V_PAGE, V_SONG, V_COPY };           /* the screen: a section's pages, or one of these */
+enum { KM_PLAY, KM_SEL, KM_KEY };          /* the keys: notes, Pattern Select, Transpose (or, with ui.seq, the steps) */
 
 /* ---------------------------------------------------------------------- UI state --- */
 static struct {
@@ -93,6 +97,9 @@ static struct {
     uint32_t loaded, last_draw;
     uint8_t rk;                          /* the last knob: its column lit */
     uint32_t rk_t;
+    uint8_t view, km, spage, take;       /* spage: the Song screen's page; take: what COPY takes */
+    int32_t from;                        /* the pattern COPY takes it from */
+    uint8_t khold, kturn;                /* Pattern Select: a key held, and whether it was given another pattern */
 } ui;
 static pat_t orig;                       /* the pattern as it was loaded: the knobs' marks */
 
@@ -129,26 +136,31 @@ static void pat_name(int32_t n, char *b)
     if (n < 10) cat(b, "0");
     itoa_(n, t); cat(b, t);
 }
-static uint32_t pat_sum(const uint8_t *p) { uint32_t s = 0x811C9DC5u, i; for (i = 0; i < sizeof(pat_t); i++) s = (s ^ p[i]) * 16777619u; return s; }
-static int user_ok(uint32_t s)
-{
-    const uint8_t *d = plat_data(USER_AT + s * 2048u);
-    uint32_t c;
-    if (!d || ((const pat_t *)d)->magic != PAT_MAGIC) return 0;
-    c = (uint32_t)d[2044] | (uint32_t)d[2045] << 8 | (uint32_t)d[2046] << 16 | (uint32_t)d[2047] << 24;
-    return c == pat_sum(d);
-}
+static int slot_ok(uint32_t at, uint32_t magic, uint32_t n);
+static int user_ok(uint32_t s) { return slot_ok(USER_AT + s * 2048u, PAT_MAGIC, sizeof(pat_t)); }
 static void pat_read(int32_t n, pat_t *p)
 {
     if (n < (int32_t)NFACT) {            /* a factory pattern: what differs from the default */
         const uint8_t *d = FACT_DATA + FACT[n];
-        uint8_t *b = (uint8_t *)p;
+        uint8_t *b = (uint8_t *)p, *q;
+        uint32_t t, i, v = 0, l = 0, h = 0, sc = 0;
         pat_default(p);
+        for (t = 0; t < 4u; t++) {       /* the steps that play: note, velocity, length; bit 7: the last two as before */
+            uint32_t m = (uint32_t)d[0] | (uint32_t)d[1] << 8, c;
+            d += 2; q = p->seq[t];
+            for (i = 0; i < 16u; i++) if (m >> i & 1u) {
+                c = *d++;
+                if (c < 128u) { v = *d++; l = *d++; h = v & 128u ? *d++ : 0u; }
+                q[Q_NOTE + i] = c & 127u; q[Q_VEL + i] = v & 127u; q[Q_GATEL + i] = (uint8_t)l; q[Q_GATEH + i] = (uint8_t)h; q[Q_MUTE + i] = 0;
+            }
+        }
         for (;;) {
-            uint32_t at = (uint32_t)d[0] | (uint32_t)d[1] << 8, k = d[2], i;
+            uint32_t at = (uint32_t)d[0] | (uint32_t)d[1] << 8, k = d[2];
+            if (at >= PO(sc) && !sc) { sc = 1; scene_store(p, 0); scene_store(p, 1); }   /* the Scenes: the voice as it is, but for .. */
             if (at == 0xFFFFu) break;
             d += 3;
-            for (i = 0; i < k; i++) b[at + i] = *d++;
+            if (k > 250u) { k = *d++; for (i = 0; i < k; i++) b[at + i] = *d; d++; }   /* a run of one value */
+            else for (i = 0; i < k; i++) b[at + i] = *d++;
         }
     } else if (user_ok((uint32_t)n - NFACT)) {
         const uint8_t *d = plat_data(USER_AT + ((uint32_t)n - NFACT) * 2048u);
@@ -156,31 +168,266 @@ static void pat_read(int32_t n, pat_t *p)
         for (i = 0; i < sizeof *p; i++) ((uint8_t *)p)[i] = d[i];
     } else pat_default(p);
 }
+static int8_t trans;                     /* Transpose: the pattern as it plays, this much higher */
+static void ov_none(void) { eng_ov.on = 64; eng_ov.pitch = trans; }   /* no Song sets anything over it */
 static void pat_ask(int32_t n)           /* asked for: at the bar's end, or now when nothing plays */
 {
     ui.want = n;
     eng_next_ready = 0;
+    ov_none();
     pat_read(n, &P_next);
     eng_next_ready = 1;
     ui.redraw = 1;
 }
 static uint8_t secbuf[4096];
-static int pat_save(uint32_t s)
+static uint32_t slot_sum(const uint8_t *p, uint32_t n) { uint32_t s = 0x811C9DC5u, i; for (i = 0; i < n; i++) s = (s ^ p[i]) * 16777619u; return s; }
+static int slot_ok(uint32_t at, uint32_t magic, uint32_t n)
 {
-    uint32_t sec = USER_AT + (s & ~1u) * 2048u, i, c, at = (s & 1u) * 2048u;
+    const uint8_t *d = plat_data(at);
+    return d && ((uint32_t)d[0] | (uint32_t)d[1] << 8 | (uint32_t)d[2] << 16 | (uint32_t)d[3] << 24) == magic &&
+           ((uint32_t)d[2044] | (uint32_t)d[2045] << 8 | (uint32_t)d[2046] << 16 | (uint32_t)d[2047] << 24) == slot_sum(d, n);
+}
+static int slot_save(uint32_t where, uint32_t magic, const uint8_t *b, uint32_t n)   /* 2 KB, two to a sector: magic, b, .., a sum */
+{
+    uint32_t sec = where & ~4095u, i, c, at = where & 2048u;
     const uint8_t *d = plat_data(sec);
     if (!d) return -1;
     for (i = 0; i < 4096u; i++) secbuf[i] = d[i];
-    for (i = 0; i < 2048u; i++) secbuf[at + i] = i < sizeof P ? ((const uint8_t *)&P)[i] : 0u;
-    c = pat_sum(secbuf + at);
+    for (i = 0; i < 2048u; i++) secbuf[at + i] = i < 4u ? (uint8_t)(magic >> (8u * i)) : i < n ? b[i - 4u] : 0u;
+    c = slot_sum(secbuf + at, n);
     for (i = 0; i < 4u; i++) secbuf[at + 2044u + i] = (uint8_t)(c >> (8u * i));
     if (plat_data_erase(sec)) return -1;
     for (i = 0; i < 4096u; i += 256u) if (plat_data_write(sec + i, secbuf + i, 256u)) return -1;
-    return user_ok(s) ? 0 : -1;
+    return slot_ok(where, magic, n) ? 0 : -1;
+}
+static int pat_save(uint32_t s) { return slot_save(USER_AT + s * 2048u, PAT_MAGIC, (const uint8_t *)&P + 4, sizeof P); }
+static pat_t tmpp;                       /* another pattern, read to look at or to take from */
+enum { T_VOICE = 1, T_SYN = 2, T_R1 = 4, T_R2 = 8, T_R3 = 16, T_CLR = 32 };
+static void take(int32_t n, uint32_t what)   /* Copy Voice, Copy Sequence, a rhythm: from pattern n into this one, heard at once */
+{
+    const uint8_t *a = (const uint8_t *)&tmpp;
+    uint8_t *b = (uint8_t *)&P;
+    uint32_t i, t, f;
+    pat_read(n, &tmpp);
+    f = plat_lock();
+    if (what & T_VOICE) {                /* the voice as Yamaha has it (common, element, Scenes, Free EG), and its place in the mix */
+        for (i = PO(cat); i < PO(beat); i++) b[i] = a[i];
+        for (i = PO(gain); i < PO(mute); i++) b[i] = a[i];
+        for (i = 0; i < M_SIZE; i++) P.part[0][i] = tmpp.part[0][i];
+        for (i = PO(el); i < PO(seq); i++) b[i] = a[i];
+        for (i = PO(feg); i < sizeof P; i++) b[i] = a[i];
+    }
+    for (t = 0; t < 4u; t++) if (what >> (t + 1u) & 1u) {
+        if (what & T_CLR) { for (i = 0; i < 16u; i++) P.seq[t][Q_MUTE + i] = 1; continue; }
+        for (i = 0; i < Q_SIZE; i++) P.seq[t][i] = tmpp.seq[t][i];
+        if (t) for (i = 0; i < M_SIZE; i++) P.part[t][i] = tmpp.part[t][i];
+        P.mute &= (uint8_t)~(1u << t);
+    }
+    plat_unlock(f);
+    ui.dirty = 1; ui.redraw = 1;
+}
+static void steps_move(uint32_t t, int32_t e)   /* Move Step: the track starts e steps earlier (e < 0) or later */
+{
+    uint32_t len = P.beat == 8u || P.beat == 12u ? P.beat : 16u, i, k, f = plat_lock();
+    static const uint8_t A[6] = {Q_NOTE, Q_VEL, Q_GATEL, Q_PITCH, Q_GATEH, Q_MUTE};
+    uint8_t w[16];
+    for (k = 0; k < 6u; k++) {
+        uint8_t *q = P.seq[t] + A[k];
+        for (i = 0; i < len; i++) w[(uint32_t)((int32_t)i + e + 64 * (int32_t)len) % len] = q[i];
+        for (i = 0; i < len; i++) q[i] = w[i];
+    }
+    plat_unlock(f);
+    ui.dirty = 1; ui.redraw = 1;
+}
+static void steps_pitch(uint32_t t, int32_t e)   /* Transpose Pattern, for a track */
+{
+    uint32_t i;
+    uint8_t *q = P.seq[t];
+    for (i = 0; i < 16u; i++) {
+        if (t) { int32_t v = q[Q_PITCH + i] > 63 ? q[Q_PITCH + i] - 128 : q[Q_PITCH + i]; q[Q_PITCH + i] = (uint8_t)(clamp(v + e, -64, 24) & 127); }
+        else q[Q_NOTE + i] = (uint8_t)clamp(q[Q_NOTE + i] + e, 0, 127);
+    }
+    ui.dirty = 1; ui.redraw = 1;
+}
+
+/* ------------------------------------------------------------ Songs, Pattern Select --- */
+/* Ten Songs of 256 measures. A measure names a pattern, or none ("----": the one before goes on), or the End; and what it
+ * sets over the pattern: pitch, tempo, beat, swing, gate time, the way it runs, the mutes. 0 sets nothing: as it was. */
+enum { W_PAT, W_PIT, W_BPL, W_BPH, W_SWG, W_GAT, W_MUT, W_N };   /* pattern code; 1..49; tempo x 10, its low byte; its high four, the beat 16 12 8 as 1..3 << 4, forward 1 or back 2 << 6; 50..83; 1..200; 128 + mutes */
+#define NMEAS 256
+#define SONG_MAGIC 0x35474E53u           /* "SNG5" */
+#define SONG_SZ (4u + NMEAS * W_N)
+#define C_END 255u
+static uint8_t song[NMEAS][W_N] __attribute__((aligned(4)));
+static struct { uint8_t n, run, loop, dirty, jump, ready; int32_t at, cur, next; } sg;
+static uint32_t pcode(int32_t n) { return n < (int32_t)NFACT ? (uint32_t)n + 1u : 127u + (uint32_t)n - NFACT; }
+static int32_t pnum(uint32_t c) { return c == 0 || c == C_END ? -1 : c < 127u ? (c <= NFACT ? (int32_t)c - 1 : 0) : (int32_t)(NFACT + c - 127u); }
+static struct { uint32_t magic; uint8_t k[36]; } kmap;   /* Pattern Select's keys: C2 .. B4 */
+static uint32_t kmap_t;
+static uint16_t psq[64];                 /* the patterns asked for one after another */
+static uint32_t psq_n;
+enum { EV_PIT, EV_BPM, EV_SWG, EV_GAT, EV_BEAT, EV_DIR, EV_MUT, NEV };
+static int32_t ev_get(const uint8_t *m, uint32_t k)   /* 0: none */
+{
+    int32_t v;
+    switch (k) {
+    case EV_PIT: return clamp(m[W_PIT], 0, 49);
+    case EV_BPM: v = m[W_BPL] | (m[W_BPH] & 15) << 8; return v ? clamp(v, 200, 3000) : 0;
+    case EV_SWG: return m[W_SWG] ? clamp(m[W_SWG], 50, 83) : 0;
+    case EV_GAT: return clamp(m[W_GAT], 0, 200);
+    case EV_BEAT: return m[W_BPH] >> 4 & 3;
+    case EV_DIR: v = m[W_BPH] >> 6; return v > 2 ? 0 : v;
+    default: return m[W_MUT] & 128 ? m[W_MUT] & 143 : 0;
+    }
+}
+static void ev_set(uint8_t *m, uint32_t k, int32_t v)
+{
+    switch (k) {
+    case EV_PIT: m[W_PIT] = (uint8_t)v; break;
+    case EV_BPM: m[W_BPL] = (uint8_t)v; m[W_BPH] = (uint8_t)((m[W_BPH] & 0xF0) | (v >> 8 & 15)); break;
+    case EV_SWG: m[W_SWG] = (uint8_t)v; break;
+    case EV_GAT: m[W_GAT] = (uint8_t)v; break;
+    case EV_BEAT: m[W_BPH] = (uint8_t)((m[W_BPH] & 0xCF) | (v & 3) << 4); break;
+    case EV_DIR: m[W_BPH] = (uint8_t)((m[W_BPH] & 0x3F) | (v & 3) << 6); break;
+    default: m[W_MUT] = (uint8_t)v;
+    }
+}
+static int32_t song_len(void) { int32_t i; for (i = 0; i < NMEAS && song[i][W_PAT] != C_END; i++) {} return i; }
+static int32_t song_state(int32_t k, eng_ov_t *o)   /* everything set up to measure k; the pattern there (-1: none named yet) */
+{
+    int32_t i, e, v, w[NEV] = {0}, pt = -1;
+    for (i = 0; i <= k; i++) {
+        v = pnum(song[i][W_PAT]);
+        if (v >= 0) pt = v;
+        for (e = 0; e < NEV; e++) { v = ev_get(song[i], (uint32_t)e); if (v) w[e] = v; }
+    }
+    o->on = 64;
+    o->pitch = (int8_t)(w[EV_PIT] ? w[EV_PIT] - 25 : 0);
+    if (w[EV_BPM]) { o->on |= 1u; o->bpm10 = (uint16_t)w[EV_BPM]; }
+    if (w[EV_GAT]) { o->on |= 2u; o->gate = (uint16_t)w[EV_GAT]; }
+    if (w[EV_BEAT]) { o->on |= 4u; o->beat = w[EV_BEAT] == 1 ? 16 : w[EV_BEAT] == 2 ? 12 : 8; }
+    if (w[EV_SWG]) { o->on |= 8u; o->swing = (uint8_t)w[EV_SWG]; }
+    if (w[EV_DIR]) { o->on |= 16u; o->reverse = w[EV_DIR] == 2; }
+    if (w[EV_MUT]) { o->on |= 32u; o->mute = w[EV_MUT] & 15; }
+    return pt;
+}
+static void song_read(uint32_t n)        /* Song n from the flash; a blank one is all End */
+{
+    uint32_t i;
+    const uint8_t *d = plat_data(SONG_AT + n * 2048u);
+    uint8_t *w = (uint8_t *)song;
+    int ok = slot_ok(SONG_AT + n * 2048u, SONG_MAGIC, SONG_SZ);
+    sg.n = (uint8_t)n; sg.cur = 0; sg.dirty = 0;
+    for (i = 0; i < NMEAS * W_N; i++) w[i] = ok ? d[4u + i] : i % W_N == W_PAT ? C_END : 0;
+    if (!ok && n < sizeof DEMO / sizeof DEMO[0]) {   /* a factory Song: pattern, times, pitch, mutes */
+        const uint8_t *q = DEMO_DATA + DEMO[n];
+        uint32_t k = 0, j;
+        ev_set(song[0], EV_BPM, q[0] * 10); q++;
+        for (; q[0]; q += 4) for (j = 0; j < q[1] && k < NMEAS; j++, k++) { song[k][W_PAT] = j ? 0 : q[0]; if (!j) { song[k][W_PIT] = q[2]; song[k][W_MUT] = q[3]; } }
+    }
+    ui.redraw = 1;
+}
+static int song_save(void) { int e = slot_save(SONG_AT + sg.n * 2048u, SONG_MAGIC, song[0], SONG_SZ); if (!e) sg.dirty = 0; return e; }
+static void song_again(void)             /* the measure to come may have changed: worked out anew */
+{
+    uint32_t f = plat_lock();
+    if (sg.run && eng_loaded == ui.loaded && eng_next_ready && eng_next_ready != 4u) { eng_next_ready = 0; sg.ready = 0; }
+    plat_unlock(f);
+    ui.redraw = 1;
+}
+static void song_edit(void) { sg.dirty = 1; song_again(); }
+static void song_pat(int32_t k, uint32_t c)   /* a pattern (or "----", or the End) into measure k */
+{
+    int32_t i;
+    if (c != C_END) for (i = song_len(); i < k; i++) if (song[i][W_PAT] == C_END) song[i][W_PAT] = 0;
+    song[k][W_PAT] = (uint8_t)c;
+    song_edit();
+}
+static void song_shift(int32_t k, int ins)   /* Insert Pattern, Delete Pattern */
+{
+    int32_t i, j;
+    if (ins) for (i = NMEAS - 1; i > k; i--) for (j = 0; j < W_N; j++) song[i][j] = song[i - 1][j];
+    else for (i = k; i < NMEAS - 1; i++) for (j = 0; j < W_N; j++) song[i][j] = song[i + 1][j];
+    i = ins ? k : NMEAS - 1;
+    for (j = 0; j < W_N; j++) song[i][j] = 0;
+    if (!ins) song[i][W_PAT] = C_END;
+    song_edit();
+}
+static void song_play(int32_t from)      /* from a measure, with all that was set before it */
+{
+    int32_t p;
+    if (from >= song_len()) from = 0;
+    if (!song_len()) { app_say("SONG", "IS EMPTY"); return; }
+    eng_next_ready = 0; psq_n = 0;
+    p = song_state(from, &eng_ov);
+    if (p < 0) p = ui.pat;
+    if (p == ui.pat && ui.dirty) P_next = P; else pat_read(p, &P_next);
+    ui.want = p;
+    sg.run = 1; sg.next = from; sg.ready = 1; sg.jump = 0;
+    eng_next_ready = 4;
+    ui.redraw = 1;
+}
+static void song_stop(void)
+{
+    if (!sg.run) return;
+    sg.run = 0; eng_pitch = trans; ui.redraw = 1;
+    if (!ui.dirty) pat_ask(ui.pat);      /* the pattern as it is itself, without the Song's settings */
+}
+static void song_tick(void)              /* the measure to come, made ready while this one plays */
+{
+    int32_t n, p;
+    if (!sg.run) return;
+    if (!EV.playing) { if (eng_next_ready != 4u) { eng_next_ready = 0; song_stop(); } return; }
+    if (sg.ready || eng_next_ready) return;
+    n = sg.loop || sg.jump ? sg.cur : sg.at + 1;
+    sg.ready = 1;
+    if (n >= song_len()) { sg.next = -1; eng_next_ready = 3; return; }
+    sg.next = n;
+    p = song_state(n, &eng_ov);
+    if (p < 0 || p == ui.pat) { eng_next_ready = 2; return; }
+    pat_read(p, &P_next);
+    ui.want = p;
+    eng_next_ready = 1;
+}
+static void psel(int32_t n)              /* Pattern Select: now, next, or after those already asked for */
+{
+    sg.run = 0;
+    if (!EV.playing) { psq_n = 0; pat_ask(n); }
+    else if (!eng_next_ready && !psq_n) { if (n == ui.pat) { ui.want = n; ov_none(); eng_next_ready = 2; } else pat_ask(n); }
+    else if (psq_n < 64u) psq[psq_n++] = (uint16_t)n;
+    ui.redraw = 1;
+}
+static void pat_go(int32_t n) { psq_n = 0; sg.run = 0; pat_ask(n); }   /* a pattern picked by hand: what was lined up is dropped */
+static void pat_came(int fresh)          /* the pattern asked for has come in (or the same again) */
+{
+    uint32_t i;
+    ui.pat = ui.want;
+    if (fresh) { ui.dirty = 0; orig = P; eng_feg_rec = 0; }
+    if (sg.run) {
+        if (sg.next < 0) { sg.at = 0; sg.cur = 0; }
+        else { sg.at = sg.next; if (!sg.loop) sg.cur = sg.at; sg.jump = 0; }
+        sg.ready = 0;
+    } else if (psq_n) {
+        int32_t n = psq[0];
+        for (i = 1; i < psq_n; i++) psq[i - 1u] = psq[i];
+        psq_n--;
+        if (n == ui.pat && EV.playing) { ov_none(); eng_next_ready = 2; } else pat_ask(n);
+    }
+    ui.redraw = 1;
+}
+static void tap_tempo(void)              /* three or four taps, their mean */
+{
+    static uint32_t last, n, t0;
+    uint32_t now = plat_ms();
+    if (now - last > 2000u) { n = 0; t0 = now; }
+    last = now;
+    if (n >= 2u) { P.bpm10 = (uint16_t)clamp((int32_t)(600000u * n / (now - t0 ? now - t0 : 1u)), 200, 3000); ui.dirty = 1; }
+    n++;
+    { char t[12]; itoa_((P.bpm10 + 5) / 10, t); app_say("TAP", n > 2u ? t : ".."); }
 }
 
 /* ------------------------------------------------------------- parameter access --- */
-static uint8_t *set_at(uint32_t i) { return i == 0 ? &set.speaker : i == 1 ? &set.vel : &set.sync_out; }
+static uint8_t *set_at(uint32_t i) { return i == 0 ? &set.speaker : i == 1 ? &set.vel : i == 2 ? &set.sync_out : &set.metro; }
 static int32_t prm_get(const pat_t *p, const prm_t *q)
 {
     const uint8_t *b = (const uint8_t *)p;
@@ -270,6 +517,7 @@ static void prm_text(const prm_t *q, int32_t v, char *b)
     case F_Q: { char t[8]; itoa_(v / 10, b); cat(b, "."); itoa_(v % 10, t); cat(b, t); } break;
     case F_DIR: PICK("FWD", "REV"); break;
     case F_SPK: PICK("AUTO", "ON", "OFF"); break;
+    case F_MET: PICK("1 BAR", "2 BARS", "OFF"); break;
     case F_SW: if (!v) cat(b, "TOUCH"); else itoa_(v, b); break;
     case F_ASG: if (!v) cat(b, "NONE"); else { if (v & 8) cat(b, "1"); if (v & 4) cat(b, "2"); if (v & 1) cat(b, "F"); if (v & 2) cat(b, "A"); } break;
     default: itoa_(v, b);
@@ -534,9 +782,13 @@ static void pat_sane(pat_t *p)           /* whatever came in, nothing outside it
 /* ----------------------------------------------------------------- the phone --- */
 /* The APM-5 app and the FM-1 as one instrument: F0 7D 41 50 cmd .. F7. The phone holds the same pattern, byte for byte
  * (pat_t); whatever changes it here, a knob, a Scene, a recording, the app sees, and the other way round. PROTOCOL.md */
-#define PH_VER 2u
+#define PH_VER 3u
 static uint32_t phone;                   /* the USB session the app said hello in */
-static uint8_t told[sizeof(pat_t)];      /* what the app has */
+#define SONG_O ((uint32_t)sizeof(pat_t)) /* after the pattern, the Song in hand and Pattern Select's keys, in the same way */
+#define KEYS_O (SONG_O + NMEAS * W_N)
+#define MEM_N (KEYS_O + 36u)
+static uint8_t told[MEM_N] __attribute__((aligned(4)));   /* what the app has */
+static uint8_t *mem(uint32_t o) { return o < SONG_O ? (uint8_t *)&P + o : o < KEYS_O ? &song[0][o - SONG_O] : &kmap.k[o - KEYS_O]; }
 static uint32_t ph_sync;                 /* the bytes of a whole pattern sent; all of it: changes only */
 static uint8_t ph_ack, ph_acked, ph_saved;
 static struct { const prm_t *q; uint32_t t; } led;   /* the LEDs show what is being turned, here or on the phone */
@@ -562,38 +814,52 @@ static uint32_t prm_byte(const prm_t *q)   /* a parameter's place in the pattern
     }
 }
 static uint32_t page_now(void) { return SEC_AT[ui.sec] + ui.page[ui.sec]; }
-static int ph_same(void)                /* the app has all of it */
+static uint32_t mem_diff(uint32_t o)     /* the first byte from o on that the app has otherwise; MEM_N none */
 {
-    uint32_t i;
-    if (ph_sync < sizeof P) return 0;
-    for (i = 4; i < sizeof P; i++) if (((const uint8_t *)&P)[i] != told[i]) return 0;
-    return 1;
+    while (o < MEM_N) {
+        uint32_t end = o < SONG_O ? SONG_O : o < KEYS_O ? KEYS_O : MEM_N;
+        const uint8_t *a = mem(o), *b = told + o;
+        while (o < end) {
+            if (!(o & 3u)) while (o + 4u <= end && *(const uint32_t *)(const void *)a == *(const uint32_t *)(const void *)b) { a += 4; b += 4; o += 4u; }
+            if (o >= end) break;
+            if (*a != *b) return o;
+            a++; b++; o++;
+        }
+    }
+    return MEM_N;
 }
+static int ph_same(void) { return ph_sync >= MEM_N && mem_diff(4) >= MEM_N; }   /* the app has all of it */
 static void ph_status(uint32_t now)
 {
-    static uint8_t last[40];
+    static uint8_t last[56];
     static uint32_t at;
-    uint8_t f[48];
+    uint8_t f[64];
     uint32_t n = ph_head(f, 1), i, d = 0;
+    if (now - at < 30u) return;
     f[n++] = (uint8_t)((EV.playing ? 1u : 0u) | (eng_rec_on ? 2u : 0u) | (ui.dirty ? 4u : 0u) | (EV.clock_ext ? 8u : 0u) | (ph_same() ? 16u : 0u) | (spk_quiet ? 32u : 0u));
     f[n++] = EV.step;
     f[n++] = (uint8_t)(ui.pat >> 7); f[n++] = (uint8_t)(ui.pat & 127);
     f[n++] = (uint8_t)(ui.want >> 7); f[n++] = (uint8_t)(ui.want & 127);
     f[n++] = (uint8_t)(EV.bpm10 >> 7 & 127u); f[n++] = (uint8_t)(EV.bpm10 & 127u);
-    f[n++] = cur_trk; f[n++] = ui.seq ? 127u : (uint8_t)page_now(); f[n++] = eng_feg_rec; f[n++] = EV.vmask;
+    f[n++] = cur_trk; f[n++] = ui.seq ? 127u : ui.view ? (uint8_t)(127u - ui.view) : (uint8_t)page_now(); f[n++] = eng_feg_rec; f[n++] = EV.vmask;
     f[n++] = eng_roll_n; f[n++] = (uint8_t)(EV.bar & 127u); f[n++] = PH_VER; f[n++] = ph_saved; f[n++] = (uint8_t)(ui.oct + 64);
     for (i = 0; i < 4u; i++) {           /* what the four knobs turn now: pattern bytes, 3FFF none */
-        const prm_t *q = ui.seq || ui.saving ? 0 : page_prm(i);
+        const prm_t *q = ui.seq || ui.saving || ui.view ? 0 : page_prm(i);
         uint32_t o = q ? prm_byte(q) : 0x3FFFu;
         f[n++] = (uint8_t)(o >> 7 & 127u); f[n++] = (uint8_t)(o & 127u);
     }
     {                                    /* a sum of the pattern: hands on both at once can cross on the cable, and the app asks again */
         static uint32_t sum;
-        if (f[5] & 16u) for (sum = 7, i = 4; i < sizeof P; i++) sum = sum * 31u + ((const uint8_t *)&P)[i];
+        if (f[5] & 16u) for (sum = 7, i = 4; i < MEM_N; i++) sum = sum * 31u + told[i];   /* (the same, this moment) */
         f[n++] = (uint8_t)(sum >> 7 & 127u); f[n++] = (uint8_t)(sum & 127u);
     }
     f[n++] = (uint8_t)(plat_cpu_pct() & 127u);
-    for (i = 5; i < n - 1u; i++) if (f[i] != last[i - 5u]) d = 1;
+    f[n++] = (uint8_t)((sg.run ? 1u : 0u) | (sg.loop ? 2u : 0u) | (sg.dirty ? 4u : 0u) | (ui.km == KM_SEL ? 8u : 0u) | (ui.km == KM_KEY ? 16u : 0u));
+    f[n++] = sg.n;
+    f[n++] = (uint8_t)(sg.at >> 7); f[n++] = (uint8_t)(sg.at & 127); f[n++] = (uint8_t)(sg.cur >> 7); f[n++] = (uint8_t)(sg.cur & 127);
+    f[n++] = (uint8_t)psq_n; f[n++] = (uint8_t)(psq_n ? psq[0] >> 7 : 0); f[n++] = (uint8_t)(psq_n ? psq[0] & 127u : 0);
+    f[n++] = (uint8_t)(eng_pitch + 64); f[n++] = EV.lead; f[n++] = set.metro;
+    for (i = 5; i < n; i++) if (i != 32u && f[i] != last[i - 5u]) d = 1;   /* (32: the load) */
     if (now - at < (d ? 30u : 400u)) return;
     for (i = 5; i < n; i++) last[i - 5u] = f[i];
     if (ph_send(f, n)) at = now;
@@ -602,15 +868,13 @@ static void ph_run(uint32_t from, uint32_t n)   /* pattern bytes to the app: eac
 {
     uint8_t f[180];
     uint32_t k = ph_head(f, 4), i;
-    const uint8_t *b = (const uint8_t *)&P;
     f[k++] = (uint8_t)(from >> 7); f[k++] = (uint8_t)(from & 127u);
-    for (i = 0; i < n; i++) { uint8_t v = b[from + i]; f[k++] = v >> 7; f[k++] = v & 127u; told[from + i] = v; }
-    if (!ph_send(f, k)) for (i = 0; i < n; i++) told[from + i] = (uint8_t)~b[from + i];   /* next time */
+    for (i = 0; i < n; i++) { uint8_t v = *mem(from + i); f[k++] = v >> 7; f[k++] = v & 127u; told[from + i] = v; }
+    if (!ph_send(f, k)) for (i = 0; i < n; i++) told[from + i] = (uint8_t)~told[from + i];   /* next time */
 }
 static void phone_tick(uint32_t now)
 {
     uint32_t i, k, m;
-    const uint8_t *b = (const uint8_t *)&P;
     if (!ph_on()) return;
     if (ph_ack != ph_acked) {
         uint8_t f[8];
@@ -619,17 +883,17 @@ static void phone_tick(uint32_t now)
         if (ph_send(f, k)) ph_acked = ph_ack;
     }
     ph_status(now);
-    for (m = 0; m < 5u && ph_sync < sizeof P; m++) {
-        k = (uint32_t)sizeof P - ph_sync;
+    for (m = 0; m < 5u && ph_sync < MEM_N; m++) {
+        k = MEM_N - ph_sync;
         if (k > 80u) k = 80;
         if (plat_sysex_room() < 2u * k + 24u) return;
         ph_run(ph_sync, k);
         ph_sync += k;
     }
-    if (ph_sync < sizeof P) return;
-    for (i = 4, m = 0; i < sizeof P && m < 6u; i++) if (b[i] != told[i]) {
+    if (ph_sync < MEM_N) return;
+    for (i = mem_diff(4), m = 0; i < MEM_N && m < 6u; i = mem_diff(i + 1u)) {
         k = i;
-        while (k + 1u < sizeof P && k + 1u - i < 80u && (b[k + 1u] != told[k + 1u] || (k + 2u < sizeof P && b[k + 2u] != told[k + 2u]))) k++;
+        while (k + 1u < MEM_N && k + 1u - i < 80u && (*mem(k + 1u) != told[k + 1u] || (k + 2u < MEM_N && *mem(k + 2u) != told[k + 2u]))) k++;
         if (plat_sysex_room() < 2u * (k + 1u - i) + 24u) return;
         ph_run(i, k + 1u - i);
         i = k; m++;
@@ -650,7 +914,7 @@ static void phone_in(const uint8_t *p, uint32_t n)
     switch (p[0]) {
     case 0x10: phone = plat_usb_session(); ph_sync = 0; ph_ack = 1; ph_acked = 0; app_say("PHONE", "CONNECTED"); break;
     case 0x11: if (v == 3u) eng_top(); else eng_play(v == 2u ? !EV.playing : v == 1u); break;
-    case 0x12: if (n > 2u) pat_ask(clamp((int32_t)v2, 0, (int32_t)NPAT - 1)); break;
+    case 0x12: if (n > 2u) pat_go(clamp((int32_t)v2, 0, (int32_t)NPAT - 1)); break;
     case 0x13:
         if (n > 2u && v2 < NUSER) {
             char t[24];
@@ -668,10 +932,12 @@ static void phone_in(const uint8_t *p, uint32_t n)
         f = plat_lock();
         for (i = 0; 3u + 2u * i + 1u < n; i++) {
             uint32_t o = v2 + i;
-            if (o < 4u || o >= sizeof P) continue;
-            ((uint8_t *)&P)[o] = told[o] = (uint8_t)((p[3u + 2u * i] & 1u) << 7 | (p[4u + 2u * i] & 127u));
+            if (o < 4u || o >= MEM_N) continue;
+            *mem(o) = told[o] = (uint8_t)((p[3u + 2u * i] & 1u) << 7 | (p[4u + 2u * i] & 127u));
         }
         plat_unlock(f);
+        if (v2 >= KEYS_O) { kmap_t = plat_ms() | 1u; break; }
+        if (v2 >= SONG_O) { song_edit(); break; }
         pat_sane(&P);
         ui.dirty = 1;
         if (n <= 8u && (led.q = prm_at(v2)) != 0) led.t = plat_ms();
@@ -681,14 +947,13 @@ static void phone_in(const uint8_t *p, uint32_t n)
         if (n > 3u) {
             uint8_t o[112];
             uint32_t k = ph_head(o, 2), c = p[3] > 8u ? 8u : p[3], j;
-            static pat_t t;
             if (v2 + c > NPAT) c = NPAT > v2 ? NPAT - v2 : 0;
             o[k++] = (uint8_t)(v2 >> 7); o[k++] = (uint8_t)(v2 & 127u); o[k++] = (uint8_t)c;
             for (i = 0; i < c; i++) {
                 int ok = v2 + i < NFACT || user_ok(v2 + i - NFACT);
-                if (ok) pat_read((int32_t)(v2 + i), &t);
+                if (ok) pat_read((int32_t)(v2 + i), &tmpp);
                 o[k++] = (uint8_t)ok;
-                for (j = 0; j < 10u; j++) o[k++] = ok && t.name[j] >= 32 && t.name[j] < 127 ? (uint8_t)t.name[j] : 32u;
+                for (j = 0; j < 10u; j++) o[k++] = ok && tmpp.name[j] >= 32 && tmpp.name[j] < 127 ? (uint8_t)tmpp.name[j] : 32u;
             }
             o[k++] = 0xF7;
             plat_sysex_send(o, k);
@@ -710,15 +975,27 @@ static void phone_in(const uint8_t *p, uint32_t n)
     case 0x1A: if (v < 4u && v != cur_trk) track(v); break;
     case 0x1B:                           /* the app has worked out the same: nothing of it goes back */
         {
-            static pat_t was;
-            was = P;
+            pat_t *was = &tmpp;
+            *was = P;
             f = plat_lock(); scene_apply(&P, v); plat_unlock(f);
-            for (i = 4; i < PO(feg); i++) if (((const uint8_t *)&was)[i] != ((const uint8_t *)&P)[i]) told[i] = ((const uint8_t *)&P)[i];
+            for (i = 4; i < PO(feg); i++) if (((const uint8_t *)was)[i] != ((const uint8_t *)&P)[i]) told[i] = ((const uint8_t *)&P)[i];
         }
         break;
     case 0x1C: scene_store(&P, v & 1u); P.scene = v & 1u ? 127 : 0; ui.dirty = 1; app_say("SCENE STORED", v & 1u ? "2" : "1"); break;
-    case 0x1D: pat_ask(ui.pat); break;
+    case 0x1D: eng_next_ready = 0; psq_n = 0; sg.run = 0; pat_read(ui.pat, &tmpp); f = plat_lock(); P = tmpp; plat_unlock(f); ui.want = ui.pat; ui.dirty = 0; orig = P; break;   /* at once */
     case 0x1E: ph_sync = 0; break;
+    case 0x1F: if (n > 3u) take(clamp((int32_t)v2, 0, (int32_t)NPAT - 1), p[3]); break;
+    case 0x20: if (v) song_play(v == 2u ? 0 : sg.cur); else eng_play(0); break;
+    case 0x21: if (v < NSONG && (!sg.run || v != sg.n)) { if (sg.run) eng_play(0); song_read(v); } break;
+    case 0x22: if (n > 2u && v2 < NMEAS) { sg.cur = (int32_t)v2; sg.jump = 1; song_again(); } break;
+    case 0x23: app_say("SONG", song_save() ? "FAILED" : "SAVED"); break;
+    case 0x24: sg.loop = v & 1u; sg.jump = 0; if (sg.run) sg.cur = sg.at; song_again(); break;
+    case 0x25: if (n > 2u) psel(clamp((int32_t)v2, 0, (int32_t)NPAT - 1)); break;
+    case 0x26: psq_n = 0; break;
+    case 0x27: if (n > 3u && v2 < NMEAS) song_shift((int32_t)v2, p[3] & 1u); break;
+    case 0x28: if (v < 3u) { set.metro = (uint8_t)v; plat_store_save(OBJ_SETTINGS, &set, sizeof set); } break;
+    case 0x29: eng_half(v & 1u); break;
+    case 0x2A: eng_pitch = trans = (int8_t)clamp((int32_t)v - 64, -24, 24); break;
     default: break;
     }
     ui.redraw = 1;
@@ -775,8 +1052,8 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     host_t24 += n * 24000u / 441u * 10u;
 #endif
     midi_in();
-    if (EV.playing != was) {             /* told to whoever follows us */
-        was = EV.playing;
+    if ((EV.playing && !EV.lead) != was) {   /* told to whoever follows us */
+        was = EV.playing && !EV.lead;
         if (set.sync_out && !EV.clock_ext) plat_midi_send(0x0Fu | (was ? 0xFAu : 0xFCu) << 8, TO_USB);
     }
     eng_render(lr, n, master_q12);
@@ -795,6 +1072,8 @@ void app_panic(void) { eng_panic(); }
 static int cpu2_go(void (*fn)(uint32_t), uint32_t a) { return plat_cpu2_run(fn, a); }
 static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
 static const char *const TRK[4] = {"SYNTH", "RHYTHM 1", "RHYTHM 2", "RHYTHM 3"};
+static const char *const TAKES[] = {"VOICE", "ALL STEPS", "SYN STEP", "RHYTHM", "RHY 1", "RHY 2", "RHY 3", "CLEAR"};
+static const uint8_t TAKEM[] = {T_VOICE, T_SYN | T_R1 | T_R2 | T_R3, T_SYN, T_R1 | T_R2 | T_R3, T_R1, T_R2, T_R3, T_CLR};
 static void inst_name(uint32_t n, char *b)
 {
     static const struct { uint8_t at; const char *nm; } G[] = {{0, "PULSE BS"}, {12, "SINE BS"}, {24, "PICK BS"}, {36, "BD"}, {51, "SD"}, {65, "RIM"},
@@ -815,11 +1094,12 @@ static void note_name(int32_t n, char *b)   /* Yamaha's octaves: 60 is C3 */
     char o[6];
     b[0] = 0; cat(b, N[n % 12]); itoa_(n / 12 - 2, o); cat(b, o);
 }
-static void step_turn(uint32_t k, int32_t e)   /* the step's note (or sound), velocity, length, pitch */
+static void step_turn(uint32_t k, int32_t e, int all)   /* the step's note (or sound), velocity, length, pitch; or every step's */
 {
     uint8_t *q = P.seq[cur_trk];
     uint32_t i = ui.step;
     int32_t v;
+    if (all && k == 0 && !cur_trk) { steps_pitch(0, e); ui.kedit = 1; ui.rk = 0; ui.rk_t = plat_ms(); return; }   /* (a melody keeps its shape) */
     if (k == 0) q[Q_NOTE + i] = (uint8_t)clamp(q[Q_NOTE + i] + e, 0, cur_trk ? 120 : 127);
     else if (k == 1u) q[Q_VEL + i] = (uint8_t)clamp(q[Q_VEL + i] + e * 3, 1, 127);
     else if (k == 2u) {
@@ -830,12 +1110,87 @@ static void step_turn(uint32_t k, int32_t e)   /* the step's note (or sound), ve
         v = q[Q_PITCH + i] > 63 ? q[Q_PITCH + i] - 128 : q[Q_PITCH + i];
         q[Q_PITCH + i] = (uint8_t)(clamp(v + e, -64, 24) & 127);
     }
-    q[Q_MUTE + i] = 0;
+    if (all) for (v = 0; v < 16; v++) {
+        if (k == 2u) { q[Q_GATEL + v] = q[Q_GATEL + i]; q[Q_GATEH + v] = q[Q_GATEH + i]; }
+        else { uint32_t a = k == 0 ? Q_NOTE : k == 1u ? Q_VEL : Q_PITCH; q[a + (uint32_t)v] = q[a + i]; }
+    } else q[Q_MUTE + i] = 0;
     ui.kedit = 1; ui.dirty = 1; ui.redraw = 1; ui.rk = (uint8_t)k; ui.rk_t = plat_ms();
+}
+static int32_t sel_key(uint32_t k)       /* Pattern Select's place for a key: C2 .. B4, -1 outside */
+{
+    int32_t n = 53 + (int32_t)k + 12 * ui.oct - 48;
+    return n < 0 || n > 35 ? -1 : n;
+}
+static void sel_event(uint32_t k, int down)   /* tapped: its pattern; held, PRESET gives it another */
+{
+    int32_t l = sel_key(k);
+    if (down) { ui.khold = (uint8_t)(k + 1u); ui.kturn = 0; ui.redraw = 1; return; }
+    if (ui.khold != k + 1u) return;
+    ui.khold = 0; ui.redraw = 1;
+    if (l >= 0 && !ui.kturn) psel(pnum(kmap.k[l]));
+}
+static void kmap_turn(int32_t e)
+{
+    int32_t l = sel_key(ui.khold - 1u), n;
+    char t[8];
+    if (l < 0) return;
+    n = clamp(pnum(kmap.k[l]) + e, 0, (int32_t)NPAT - 1);
+    kmap.k[l] = (uint8_t)pcode(n);
+    ui.kturn = 1; kmap_t = plat_ms() | 1u;
+    pat_name(n, t); app_say("THIS KEY", t);
+}
+static void view(uint32_t v)
+{
+    if (v == V_COPY) ui.from = ui.pat;
+    ui.view = ui.view == v ? V_PAGE : (uint8_t)v;
+    ui.seq = 0; ui.saving = 0; ui.redraw = 1;
+}
+static void song_turn(uint32_t k, int32_t e, int none)   /* a knob on the Song screen: the measure's settings; to the left of the first, none */
+{
+    static const uint8_t EVS[8] = {EV_PIT, EV_BPM, EV_SWG, EV_GAT, EV_BEAT, EV_DIR, EV_MUT, 255};
+    static const int16_t LO[NEV] = {1, 200, 50, 1, 1, 1, 128}, HI[NEV] = {49, 3000, 83, 200, 3, 2, 143};
+    uint32_t ev = EVS[ui.spage * 4u + k];
+    int32_t v;
+    eng_ov_t o;
+    ui.rk = (uint8_t)k; ui.rk_t = plat_ms();
+    if (ev == 255u) { v = clamp(sg.n + e, 0, NSONG - 1); if (v != sg.n && !sg.run) song_read((uint32_t)v); return; }
+    if (sg.cur >= song_len()) { app_say("END", "PATTERN FIRST"); return; }
+    v = ev_get(song[sg.cur], ev);
+    if (none) v = 0;
+    else if (!v) {                       /* from what is in force there */
+        song_state(sg.cur, &o);
+        if (e < 0) return;
+        v = ev == EV_PIT ? o.pitch + 25 : ev == EV_BPM ? (o.on & 1u ? o.bpm10 : P.bpm10) : ev == EV_SWG ? (o.on & 8u ? o.swing : P.swing) : ev == EV_GAT ? (o.on & 2u ? o.gate : P.gate) :
+            ev == EV_BEAT ? 1 : ev == EV_DIR ? 1 : 128 | (o.on & 32u ? o.mute : 0);
+    } else {
+        v += e * (ev == EV_BPM ? 10 : 1);
+        if (v < LO[ev]) v = 0;
+        if (v > HI[ev]) v = HI[ev];
+    }
+    ev_set(song[sg.cur], ev, v);
+    song_edit();
+}
+static void copy_do(void)
+{
+    char t[12], u[24];
+    uint32_t w = TAKEM[ui.take];
+    if (w == T_CLR) { take(ui.pat, T_CLR | 2u << cur_trk); app_say("STEPS CLEARED", TRK[cur_trk]); return; }
+    take(ui.from, w);
+    pat_name(ui.from, t); u[0] = 0; cat(u, TAKES[ui.take]); cat(u, " OF");
+    app_say(u, t);
+}
+static void song_cur(int32_t e)
+{
+    int32_t n = clamp(sg.cur + e, 0, clamp(song_len(), 0, NMEAS - 1));
+    if (n == sg.cur) return;
+    sg.cur = n;
+    if (sg.run) { sg.jump = 1; song_again(); }
+    ui.redraw = 1;
 }
 static void section(uint32_t s)
 {
     if (ui.saving) { ui.saving = 0; ui.redraw = 1; return; }
+    if (ui.view) { ui.view = V_PAGE; if (ui.sec == s) { ui.redraw = 1; return; } }
     if (ui.sec == s && !ui.seq) ui.page[s] = (uint8_t)((ui.page[s] + 1u) % (uint32_t)(SEC_AT[s + 1u] - SEC_AT[s]));
     ui.sec = (uint8_t)s;
     if (ui.seq) ui.seq = 0;
@@ -846,16 +1201,31 @@ static void press(uint32_t k, int shift)
     char t[24];
     if (shift) ui.shift_used = 1;
     switch (k) {
-    case B_HOME: section(S_HOME); break;
-    case B_FX: section(S_FX); break;
-    case B_ENV: section(S_ENV); break;
-    case B_LFO: section(S_LFO); break;
-    case B_EDIT: section(S_EDIT); break;
-    case B_GLO: section(S_GLO); break;
-    case B_ARP: section(S_FREE); break;
-    case B_SEQ: ui.seq ^= 1u; ui.saving = 0; app_say(ui.seq ? "STEPS" : "KEYS", TRK[cur_trk]); break;
-    case B_PLAY: if (shift) eng_top(); else eng_play(!EV.playing); break;
+    case B_HOME:
+        if (!shift) { section(S_HOME); break; }
+        ui.km = ui.km == KM_KEY ? KM_PLAY : KM_KEY; ui.seq = 0;
+        eng_pitch = trans = 0;
+        app_say("KEYS", ui.km ? "TRANSPOSE" : "PLAY");
+        break;
+    case B_FX: if (shift) { eng_half(0); app_say("NEXT BAR", "HALF TIME"); } else section(S_FX); break;
+    case B_ENV: if (shift) { eng_half(1); app_say("NEXT BAR", "DOUBLE TIME"); } else section(S_ENV); break;
+    case B_LFO: if (shift) { P.reverse ^= 1u; ui.dirty = 1; app_say("PLAY", P.reverse ? "REVERSE" : "FORWARD"); } else section(S_LFO); break;
+    case B_EDIT: if (shift) view(V_COPY); else if (ui.view == V_COPY) copy_do(); else section(S_EDIT); break;
+    case B_GLO: if (shift) tap_tempo(); else section(S_GLO); break;
+    case B_ARP: if (shift) view(V_SONG); else if (ui.view == V_SONG) { ui.spage ^= 1u; ui.redraw = 1; } else section(S_FREE); break;
+    case B_SEQ:
+        ui.saving = 0; ui.khold = 0;
+        if (shift) { ui.km = ui.km == KM_SEL ? KM_PLAY : KM_SEL; ui.seq = 0; app_say("KEYS", ui.km ? "PATTERN SELECT" : "PLAY"); }
+        else if (ui.km) { if (ui.km == KM_KEY) eng_pitch = trans = 0; ui.km = KM_PLAY; app_say("KEYS", "PLAY"); }
+        else { ui.seq ^= 1u; ui.view = V_PAGE; app_say(ui.seq ? "STEPS" : "KEYS", TRK[cur_trk]); }
+        break;
+    case B_PLAY:
+        if (ui.view == V_SONG && (shift || !EV.playing)) song_play(shift ? 0 : sg.cur);
+        else if (shift) eng_top();
+        else eng_play(!EV.playing);
+        break;
     case B_REC:
+        if (ui.view == V_SONG) { sg.loop ^= 1u; sg.jump = 0; if (sg.run) sg.cur = sg.at; song_again(); app_say("MEASURE", sg.loop ? "LOOP" : "GOES ON"); return; }
         if (shift || ui.sec == S_FREE) { /* the Free EG: every track not in use takes a knob */
             uint32_t i, m = 0;
             if (eng_feg_rec) { eng_feg_rec = 0; app_say("FREE EG", "RECORDED"); break; }
@@ -872,7 +1242,8 @@ static void press(uint32_t k, int shift)
             P.scene = k == B_OCTUP ? 127 : 0;
             ui.saving = 0; ui.shift_used = 2; ui.dirty = 1;
             app_say("SCENE STORED", k == B_OCTUP ? "2" : "1");
-        } else if (shift) { scene_apply(&P, k == B_OCTUP ? 127 : 0); app_say("SCENE", k == B_OCTUP ? "2" : "1"); }
+        } else if (shift && ui.view == V_SONG) { song_shift(sg.cur, k == B_OCTUP); app_say("MEASURE", k == B_OCTUP ? "INSERTED" : "DELETED"); }
+        else if (shift) { scene_apply(&P, k == B_OCTUP ? 127 : 0); app_say("SCENE", k == B_OCTUP ? "2" : "1"); }
         else {
             ui.oct = (int8_t)clamp(ui.oct + (k == B_OCTUP ? 1 : -1), -4, 4);
             sgn(ui.oct, t); app_say("OCTAVE", t);
@@ -884,8 +1255,13 @@ static void press(uint32_t k, int shift)
 static void save_release(void)           /* SAVE: the first press asks where, the second saves */
 {
     char t[24];
+    if (ui.view == V_SONG) {
+        t[0] = 0; cat(t, "SONG "); itoa_(sg.n + 1, t + 5);
+        app_say(t, song_save() ? "NOT SAVED" : "SAVED");
+        return;
+    }
     if (!ui.saving) {
-        ui.saving = 1;
+        ui.saving = 1; ui.view = V_PAGE;
         ui.name_at = 0;
         if (ui.pat >= (int32_t)NFACT) ui.slot = ui.pat - (int32_t)NFACT;
         else { ui.slot = 0; while (ui.slot < (int32_t)NUSER - 1 && user_ok((uint32_t)ui.slot)) ui.slot++; }
@@ -905,6 +1281,11 @@ static void key_play(uint32_t k, int down)
     if (down) {
         int32_t n = cur_trk ? 36 + (int32_t)k + 12 * ui.oct : 53 + (int32_t)k + 12 * ui.oct;
         if (n < 0 || n > (cur_trk ? 120 : 127)) return;
+        if (ui.km == KM_KEY) {           /* Transpose: C3 is the pattern as it is */
+            eng_pitch = trans = (int8_t)clamp(53 + (int32_t)k + 12 * ui.oct - 60, -24, 24);
+            sgn(eng_pitch, t); app_say("TRANSPOSE", t);
+            return;
+        }
         v = set.vel ? set.vel : touch_vel(k);
         if (!v) v = 1;
         ui.knote[k] = (uint8_t)n; ui.kon[k] = (uint8_t)(cur_trk + 1u);
@@ -939,7 +1320,17 @@ static void lights(uint32_t btn)
 {
     uint32_t b = btn & ~(1u << B_PLAY), k = 0, dk = 0, i, on = 0;
     static const uint8_t SB[NSEC] = {B_HOME, B_FX, B_ENV, B_LFO, B_EDIT, B_GLO, B_ARP};
-    if (ui.seq) {
+    if (ui.km == KM_SEL) {               /* the keys whose pattern plays, and the one that comes */
+        for (i = 0; i < NKEYS; i++) {
+            int32_t l = sel_key(i), n = l < 0 ? -1 : pnum(kmap.k[l]);
+            if (l < 0) continue;
+            if (n == ui.pat || ui.khold == i + 1u) k |= 1u << i; else if (n == ui.want && ui.want != ui.pat) { if (plat_ms() >> 7 & 1u) k |= 1u << i; } else dk |= 1u << i;
+        }
+        b |= 1u << B_SEQ;
+    } else if (ui.km == KM_KEY) {
+        for (i = 0; i < NKEYS; i++) if (53 + (int32_t)i + 12 * ui.oct - 60 == eng_pitch) k |= 1u << i;
+        b |= 1u << B_HOME;
+    } else if (ui.seq) {
         for (i = 0; i < 16u; i++) {
             uint32_t bit = 1u << WK[i];
             int s = !P.seq[cur_trk][Q_MUTE + i] && i < P.beat;
@@ -950,9 +1341,10 @@ static void lights(uint32_t btn)
         for (i = 0; i < 4u; i++) if (!(P.mute >> i & 1u)) dk |= 1u << BK[4u + i];
         if (eng_roll_n) k |= 1u << BK[eng_roll_n == 4u ? 10 : eng_roll_n == 2u ? 9 : 8];
         b |= 1u << B_SEQ;
-    } else { for (i = 0; i < NKEYS; i++) if (ui.kon[i]) k |= 1u << i; b |= 1u << SB[ui.sec]; }
-    if (ui.dirty || ui.saving) b |= 1u << B_SAVE;
-    if (eng_rec_on || eng_feg_rec) b |= 1u << B_REC;
+    } else for (i = 0; i < NKEYS; i++) if (ui.kon[i]) k |= 1u << i;
+    if (!ui.seq) b |= 1u << (ui.view == V_SONG ? B_ARP : ui.view == V_COPY ? B_EDIT : SB[ui.sec]);
+    if (ui.view == V_SONG ? sg.dirty : ui.dirty || ui.saving) b |= 1u << B_SAVE;
+    if (ui.view == V_SONG ? sg.loop : eng_rec_on || eng_feg_rec) b |= 1u << B_REC;
     if (EV.playing) on = (EV.step & 3u) == 0 ? LED_PLAY_GREEN : 0;
     plat_lights(b | on, k, 0x3FFFu & ~b, dk, 1);
 }
@@ -966,6 +1358,7 @@ static void input(void)
     for (k = 0; k < NKEYS; k++) if (ch >> k & 1u) {
         int down = (int)(keys >> k & 1u);
         if (!down && ui.kon[k]) key_play(k, 0);
+        else if (ui.km == KM_SEL) sel_event(k, down);
         else if (ui.seq) seq_key(k, down);
         else if (down) key_play(k, 1);
     }
@@ -979,7 +1372,13 @@ static void input(void)
     ui.btn = btn;
     if ((e = plat_enc(EN_PRESET)) != 0) {
         if (ui.saving) ui.slot = clamp(ui.slot + e, 0, NUSER - 1);
-        else pat_ask(clamp(ui.want + e * (sh ? 16 : 1), 0, (int32_t)NPAT - 1));
+        else if (ui.km == KM_SEL && ui.khold) kmap_turn(e * (sh ? 16 : 1));
+        else if (ui.view == V_COPY) ui.from = clamp(ui.from + e * (sh ? 16 : 1), 0, (int32_t)NPAT - 1);
+        else if (ui.view == V_SONG) {    /* End, ----, the patterns */
+            uint32_t c = song[sg.cur][W_PAT];
+            int32_t n = clamp((c == C_END ? -2 : pnum(c)) + e * (sh ? 16 : 1), -2, (int32_t)NPAT - 1);
+            song_pat(sg.cur, n == -2 ? C_END : n < 0 ? 0u : pcode(n));
+        } else pat_go(clamp((psq_n ? ui.pat : ui.want) + e * (sh ? 16 : 1), 0, (int32_t)NPAT - 1));
         ui.redraw = 1;
     }
     if ((e = plat_enc(EN_ALGO)) != 0) {  /* the Scene knob */
@@ -988,7 +1387,9 @@ static void input(void)
         ui.redraw = 1;
     }
     if ((e = plat_enc(EN_SELECT)) != 0) {
-        if (ui.seq) track((uint32_t)((cur_trk + 4 + (e > 0 ? 1 : -1)) & 3));
+        if (ui.view == V_SONG) song_cur(e * (sh ? 10 : 1));
+        else if (ui.view == V_COPY || (ui.seq && !sh)) track((uint32_t)((cur_trk + 4 + (e > 0 ? 1 : -1)) & 3));
+        else if (ui.seq) { steps_move(cur_trk, e > 0 ? 1 : -1); app_say("STEPS", e > 0 ? "LATER" : "EARLIER"); }
         else if (PAGES[SEC_AT[ui.sec] + ui.page[ui.sec]].p == 108u && ui.mtx + e >= 0 && ui.mtx + e < 15) ui.mtx = (uint8_t)(ui.mtx + e);
         else {
             int32_t n = SEC_AT[ui.sec + 1u] - SEC_AT[ui.sec], pg = clamp(ui.page[ui.sec] + (e > 0 ? 1 : -1), 0, n - 1);
@@ -1001,7 +1402,14 @@ static void input(void)
             if (k == 0) ui.name_at = (uint8_t)clamp(ui.name_at + e, 0, 9);
             if (k == 1u) { int32_t c = clamp(P.name[ui.name_at], 32, 90) + e; P.name[ui.name_at] = (char)clamp(c, 32, 90); }
             ui.redraw = 1;
-        } else if (ui.seq) step_turn(k, e);
+        } else if (ui.view == V_SONG) song_turn(k, e, (int)sh && e < 0);
+        else if (ui.view == V_COPY) {
+            if (k == 0) ui.from = clamp(ui.from + e * (sh ? 16 : 1), 0, (int32_t)NPAT - 1);
+            else if (k == 1u) ui.take = (uint8_t)clamp(ui.take + (e > 0 ? 1 : -1), 0, (int32_t)sizeof TAKEM - 1);
+            else if (k == 2u) { steps_move(cur_trk, e > 0 ? 1 : -1); app_say("STEPS", e > 0 ? "LATER" : "EARLIER"); }
+            else { steps_pitch(cur_trk, e); app_say("STEPS", e > 0 ? "HIGHER" : "LOWER"); }
+            ui.rk = (uint8_t)k; ui.rk_t = plat_ms(); ui.redraw = 1;
+        } else if (ui.seq) step_turn(k, e, (int)sh);
         else prm_turn(k, e, (int)sh);
     }
     lights(btn);
@@ -1100,6 +1508,9 @@ static void draw_head(void)
     int32_t x;
     cv_rect(3, 3, 82, 36, RGB(120, 128, 138));
     if (ui.saving) pat_name(ui.slot + (int32_t)NFACT, t);
+    else if (EV.lead) { t[0] = '-'; itoa_(EV.lead, t + 1); }
+    else if (ui.view == V_SONG) { uint32_t c = song[sg.cur][W_PAT]; if (c == C_END) { t[0] = 0; cat(t, "END "); } else if (!c) { t[0] = 0; cat(t, "----"); } else pat_name(pnum(c), t); }
+    else if (ui.view == V_COPY) pat_name(ui.from, t);
     else if (led_on()) {                 /* a parameter's value */
         int32_t v = prm_get(&P, led.q);
         prm_text(led.q, v, t);
@@ -1111,6 +1522,22 @@ static void draw_head(void)
     if (ui.msg_until && plat_ms() < ui.msg_until) {
         cv_text(94, 3, &FONT_XS, ui.msg[0], COL_OR);
         cv_text(94, 18, &FONT_B, ui.msg[1], COL_HI);
+        return;
+    }
+    if (ui.view == V_SONG) {
+        t[0] = 0; cat(t, "SONG "); itoa_(sg.n + 1, t + 5); if (sg.dirty) cat(t, "*");
+        cv_text(94, 3, &FONT_XS, t, COL_OR);
+        t[0] = 0; cat(t, "BAR "); itoa_(sg.cur + 1, t + 4); cat(t, "/"); itoa_(song_len(), b); cat(t, b);
+        cv_text(94, 18, &FONT_B, t, sg.run && sg.cur != sg.at ? COL_TX : COL_HI);
+        cv_rect(228, 6, 7, 5, EV.playing && (EV.step & 3u) < 2u ? COL_REC : COL_OFF);
+        return;
+    }
+    if (ui.view == V_COPY) {
+        cv_text(94, 3, &FONT_XS, "COPY FROM", COL_OR);
+        pat_read(ui.from, &tmpp);
+        for (i = 0; i < 10u; i++) t[i] = tmpp.name[i] < 32 ? ' ' : tmpp.name[i];
+        t[10] = 0;
+        cv_text(94, 18, &FONT_B, t, COL_HI);
         return;
     }
     if (led_on() && !ui.saving) {
@@ -1199,6 +1626,24 @@ static void draw_graph(uint32_t g, int32_t y0, int32_t h)
         }
     }
 }
+static void draw_song(int32_t y0)        /* sixteen measures and what is in them */
+{
+    int32_t i, a = sg.cur & ~15, n = song_len();
+    char t[8];
+    cv_rect(0, y0 - 2, 240, 39, COL_PAN);
+    for (i = 0; i < 16 && a + i < NMEAS; i++) {
+        int32_t x = 1 + i * 15, k = a + i, p = pnum(song[k][W_PAT]);
+        const uint8_t *m = song[k];
+        uint16_t c = k >= n ? COL_BG : p >= 0 ? COL_OR : RGB(132, 98, 44);
+        cv_rect(x, y0 + 3, 13, 20, c);
+        if (k == n) { cv_rect(x, y0 + 3, 3, 20, COL_REC); continue; }
+        if (k < n && p >= 0) { itoa_(p < (int32_t)NFACT ? p + 1 : p - (int32_t)NFACT + 1, t); if (p < 99) txt_c(x + 7, y0 + 6, &FONT_XS, t, COL_INK); }
+        if (k < n && (m[W_PIT] | m[W_BPL] | m[W_BPH] | m[W_SWG] | m[W_GAT] | m[W_MUT])) cv_rect(x + 5, y0 + 25, 3, 3, COL_TX);
+        if (sg.run && k == sg.at) cv_rect(x, y0, 13, 2, COL_REC);
+        if (k == sg.cur) cv_rect(x, y0 + 30, 13, 3, COL_HI);
+    }
+    if (sg.cur == n) cv_rect(1 + (sg.cur & 15) * 15, y0 + 30, 13, 3, COL_HI);
+}
 static void draw_top(void)
 {
     const page_t *pg = &PAGES[page_now()];
@@ -1207,8 +1652,10 @@ static void draw_top(void)
     cv_begin(240, 96, COL_BG);
     draw_head();
     cv_rect(0, 42, 240, 15, COL_OR);     /* the section */
-    draw_graph(ui.seq || ui.saving ? G_SCOPE : pg->g, 59, 35);
-    if (ui.saving) cv_text(6, 42, &FONT_XS, "SAVE TO: PRESET   NAME: K1 K2", COL_INK);
+    if (ui.view == V_SONG) draw_song(59); else draw_graph(ui.seq || ui.saving || ui.view ? G_SCOPE : pg->g, 59, 35);
+    if (ui.view == V_SONG) cv_text(6, 42, &FONT_XS, sg.loop ? "THIS BAR AGAIN AND AGAIN" : ui.spage ? "MEASURE, SONG   PRESET: PATTERN" : "MEASURE   PRESET: PATTERN", COL_INK);
+    else if (ui.view == V_COPY) { t[0] = 0; cat(t, "EDIT: COPY   K3 K4: "); cat(t, cur_trk ? "R" : "SYN"); if (cur_trk) { char u[4]; itoa_(cur_trk, u); cat(t, u); } cv_text(6, 42, &FONT_XS, t, COL_INK); }
+    else if (ui.saving) cv_text(6, 42, &FONT_XS, "SAVE TO: PRESET   NAME: K1 K2", COL_INK);
     else if (ui.seq) { char u[6]; t[0] = 0; cat(t, TRK[cur_trk]); cat(t, "  STEP "); itoa_(ui.step + 1, u); cat(t, u); cv_text(6, 42, &FONT_XS, t, COL_INK); }
     else {
         t[0] = 0; cat(t, pg->nm);
@@ -1244,6 +1691,37 @@ static void draw_params(void)
         const prm_t *q = ui.seq ? 0 : page_prm(k);
         int now_ = lit && ui.rk == k;
         if (k) cv_rect(x, 4, 1, 68, COL_SH);
+        if (ui.view == V_SONG) {
+            static const char *const N[8] = {"PITCH", "BPM", "SWING", "GATE", "BEAT", "WAY", "MUTE", "SONG"};
+            static const uint8_t EVS[8] = {EV_PIT, EV_BPM, EV_SWG, EV_GAT, EV_BEAT, EV_DIR, EV_MUT, 255};
+            uint32_t j = ui.spage * 4u + k, ev = EVS[j];
+            float a;
+            char u[8];
+            v = ev == 255u ? sg.n + 1 : ev_get(song[sg.cur], ev);
+            t[0] = 0;
+            if (!v) cat(t, "----");
+            else if (ev == EV_PIT) sgn(v - 25, t);
+            else if (ev == EV_BPM) { itoa_(v / 10, t); cat(t, "."); itoa_(v % 10, u); cat(t, u); }
+            else if (ev == EV_BEAT) cat(t, v == 1 ? "16" : v == 2 ? "12" : "8");
+            else if (ev == EV_DIR) cat(t, v == 2 ? "REV" : "FWD");
+            else if (ev == EV_MUT) { u[0] = v & 1 ? '-' : 'S'; u[1] = v & 2 ? '-' : '1'; u[2] = v & 4 ? '-' : '2'; u[3] = v & 8 ? '-' : '3'; u[4] = 0; cat(t, u); }
+            else { itoa_(v, t); if (ev != 255u) cat(t, "%"); }
+            a = !v ? 0.0f : ev == EV_PIT ? (float)(v - 1) / 48.0f : ev == EV_BPM ? (float)(v - 200) / 2800.0f : ev == EV_SWG ? (float)(v - 50) / 33.0f : ev == EV_GAT ? (float)v / 200.0f :
+                ev == EV_BEAT ? (float)(3 - v) * 0.5f : ev == EV_DIR ? (float)(v - 1) : ev == EV_MUT ? (float)(v & 15) / 15.0f : (float)sg.n / 9.0f;
+            txt_c(cx, 1, &FONT_XS, N[j], now_ ? COL_REC : COL_INK);
+            knob(cx, 37, a, -1.0f, ev == EV_PIT && v, now_);
+            txt_c(cx, 57, text_w(&FONT_B, t) > 58 ? &FONT_XS : &FONT_B, t, v ? COL_INK : COL_GRY);
+            continue;
+        }
+        if (ui.view == V_COPY) {
+            static const char *const N[4] = {"FROM", "WHAT", "MOVE", "PITCH"};
+            t[0] = 0;
+            if (k == 0) pat_name(ui.from, t); else if (k == 1u) cat(t, TAKES[ui.take]); else cat(t, "- +");
+            txt_c(cx, 1, &FONT_XS, N[k], now_ ? COL_REC : COL_INK);
+            knob(cx, 37, k == 0 ? (float)ui.from / (float)(NPAT - 1u) : k == 1u ? (float)ui.take / (float)(sizeof TAKEM - 1u) : 0.5f, -1.0f, k > 1u, now_);
+            txt_c(cx, 57, text_w(&FONT_B, t) > 58 ? &FONT_XS : &FONT_B, t, COL_INK);
+            continue;
+        }
         if (ui.seq) {
             const uint8_t *s = P.seq[cur_trk];
             uint32_t i = ui.step;
@@ -1282,7 +1760,19 @@ static void draw_seq(void)
     char b[8];
     cv_begin(240, 68, COL_SIL);
     cv_rect(0, 0, 240, 2, COL_BG);
-    for (t = 0; t < 4u; t++) {           /* the tracks: black buttons, the one in hand with its LED */
+    if (ui.km) {                         /* what the keys do now */
+        char u[40];
+        uint32_t k;
+        cv_rect(0, 3, 240, 20, COL_BG);
+        if (ui.km == KM_KEY) { u[0] = 0; cat(u, "TRANSPOSE  "); sgn(eng_pitch, b); cat(u, b); cv_text(6, 5, &FONT_XS, u, COL_HI); }
+        else {
+            int32_t x = cv_text(6, 5, &FONT_XS, "SELECT  ", COL_OR);
+            pat_name(ui.pat, b); x = cv_text(x, 5, &FONT_XS, b, COL_HI) + 8;
+            if (eng_next_ready && EV.playing) { pat_name(ui.want, b); x = cv_text(x, 5, &FONT_XS, b, COL_OR) + 6; }
+            for (k = 0; k < psq_n && x < 205; k++) { pat_name(psq[k], b); x = cv_text(x, 5, &FONT_XS, b, COL_TX) + 6; }
+            if (k < psq_n) cv_text(x, 5, &FONT_XS, "..", COL_TX);
+        }
+    } else for (t = 0; t < 4u; t++) {    /* the tracks: black buttons, the one in hand with its LED */
         int32_t x = 4 + (int32_t)t * 38;
         int m = P.mute >> t & 1u;
         cv_rect(x, 5, 35, 17, COL_BLK);
@@ -1291,11 +1781,13 @@ static void draw_seq(void)
         if (m) { b[0] = 'M'; b[1] = t ? (char)('0' + t) : 'S'; b[2] = 0; }
         txt_c(x + 17, 7, &FONT_XS, b, m ? COL_GRY : COL_HI);
     }
+    if (!ui.km) {
     cv_text(160, 5, &FONT_XS, "S1", P.scene == 0 ? COL_REC : COL_INK);
     cv_rect(177, 12, 42, 3, COL_SH);
     cv_rect(177, 12, 1 + (int32_t)P.scene * 40 / 127, 3, COL_OR);
     cv_rect(176 + (int32_t)P.scene * 38 / 127, 7, 6, 13, COL_BLK);
     cv_text(223, 5, &FONT_XS, "S2", P.scene == 127 ? COL_REC : COL_INK);
+    }
     for (i = 0; i < 16u; i++) {
         const uint8_t *q = P.seq[cur_trk];
         int32_t x = 4 + (int32_t)i * 14 + (int32_t)(i >> 2) * 3, h = 5 + q[Q_VEL + i] * 25 / 127;
@@ -1330,17 +1822,17 @@ void app_frame(void)
     { uint32_t k; for (k = 0; k < 24u && sysex_take(); k++) sysex_do(); }
     speaker();
     phone_tick(now);
-    if (pc_ask >= 0) { pat_ask(clamp(pc_ask, 0, (int32_t)NPAT - 1)); pc_ask = -1; }
-    if (eng_loaded != ui.loaded) {       /* the pattern asked for has come in */
-        ui.loaded = eng_loaded;
-        ui.pat = ui.want; ui.dirty = 0; orig = P; eng_feg_rec = 0;
-        ui.redraw = 1;
-    }
+    eng_lead = set.metro == 2u ? 0u : (uint8_t)(set.metro + 1u);
+    if (pc_ask >= 0) { pat_go(clamp(pc_ask, 0, (int32_t)NPAT - 1)); pc_ask = -1; }
+    if (eng_loaded != ui.loaded) { ui.loaded = eng_loaded; pat_came(eng_fresh); }   /* the pattern asked for has come in */
+    song_tick();
+    if (kmap_t && now - kmap_t > 1500u) { kmap_t = 0; plat_store_save(OBJ_PANEL, &kmap, sizeof kmap); }
     if (ann_on() && ann_where()) { char t[40]; pat_name(ui.pat, t); cat(t, " "); cat(t, PAGES[SEC_AT[ui.sec] + ui.page[ui.sec]].nm); ann_say(t, 0, ANN_NOW); }
     ann_tick(now);
     if (ui.msg_until && now >= ui.msg_until) { ui.msg_until = 0; ui.redraw = 1; }
     if (ui.rk_t && now - ui.rk_t > 700u) { ui.rk_t = 0; ui.redraw = 1; }
     if (led.q && now - led.t >= 1500u) { led.q = 0; ui.redraw = 1; }
+    { static uint8_t lead; if (EV.lead != lead) { lead = EV.lead; ui.redraw = 1; } }
     if (EV.bpm10 != last_bpm) { last_bpm = EV.bpm10; ui.redraw = 1; }
     if (ui.redraw) { ui.redraw = 0; draw_top(); draw_params(); draw_seq(); last_scope = now; last_step = EV.step | (uint32_t)EV.playing << 8; }
     else if ((EV.step | (uint32_t)EV.playing << 8) != last_step) { last_step = EV.step | (uint32_t)EV.playing << 8; draw_seq(); }
@@ -1356,6 +1848,12 @@ void app_init(void)
     pat_read(0, &P);
     orig = P;
     ui.pat = ui.want = 0;
+    if (plat_store_load(OBJ_PANEL, &kmap, sizeof kmap) != (int)sizeof kmap || kmap.magic != 0x59454B35u) {
+        uint32_t i;
+        kmap.magic = 0x59454B35u;        /* the FM-1's lowest key: P.01, and on from there */
+        for (i = 0; i < 36u; i++) kmap.k[i] = (uint8_t)pcode((int32_t)((i + 31u) % 36u));
+    }
+    song_read(0);
 }
 #ifdef PLAT_HOST
 int app_expect(const char *what, int *got)
@@ -1370,6 +1868,16 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "fegprm")) *got = P.feg_prm[0];
     else if (!strcmp(what, "bar")) *got = (int)EV.bar;
     else if (!strcmp(what, "vmask")) *got = EV.vmask;
+    else if (!strcmp(what, "song")) *got = sg.run;
+    else if (!strcmp(what, "meas")) *got = sg.at;
+    else if (!strcmp(what, "cur")) *got = sg.cur;
+    else if (!strcmp(what, "queue")) *got = (int)psq_n;
+    else if (!strcmp(what, "pitch")) *got = eng_pitch;
+    else if (!strcmp(what, "lead")) *got = EV.lead;
+    else if (!strcmp(what, "mute")) *got = P.mute;
+    else if (!strcmp(what, "len")) *got = song_len();
+    else if (!strncmp(what, "syn", 3)) *got = P.seq[0][atoi(what + 3)];
+    else if (!strncmp(what, "rhy", 3)) *got = P.seq[1][atoi(what + 3)];
     else return 0;
     return 1;
 }

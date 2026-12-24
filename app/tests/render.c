@@ -21,6 +21,9 @@ int main(void)
         else if (!strcmp(c, "bpm") && scanf("%i", &a) == 1) P.bpm10 = a;
         else if (!strcmp(c, "seq") && scanf("%i %i %i %i %i", &a, &b, &d, &e, &(int){0}) >= 4) { }
         else if (!strcmp(c, "note") && scanf("%i %i %i", &a, &b, &d) == 3) eng_note(a, b, d);
+        else if (!strcmp(c, "pat")) { char n[200]; FILE *f; if (scanf("%199s", n) != 1 || !(f = fopen(n, "rb")) || fread(&P, sizeof P, 1, f) != 1) return 2; fclose(f); eng_panic(); }   /* a pattern's bytes */
+        else if (!strcmp(c, "mute") && scanf("%i", &a) == 1) P.mute = (uint8_t)a;
+        else if (!strcmp(c, "scene") && scanf("%i", &a) == 1) scene_apply(&P, a);
         else if (!strcmp(c, "play")) eng_play(1);
         else if (!strcmp(c, "stop")) eng_play(0);
         else if (!strcmp(c, "init")) { pat_default(&P); eng_panic(); }
@@ -32,6 +35,7 @@ int main(void)
                 for (i = 0; i < 512; i++) f[i] = lr[i] / 8388608.0f;
                 fwrite(f, 4, 512, stdout);
             }
+            fflush(stdout);
         } else { fprintf(stderr, "? %s\n", c); return 1; }
     }
     return 0;

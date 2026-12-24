@@ -49,21 +49,23 @@ add(12, sat(np.sin(2 * np.pi * 32.703 * t) + 0.12 * np.sin(4 * np.pi * 32.703 * 
 x = ks(t, f, 0.32, 5000); add(24, sat(lp(x, 2600) * 2 + 0.5 * hp(noise(t), 1500) * dec(t, 0.004), 1.5) * dec(t, 0.6), 22050)
 for b in (0, 12, 24):
     for k in range(1, 12): S[b + k] = b, k
-# bass drums
+# bass drums. Recordings of the instrument show how its house kicks move: from about 300 Hz down to 65 with a time constant near 27 ms,
+# held flat for the first 45 ms, then gone 20 dB by 90 ms: short, round, high. These follow that shape, each its own way
+def hold(t, at, tau, tail=.0, tt=.12): return np.minimum(1, np.exp(-(t - at) / tau)) * (1 - tail) + tail * dec(t, tt)
 t = T(0.95); add(36, (sweep(t, 49, 105, 0.018) * dec(t, 0.33) + 0.25 * lp(noise(t), 3000) * dec(t, 0.002)), 11025, 1.1)
-t = T(0.32); add(37, sat(sweep(t, 60, 260, 0.016) * dec(t, 0.10), 1.6) + 0.3 * bp(noise(t), 1500, 5000) * dec(t, 0.004))
-t = T(0.16); add(38, sat(sweep(t, 68, 330, 0.014) * dec(t, 0.12), 2.2) * gate(t, 0.105, 0.002) + 0.35 * bp(noise(t), 900, 4000) * dec(t, 0.006))
-t = T(0.34); add(39, crush(sat(sweep(t, 58, 190, 0.022) * dec(t, 0.19), 2.0) * 0.9 + 0.10 * lp(noise(t), 2500) * dec(t, 0.12), 7, 4) * gate(t, 0.25, 0.012), 16000)
+t = T(0.30); add(37, sat(sweep(t, 66, 280, 0.022) * hold(t, .03, .05, .1), 1.6) + 0.3 * bp(noise(t), 1500, 5000) * dec(t, 0.004))
+t = T(0.16); add(38, sat(sweep(t, 72, 330, 0.018) * dec(t, 0.12), 2.2) * gate(t, 0.105, 0.002) + 0.35 * bp(noise(t), 900, 4000) * dec(t, 0.006))
+t = T(0.34); add(39, crush(sat(sweep(t, 62, 210, 0.026) * dec(t, 0.19), 2.0) * 0.9 + 0.10 * lp(noise(t), 2500) * dec(t, 0.12), 7, 4) * gate(t, 0.25, 0.012), 16000)
 t = T(0.17); add(40, sat(sweep(t, 88, 300, 0.012) * dec(t, 0.10), 1.8) * gate(t, 0.10, 0.004) + 0.45 * bp(noise(t), 1800, 7000) * dec(t, 0.009))
-t = T(0.55); add(41, sat(sweep(t, 52, 175, 0.022) * dec(t, 0.24), 2.4) + 0.2 * bp(noise(t), 800, 3500) * dec(t, 0.006), 16000, 1.1)
+t = T(0.55); add(41, sat(sweep(t, 58, 200, 0.026) * dec(t, 0.19), 2.4) + 0.2 * bp(noise(t), 800, 3500) * dec(t, 0.006), 16000, 1.1)
 t = T(0.26); add(42, sat(sweep(t, 64, 230, 0.018) * dec(t, 0.25), 4.0) * gate(t, 0.17, 0.008) + 0.25 * bp(noise(t), 1000, 5000) * dec(t, 0.007))
-t = T(0.36); add(43, sat(sweep(t, 54, 1100, 0.0085) * dec(t, 0.15), 2.2) + 0.2 * hp(noise(t), 3000) * dec(t, 0.002))
-t = T(0.42); add(44, sat(lp(sat(sweep(t, 50, 420, 0.016) * dec(t, 0.26), 14.0), 3500), 1.5) * gate(t, 0.34, 0.03), 22050, 0.9)
-t = T(0.34); add(45, sat(sweep(t, 56, 520, 0.012) * dec(t, 0.17), 5.0) + 0.2 * bp(noise(t), 1500, 6000) * dec(t, 0.004), 22050, 0.95)
+t = T(0.36); add(43, sat((sweep(t, 62, 330, 0.026) + .5 * sweep(t, 62, 2400, .006) * dec(t, .02)) * hold(t, .055, .055, .18, .13), 2.2) + 0.2 * hp(noise(t), 3000) * dec(t, 0.002))
+t = T(0.42); add(44, sat(lp(sat(sweep(t, 57, 420, 0.021) * dec(t, 0.2), 14.0), 5500), 1.5) * gate(t, 0.34, 0.03), 22050, 0.9)
+t = T(0.34); add(45, sat(sweep(t, 64, 480, 0.017) * hold(t, .06, .065, .15), 4.0) + 0.2 * bp(noise(t), 1500, 6000) * dec(t, 0.004), 22050, 0.95)
 t = T(0.17); v = saw(t, 118 - 40 * t / 0.17); add(46, 0.6 * hp(noise(t), 2800) * dec(t, 0.012) + 1.5 * (bp(v, 450, 800) + 0.5 * bp(v, 1000, 1400)) * np.clip((t - .018) / .008, 0, 1) * dec(t, 0.055))
 t = T(0.2); v = saw(t, 105 - 45 * t / 0.2); add(47, sweep(t, 70, 170, 0.02) * dec(t, 0.05) + 1.4 * (bp(v, 350, 700) + 0.35 * bp(v, 900, 1200)) * dec(t, 0.06), 16000)
 t = T(0.40); add(48, sat(sweep(t, 47, 900, 0.017) * dec(t, 0.2), 1.9) + 0.3 * hp(noise(t), 4000) * dec(t, 0.0025))
-t = T(0.46); k9 = sweep(t, 47, 235, 0.027) * dec(t, 0.23); c9 = 0.35 * lp(noise(t), 5500) * dec(t, 0.005)
+t = T(0.36); k9 = sweep(t, 64, 325, 0.0265) * hold(t, .055, .060, .20, .13); c9 = 0.38 * bp(noise(t), 700, 8000) * dec(t, 0.004)
 add(49, sat(k9 * 1.2 + c9, 5.5), 22050, 0.95); add(50, sat(k9, 1.4) + c9, 22050, 1.1)
 # snares
 def sn(d, f, ft, nb, nt, na, ta=1.0, sw=1.6, g=None, dr=1.2):
@@ -88,11 +90,11 @@ add(62, sat(s9(.11, .03, .8), 4.5), 32000, .9); add(63, sat(s9(.105, .03, .75), 
 t = T(0.09); add(65, sat(bp(noise(t), 900, 6000) * dec(t, .004) * 2 + sweep(t, 1720, 1900, .004) * dec(t, .013) + .6 * sweep(t, 470, 520, .004) * dec(t, .02), 2), 32000)
 add(66, 0.8 * sweep(t, 1650, 1720, .004) * dec(t, .009) + .4 * sweep(t, 820, 860, .004) * dec(t, .012) + .3 * hp(noise(t), 4000) * dec(t, .002), 32000, .8)
 # hi-hats
-def hh(d, tau, base, mix, f=6800, rat=A808, r=36000, g=.8): t = T(d); return hp(metal(t, base, rat) * mix + noise(t) * (1 - mix), f, 4) * dec(t, tau) * 2.2, r, g
-add(67, *hh(.09, .018, 420, .35, 5200)); x = hh(.30, .075, 420, .35, 5000, r=32000); t = T(.30); add(68, x[0] * gate(t, .20, .012), *x[1:])
-add(69, *hh(.07, .013, 317, .45, 7600)); add(70, *hh(.42, .13, 205.3 * 1.5, .9, 6200, r=32000))
-t = T(.06); add(71, crush(hp(noise(t), 6000), 6, 2) * dec(t, .014), 32000, .8); t = T(.26); add(72, crush(hp(noise(t), 5500), 6, 2) * dec(t, .075), 28000, .8)
-add(73, *hh(.10, .024, 317, .5, 6900)); add(74, *hh(.40, .115, 317, .5, 6500, r=32000))
+def hh(d, tau, base, mix, f=6800, rat=A808, r=44100, g=1.15): t = T(d); return hp(metal(t, base, rat) * mix + noise(t) * (1 - mix), f, 4) * dec(t, tau) * 2.2, r, g
+add(67, *hh(.09, .018, 420, .35, 5200)); x = hh(.30, .075, 420, .35, 5000, r=36000); t = T(.30); add(68, x[0] * gate(t, .20, .012), *x[1:])
+add(69, *hh(.07, .013, 317, .45, 7600)); add(70, *hh(.42, .13, 205.3 * 1.5, .8, 6600, r=36000))
+t = T(.06); add(71, crush(hp(noise(t), 6000), 6, 2) * dec(t, .014), 36000, 1.1); t = T(.26); add(72, crush(hp(noise(t), 5500), 6, 2) * dec(t, .075), 32000, 1.1)
+add(73, *hh(.10, .024, 317, .5, 6900)); add(74, *hh(.40, .115, 317, .5, 6500, r=36000))
 # toms
 t = T(.42); add(75, sat(sweep(t, 98, 190, .035) * dec(t, .16), 4.0) + .15 * lp(noise(t), 3000) * dec(t, .01), 16000, .9)
 add(76, sweep(t, 110, 300, .07) * dec(t, .15) + .25 * bp(noise(t), 500, 3500) * dec(t, .05), 18000); add(77, sweep(t, 112, 185, .03) * dec(t, .17) + .15 * lp(noise(t), 4000) * dec(t, .008), 18000)
@@ -108,8 +110,8 @@ add(83, (j * .8 + hp(noise(t), 6000) * .5) * (dec(t, .055) + .7 * np.where(t > .
 t = T(.42); add(84, sweep(t, 196, 165, .06) * dec(t, .16) + .5 * np.sin(2 * np.pi * 392 * t) * dec(t, .09) + .3 * np.sin(2 * np.pi * 588 * t) * dec(t, .05) + .2 * bp(noise(t), 1500, 5000) * dec(t, .004), 18000)
 t = T(.13); add(85, sweep(t, 310, 420, .01) * dec(t, .025) + .5 * bp(noise(t), 900, 4500) * dec(t, .008)); t = T(.32); add(86, .8 * np.sin(2 * np.pi * 415 * t) * dec(t, .10) + .5 * np.sin(2 * np.pi * 835 * t) * dec(t, .07) + .35 * np.sin(2 * np.pi * 1250 * t) * dec(t, .04) + .3 * hp(noise(t), 2500) * dec(t, .003))
 t = T(.45); add(87, sweep(t, 92, 66, .09) * dec(t, .17), 11025); t = T(.30); add(88, sweep(t, 205, 150, .05) * dec(t, .085), 11025); t = T(.12); add(89, bp(noise(t), 500, 2200) * dec(t, .012) * 2 + .7 * sweep(t, 420, 460, .01) * dec(t, .02), 18000)
-t = T(.09); add(90, np.sin(2 * np.pi * 2500 * t) * dec(t, .017), 22050, .8); t = T(.08); add(91, hp(noise(t), 5000) * np.minimum(t / .006, 1) * dec(t, .013), 32000, .8)
-t = T(.16); add(92, bp(noise(t), 4500, 13000) * np.minimum(t / .03, 1) * dec(t, .035) * 1.6, 32000, .8)
+t = T(.09); add(90, np.sin(2 * np.pi * 2500 * t) * dec(t, .017), 22050, .8); t = T(.08); add(91, hp(noise(t), 5000) * np.minimum(t / .006, 1) * dec(t, .013), 40000, 1.1)
+t = T(.16); add(92, bp(noise(t), 4500, 13000) * np.minimum(t / .03, 1) * dec(t, .035) * 1.6, 36000, 1.1)
 t = T(.36); e = sum(np.where(t >= d, dec(t - d, .0075), 0) for d in (0, .0105, .021)) + np.where(t >= .031, .8 * dec(t - .031, .075), 0); add(93, bp(noise(t), 900, 3200) * e * 1.6 + .3 * hp(noise(t), 3500) * e, 28000)
 # scratches, zaps, noises
 def scr(d, c, a, q=2.5): t = T(d); p = np.interp(t / d, *zip(*c)); s = lp(saw(t, 60 + 420 * np.abs(p)) + noise(t) * .7, 6000); return svf(s, 300 + 3800 * np.abs(p), q, 'bp') * np.minimum(np.abs(p) * 3, 1) * a

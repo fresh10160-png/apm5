@@ -1,0 +1,26 @@
+[hidden] { display: none !important; }
+header.wrap { padding: 16px 16px 18px; }
+.row { display: flex; gap: 20px; align-items: center; padding: 16px 20px; }
+#led { flex: none; background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 8px 10px; width: 128px; }
+#led svg { display: block; width: 100%; }
+.home { font: 600 18px BarlowSC, Arial, sans-serif; letter-spacing: .06em; color: var(--orange); text-decoration: none; }
+h1 { font-size: 38px; margin: 0; }
+h3 { font-size: 19px; margin: 18px 0 6px; }
+ol { margin: 0 0 1em; padding-left: 1.3em; } li { margin: 0 0 .35em; max-width: 60ch; }
+.go { margin: 0 0 14px; } .go button, .go .key { min-width: 13rem; font-size: 21px; min-height: 60px; padding-top: 22px; }
+progress { appearance: none; width: 100%; height: 12px; border: 0; border-radius: 6px; overflow: hidden; background: #9aa5b6; display: block; }
+progress::-webkit-progress-bar { background: #9aa5b6; } progress::-webkit-progress-value { background: var(--red); } progress::-moz-progress-bar { background: var(--red); }
+#status { margin: 10px 0 0; min-height: 1.6em; font-weight: 600; }
+#alert { color: var(--bad); font-weight: 600; margin: 0; } #alert:empty { display: none; }
+#log { max-height: 11em; overflow-y: auto; overscroll-behavior: contain; font-size: 12px; white-space: pre-wrap; color: var(--pale); background: var(--deep); border-radius: 6px; padding: 10px 12px; margin: 12px 0 0; } #log:empty { display: none; }
+#portlist { list-style: none; padding: 0; } #portlist li { display: flex; gap: 12px; align-items: center; } #portlist button { min-height: 44px; padding: 14px 16px 8px; font-size: 16px; }
+details { margin-top: 14px; } summary { cursor: pointer; font-weight: 600; padding: 10px 0; } details[open] > summary { margin-bottom: 4px; }
+.more { background: var(--plate); border: 1px solid var(--sil2); border-radius: 10px; padding: 4px 16px; margin: 0 0 12px; } .more > :last-child { margin-bottom: 14px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; } .opt input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: #d4151a; }
+.sum { overflow-wrap: anywhere; } code { font-size: 13px; }
+textarea { width: 100%; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--grey); border-radius: 6px; padding: 8px; }
+input[type=file] { font: inherit; font-size: 15px; max-width: 100%; padding: 8px 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+dialog { max-width: 30rem; width: calc(100% - 32px); border: 3px solid var(--orange); border-radius: 12px; padding: 22px; background: var(--sil); color: var(--ink); box-shadow: 0 10px 50px rgba(0, 0, 0, .5); }
+dialog::backdrop { background: rgba(8, 16, 24, .7); } dialog h2 { margin: 0 0 12px; font-size: 25px; } .actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
+footer.wrap { padding: 10px 16px 40px; }

@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "apm-5",
+  "name": "APM-5",
+  "author": "Juso",
+  "license": "MPL-2.0",
+  "tagline": "an analog-modelling groovebox on the FM-1 and an Android phone",
+  "description": "Five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes to morph between and a four-track Free EG.",
+  "tags": ["synth"],
+  "install": "https://fresh10160-png.github.io/apm5/install/",
+  "site": "https://fresh10160-png.github.io/apm5/",
+  "source": "https://github.com/fresh10160-png/apm5",
+  "screenshot": "docs/img/fm1.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "second-core", "velocity", "pressure", "screen-reader"]
+  },
+  "credits": "Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Not affiliated with Yamaha or M-VAVE."
+}

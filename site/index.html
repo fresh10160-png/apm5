@@ -1,0 +1,86 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APM-5: a groovebox from an FM-1 and a phone</title>
+<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one analog-modelling groovebox over a USB cable.">
+<meta name="theme-color" content="#193850">
+<meta property="og:title" content="APM-5">
+<meta property="og:description" content="An FM-1 and an Android phone as one analog-modelling groovebox.">
+<meta property="og:image" content="https://fresh10160-png.github.io/apm5/manual/img/panel.webp">
+<style>
+/*THEME*/
+header.wrap { padding: 18px 16px 20px; }
+.top { display: grid; grid-template-columns: auto 1fr; gap: 8px 22px; align-items: center; }
+#led { background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 9px 12px; width: 168px; }
+#led svg { display: block; width: 100%; }
+h1 { font-size: clamp(44px, 11vw, 76px); letter-spacing: .01em; margin: 0; }
+.lede { grid-column: 1 / -1; font-size: 20px; color: #fff !important; margin: 6px 0 0; }
+.keys { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 20px; }
+.shot { display: block; width: 100%; height: auto; border-radius: 10px; }
+.steps { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0 0 18px; }
+.steps .sec { margin: 0; display: flex; flex-direction: column; }
+.steps .plate { flex: 1; display: flex; flex-direction: column; }
+.steps .key { margin-top: auto; }
+.two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+.two figure { margin: 0; }
+figcaption { margin-top: 8px; }
+audio { width: 100%; margin: 4px 0 10px; }
+dl { margin: 0; display: grid; gap: 4px 18px; grid-template-columns: max-content 1fr; }
+dt { font-weight: 600; }
+dd { margin: 0 0 8px; max-width: 58ch; }
+@media (max-width: 34rem) { dl { display: block; } }
+footer.wrap { padding: 4px 16px 40px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 14px; font-weight: 600; }
+nav a { padding: 6px 0; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="panel">
+    <div class="top">
+      <div id="led" role="img" aria-label="Version {{VERSION}}"></div>
+      <h1>APM-5</h1>
+      <p class="lede">Your FM-1 and your Android phone as one groovebox. The FM-1 makes the sound, the phone is the panel, one USB cable joins them.</p>
+    </div>
+    <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
+    <img class="shot" src="manual/img/panel.webp" width="1600" height="720" alt="The app's panel: oscillators, sync, filter, envelopes, LFO, effect, sixteen step keys and the Scene slider, in navy, orange and silver">
+  </div>
+</header>
+<main>
+  <div class="steps">
+    <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware</h2><div class="plate"><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div></section>
+    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/{{APK}}" download>Download the app</a></div></section>
+    <section class="sec"><h2 class="bar"><span class="num">3</span>Cable</h2><div class="plate"><p>Close the installer's tab, connect the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div></section>
+  </div>
+  <section class="sec"><h2 class="bar">Listen</h2><div class="plate">
+    <audio controls preload="none" src="app/demo.mp3"></audio>
+    <p class="small">Ten factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Night Bus, Dusty 88, Ice Bells, Iron Line, FEG Rider, Hoover 91, Cold Keys, Tube Stab, Rust Drone. Rendered by the firmware's own code.</p>
+  </div></section>
+  <section class="sec"><h2 class="bar">Two halves, one pattern</h2><div class="plate">
+    <p>Turn a knob on either and it moves on the other. Touch a section on the phone and the FM-1's four knobs go there.</p>
+    <div class="two">
+      <figure><img class="shot" loading="lazy" src="manual/img/steps.webp" width="1600" height="720" alt="STEPS: four tracks of sixteen steps, the synth's notes below"><figcaption class="small">STEPS: four tracks at once, notes and velocity drawn by finger</figcaption></figure>
+      <figure><img class="shot" loading="lazy" src="manual/img/freeeg.webp" width="1600" height="720" alt="FREE EG: two curves over four bars"><figcaption class="small">FREE EG: four curves that move any parameter</figcaption></figure>
+    </div>
+  </div></section>
+  <section class="sec"><h2 class="bar">How close to an AN200</h2><div class="plate"><dl>
+    <dt>Documented</dt><dd>The voice, every parameter and its range, the control matrix, the sequencer and Free EG follow Yamaha's published manuals.</dd>
+    <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
+    <dt>Estimated</dt><dd>The filter's exact frequencies and the distortion. No AN200 was at hand to compare with.</dd>
+    <dt>Its own</dt><dd>All 121 rhythm sounds and 24 patterns. None of Yamaha's samples or patterns are in it.</dd>
+    <dt>Tested</dt><dd>{{TESTED}}</dd>
+  </dl></div></section>
+</main>
+<footer class="wrap">
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="{{REPO}}">Source</a><a href="firmware/{{PKG}}">{{PKG}}</a></nav>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
+</footer>
+<script>
+/*LEDS*/
+leds(document.getElementById("led"), "{{VERSION}}");
+</script>
+</body>
+</html>

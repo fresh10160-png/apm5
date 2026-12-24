@@ -1,0 +1,9 @@
+build/
+.toolchain/
+.DS_Store
+__pycache__/
+*.o
+*.jks
+local.properties
+.gradle/
+.kotlin/

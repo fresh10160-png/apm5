@@ -1,0 +1,33 @@
+wait 700
+expect pat 0
+shot s1.png
+tap PLAY
+wait 1200
+expect playing 1
+shot s2.png
+tap ENV
+wait 100
+shot s3.png
+tap EDIT
+wait 60
+shot s4.png
+turn SELECT 7
+wait 60
+shot s5.png
+tap LFO
+wait 60
+shot s6.png
+tap SEQ
+wait 1300
+shot s7.png
+tap SEQ
+tap ARP
+wait 1300
+turn PRESET 18
+wait 3000
+shot s8.png
+tap PLAY
+wait 100
+tap SAVE
+wait 100
+shot s9.png

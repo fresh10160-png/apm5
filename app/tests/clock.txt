@@ -1,0 +1,10 @@
+wait 600
+midi FA
+clock 200 25
+expect playing 1
+expect bpm >990
+expect bpm <1010
+expect bar 2
+midi FC
+wait 50
+expect playing 0

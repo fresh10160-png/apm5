@@ -1,0 +1,91 @@
+wait 600
+expect pat 0
+turn PRESET 3
+wait 60
+expect pat 3
+turn K1 5
+wait 60
+expect dirty 1
+sysex F043105C1010335AF7
+wait 60
+expect el51 90
+sysex F043005C007A10100000000000000000000000000000000000400000000000000100000000000000000000000000000000007F0000000000000000004D19000000000000007F000064000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000001DF7
+wait 60
+expect el51 77
+expect el23 1
+sysex F043005C007A10100000000000000000000000000000000000400000000000000100000000000000000000000000000000007F0000000000000000004D19000000000000007F0000640000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000001F7
+wait 60
+expect el51 77
+turn PRESET -3
+wait 100
+expect pat 0
+turn ALGO 40
+wait 60
+expect scene 127
+expect el51 66
+turn ALGO -40
+wait 60
+expect el51 38
+tap PLAY
+wait 2300
+expect playing 1
+expect bar 1
+turn PRESET 1
+wait 200
+expect pat 0
+wait 1900
+expect pat 1
+tap PLAY
+wait 100
+expect playing 0
+tap SEQ
+key 0 down
+wait 40
+key 0 up
+wait 40
+expect seq86 1
+key 0 down
+turn K1 2
+wait 40
+key 0 up
+wait 40
+expect seq86 0
+expect seq6 62
+tap SEQ
+turn K1 3
+wait 40
+tap SAVE
+wait 40
+tap SAVE
+wait 200
+expect pat 24
+expect dirty 0
+reboot
+wait 700
+turn PRESET 24
+wait 100
+expect pat 24
+expect seq6 62
+shot saved.png
+press SEL
+tap REC
+release SEL
+tap PLAY
+wait 200
+turn K2 10
+wait 800
+turn K2 -20
+wait 800
+expect fegprm 44
+shot feg.png
+tap PLAY
+wait 100
+midi 90 3C 64
+wait 50
+expect vmask 1
+midi 80 3C 00
+midi 90 40 64
+midi 90 43 64
+wait 30
+listen
+wait 50

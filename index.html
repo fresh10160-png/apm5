@@ -76,7 +76,7 @@ nav a { padding: 6px 0; }
 <header class="wrap">
   <div class="panel">
     <div class="top">
-      <div id="led" role="img" aria-label="Version 0.3.1"></div>
+      <div id="led" role="img" aria-label="Version 0.3.2"></div>
       <h1>APM-5</h1>
       <p class="lede">Your FM-1 and your Android phone as one groovebox. The FM-1 makes the sound, the phone is the panel, one USB cable joins them.</p>
     </div>
@@ -87,7 +87,7 @@ nav a { padding: 6px 0; }
 <main>
   <div class="steps">
     <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware</h2><div class="plate"><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div></section>
-    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.3.1.apk" download>Download the app</a></div></section>
+    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.3.2.apk" download>Download the app</a></div></section>
     <section class="sec"><h2 class="bar"><span class="num">3</span>Cable</h2><div class="plate"><p>Close the installer's tab, connect the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div></section>
   </div>
   <section class="sec"><h2 class="bar">Listen</h2><div class="plate">
@@ -115,7 +115,7 @@ nav a { padding: 6px 0; }
   </dl></div></section>
 </main>
 <footer class="wrap">
-  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.3.1.fwsc">apm-5-0.3.1.fwsc</a></nav>
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.3.2.fwsc">apm-5-0.3.2.fwsc</a></nav>
   <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
 </footer>
 <script>
@@ -128,7 +128,7 @@ function leds(el, text) {
   el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => `<path d="${d}" fill="${(S[x.c] || 0) >> k & 1 ? "#ff282c" : "#2c0a0c"}"/>`).join("") + `<circle cx="19" cy="29" r="1.6" fill="${x.dot ? "#ff282c" : "transparent"}"/></g>`).join("") + "</g></svg>";
 }
 
-leds(document.getElementById("led"), "0.3.1");
+leds(document.getElementById("led"), "0.3.2");
 </script>
 </body>
 </html>

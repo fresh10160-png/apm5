@@ -52,8 +52,9 @@ h1 { font-size: 38px; margin: 0; }
 h3 { font-size: 19px; margin: 18px 0 6px; }
 ol { margin: 0 0 1em; padding-left: 1.3em; } li { margin: 0 0 .35em; max-width: 60ch; }
 .go { margin: 0 0 14px; } .go button, .go .key { min-width: 13rem; font-size: 21px; min-height: 60px; padding-top: 22px; }
-progress { appearance: none; width: 100%; height: 12px; border: 0; border-radius: 6px; overflow: hidden; background: #9aa5b6; display: block; }
-progress::-webkit-progress-bar { background: #9aa5b6; } progress::-webkit-progress-value { background: var(--red); } progress::-moz-progress-bar { background: var(--red); }
+.steps { background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 6px 4px 6px 7px; }   /* the FM-1's own update screen: sixteen steps that fill */
+progress { appearance: none; width: 100%; height: 34px; border: 0; background: #1e242b; display: block; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(6.25% - 3px), transparent calc(6.25% - 3px) 6.25%); mask: repeating-linear-gradient(90deg, #000 0 calc(6.25% - 3px), transparent calc(6.25% - 3px) 6.25%); }
+progress::-webkit-progress-bar { background: #1e242b; } progress::-webkit-progress-value { background: #ff282c; } progress::-moz-progress-bar { background: #ff282c; }
 #status { margin: 10px 0 0; min-height: 1.6em; font-weight: 600; }
 #alert { color: var(--bad); font-weight: 600; margin: 0; } #alert:empty { display: none; }
 #log { max-height: 11em; overflow-y: auto; overscroll-behavior: contain; font-size: 12px; white-space: pre-wrap; color: var(--pale); background: var(--deep); border-radius: 6px; padding: 10px 12px; margin: 12px 0 0; } #log:empty { display: none; }
@@ -87,7 +88,7 @@ footer.wrap { padding: 10px 16px 40px; }
     </ol>
     <p class="go"><button type="button" id="go" disabled data-t="install">Install</button></p>
     <label class="sr" for="bar" data-t="progress">Progress</label>
-    <progress id="bar" max="100" value="0"></progress>
+    <div class="steps"><progress id="bar" max="100" value="0"></progress></div>
     <p id="status" role="status"></p>
     <p id="alert" role="alert"></p>
     <div id="portpick" hidden>
@@ -104,8 +105,8 @@ footer.wrap { padding: 10px 16px 40px; }
   </div></section>
   <section class="sec"><h2 class="bar"><span class="num">2</span>App, on the Android phone</h2><div class="plate">
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
-    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.3.1.apk" download>Download the app</a></p>
-    <p class="small sum">Version 0.3.1, 362 KB. SHA-256: <code>6f6b4903424f18dd02d0c235f20c67a60fa4b3daeeef4ebd601f90fb2688fba2</code></p>
+    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.3.2.apk" download>Download the app</a></p>
+    <p class="small sum">Version 0.3.2, 363 KB. SHA-256: <code>d497020e2463852ef64d7530cea7c4b86b7417a22f5649cbb3d3a66378639a63</code></p>
   </div></section>
   <section class="sec"><h2 class="bar"><span class="num">3</span>Join them</h2><div class="plate">
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app. FM-1 CONNECTED lights up and the loaded pattern appears.</p>
@@ -1070,7 +1071,7 @@ const TEXT = {
     mboot: "Also install m-bootloader: hold PLAY while switching on for a recovery menu, or REC for update mode, even when a firmware won't start.",
     mbootwhy: "An open bootloader by Julius Vitkauskas (MIT). It replaces M-VAVE's bootloader and stays through firmware updates; \"Back to the stock firmware\" puts M-VAVE's back.",
     confirmh: "Before you install",
-    confirm1: "While it is written, the FM-1's screen shows UPDATING and a bar, or stays dark. Don't unplug the USB cable or switch the FM-1 off until this page says Done. It can take several minutes.",
+    confirm1: "While it is written, the FM-1's screen shows UPDATING and sixteen steps that fill, or stays dark. Don't unplug the USB cable or switch the FM-1 off until this page says Done. It can take several minutes.",
     confirmboot: "m-bootloader is written after the firmware: the FM-1 restarts once more for it.",
     bakh: "Back up first.", confirmbak: "Installing can lose sounds and patterns saved on the FM-1, by APM-5 or by the firmware on it now. That firmware's own page may offer a backup.",
     bakok: "I've backed up, or have nothing to keep.",
@@ -1136,7 +1137,7 @@ const log = (t) => {
   if (atEnd) el.scrollTop = el.scrollHeight;
 };
 let image = null, boot = null, res = null;
-const meta = {"version": "0.3.1", "product": "FM-1_57000301", "pkg": "../firmware/apm-5-0.3.1.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
+const meta = {"version": "0.3.2", "product": "FM-1_57000302", "pkg": "../firmware/apm-5-0.3.2.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
 /* the firmware's own steps around an install (its site's install_app script, or none): before(midi, ui) runs before
    anything is written, may ask (ui.ask) and returns its state, or false to stop there; after(midi, ui, state) once
    the new firmware has started (it waits for it itself). A failure in after is said, the install stays done */

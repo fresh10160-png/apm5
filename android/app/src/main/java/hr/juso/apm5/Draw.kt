@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 package hr.juso.apm5
 
+import android.content.res.Resources
 import android.graphics.*
+
+/** The solid things on the panel: knobs, keys, lamps, windows, modelled and rendered beforehand (android/render), four pixels to a unit. */
+class Skin(r: Resources) {
+    private val o = BitmapFactory.Options().apply { inScaled = false }; private fun b(r: Resources, id: Int) = BitmapFactory.decodeResource(r, id, o).also { it.setHasMipMap(true) }
+    val knob = b(r, R.drawable.r_knob); val ptr = b(r, R.drawable.r_ptr); val ptrd = b(r, R.drawable.r_ptrd); val key = b(r, R.drawable.r_key); val keyd = b(r, R.drawable.r_keyd); val bar0 = b(r, R.drawable.r_bar0); val bar1 = b(r, R.drawable.r_bar1)
+    val led0 = b(r, R.drawable.r_led0); val led1 = b(r, R.drawable.r_led1); val slot = b(r, R.drawable.r_slot); val fad = b(r, R.drawable.r_fad); val fadd = b(r, R.drawable.r_fadd); val well = b(r, R.drawable.r_well); val glow = b(r, R.drawable.r_glow); val grain = b(r, R.drawable.r_grain)
+    /** the sixteen keys: [black key][off, lit, sounding][up, down] */
+    val pad = arrayOf(arrayOf(arrayOf(b(r, R.drawable.r_pad_off), b(r, R.drawable.r_pad_off_d)), arrayOf(b(r, R.drawable.r_pad_on), b(r, R.drawable.r_pad_on_d)), arrayOf(b(r, R.drawable.r_pad_white), b(r, R.drawable.r_pad_white_d))),
+        arrayOf(arrayOf(b(r, R.drawable.r_pad_darkk), b(r, R.drawable.r_pad_darkk_d)), arrayOf(b(r, R.drawable.r_pad_onk), b(r, R.drawable.r_pad_onk_d)), arrayOf(b(r, R.drawable.r_pad_whitek), b(r, R.drawable.r_pad_whitek_d))))
+}
 
 /** The look: navy panel, orange sections, silver body, black knobs, red LEDs. Everything in units of 1/400 of the screen's height. */
 object C {
@@ -14,7 +25,21 @@ object C {
 class Draw {
     val p = Paint(Paint.ANTI_ALIAS_FLAG); private val tp = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG); private val r = RectF(); private val path = Path()
     private val bold = Typeface.create("sans-serif-condensed", Typeface.BOLD); private val plain = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-    lateinit var c: Canvas; var wide: Typeface = bold
+    lateinit var c: Canvas; var wide: Typeface = bold; lateinit var skin: Skin
+    private val bp = Paint(Paint.FILTER_BITMAP_FLAG); private val gp = Paint(); private val gm = Matrix(); private val sr = Rect(); private val dr = RectF()
+    /** a piece of a picture, in its pixels, to a place on the panel */
+    private fun put(b: Bitmap, a: Int, e: Int, f: Int, g: Int, x: Float, y: Float, x2: Float, y2: Float, al: Int = 255) { sr.set(a, e, f, g); dr.set(x, y, x2, y2); bp.alpha = al; c.drawBitmap(b, sr, dr, bp) }
+    private fun all(b: Bitmap, x: Float, y: Float, w: Float, h: Float, al: Int = 255) = put(b, 0, 0, b.width, b.height, x, y, x + w, y + h, al)
+    /** a picture with m units of shadow around it and corners of q units: these keep their shape, the rest stretches */
+    private fun nine(b: Bitmap, m: Float, q: Float, x: Float, y: Float, w: Float, h: Float, al: Int = 255) { val s = ((m + q) * 4).toInt(); val k = minOf(1f, (w + 2 * m) / (2 * (m + q)), (h + 2 * m) / (2 * (m + q))) * (m + q); val x0 = x - m; val x3 = x + w + m; val y0 = y - m; val y3 = y + h + m; val bw = b.width; val bh = b.height
+        for (i in 0..2) { val ya = if (i == 0) y0 else if (i == 1) y0 + k else y3 - k; val yb = if (i == 0) y0 + k else if (i == 1) y3 - k else y3; val sa = if (i == 0) 0 else if (i == 1) s else bh - s; val sb = if (i == 0) s else if (i == 1) bh - s else bh; if (yb - ya < .01f) continue
+            put(b, 0, sa, s, sb, x0, ya, x0 + k, yb, al); if (x3 - x0 > 2 * k + .01f) put(b, s, sa, bw - s, sb, x0 + k, ya, x3 - k, yb, al); put(b, bw - s, sa, bw, sb, x3 - k, ya, x3, yb, al) } }
+    private fun glow(x: Float, y: Float, w: Float, h: Float, al: Int = 255) = all(skin.glow, x - w / 2, y - h / 2, w, h, al)
+    /** the fine grain of paint and plastic, a grain to a pixel of the screen */
+    fun grain(x: Float, y: Float, w: Float, h: Float, round: Float, px: Float, al: Int) { if (gp.shader == null) gp.shader = BitmapShader(skin.grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT); gm.setScale(1 / px, 1 / px); gp.shader.setLocalMatrix(gm); gp.alpha = al; r.set(x, y, x + w, y + h); c.drawRoundRect(r, round, round, gp) }
+    var px = 2.7f                               // the screen's pixels to a unit
+    /** a dark window in a bevelled frame */
+    fun well(x: Float, y: Float, w: Float, h: Float) = nine(skin.well, 3f, 6f, x, y, w, h)
 
     fun rect(x: Float, y: Float, w: Float, h: Float, col: Int, round: Float = 0f) { p.style = Paint.Style.FILL; p.shader = null; p.color = col; if (round > 0) { r.set(x, y, x + w, y + h); c.drawRoundRect(r, round, round, p) } else c.drawRect(x, y, x + w, y + h, p) }
     fun grad(x: Float, y: Float, w: Float, h: Float, a: Int, b: Int, round: Float = 0f) { p.style = Paint.Style.FILL; p.color = -1; p.shader = LinearGradient(0f, y, 0f, y + h, a, b, Shader.TileMode.CLAMP); r.set(x, y, x + w, y + h); c.drawRoundRect(r, round, round, p); p.shader = null }
@@ -32,38 +57,35 @@ class Draw {
         val x0 = if (al == 0) x else if (al == 1) x - w / 2 else x - w; c.drawText(s, x0 + size * .06f, y + size * .37f, tp); tp.textSkewX = 0f; tp.isFakeBoldText = false; return x0 + w }
     fun mix(a: Int, b: Int, f: Float): Int { val k = f.coerceIn(0f, 1f); var o = 255 shl 24; for (s in intArrayOf(16, 8, 0)) { val p = a ushr s and 255; o = o or ((p + ((b ushr s and 255) - p) * k).toInt() shl s) }; return o }
     /** a section: the orange band with its name, the light plate under it */
-    fun section(x: Float, y: Float, w: Float, h: Float, name: String) { rect(x - 1.5f, y - 1.5f, w + 3, h + 3, C.DEEP, 5f); rect(x, y, w, h, C.ORANGE, 4f); grad(x + 2, y + 16, w - 4, h - 18, C.SIL, C.CELL, 3f); if (name.length < 14) wide(name.replace(" ", "  "), x + 7, y + 8.2f, 8.6f, C.INK, max = w - 12, lean = 0f) else text(name, x + 7, y + 8.4f, 10.5f, C.INK, wide = 1.2f, sp = 0.1f, max = w - 12) }
-    fun led(x: Float, y: Float, on: Boolean, rad: Float = 2.6f) { dot(x, y, rad + 0.8f, 0xFF20242A.toInt()); if (on) { dot(x, y, rad * 2.1f, 0x40FF282C); dot(x, y, rad, C.RED); dot(x - rad * .3f, y - rad * .3f, rad * .35f, 0xFFFFB0A8.toInt()) } else dot(x, y, rad, 0xFF6A2A2C.toInt()) }
-    /** a black button with a red light along its top */
+    fun section(x: Float, y: Float, w: Float, h: Float, name: String) { rect(x - 1.5f, y - 1.5f, w + 3, h + 3, C.DEEP, 5f); rect(x, y, w, h, C.ORANGE, 4f); grad(x + 2, y + 16, w - 4, h - 18, C.SIL, C.CELL, 3f); grain(x, y, w, h, 4f, px, 62); if (name.length < 14) wide(name.replace(" ", "  "), x + 7, y + 8.2f, 8.6f, C.INK, max = w - 12, lean = 0f) else text(name, x + 7, y + 8.4f, 10.5f, C.INK, wide = 1.2f, sp = 0.1f, max = w - 12) }
+    fun led(x: Float, y: Float, on: Boolean, rad: Float = 2.6f) { val k = rad * 2.5f; if (on) glow(x, y, rad * 8.4f, rad * 8.4f, 200); all(if (on) skin.led1 else skin.led0, x - k, y - k, 2 * k, 2 * k) }
+    /** a black key, its lamp in the top edge */
     fun button(x: Float, y: Float, w: Float, h: Float, name: String, on: Boolean, down: Boolean = false, size: Float = 10.5f, light: Boolean = true, dim: Boolean = false) {
-        rect(x - 1, y - 0.5f, w + 2, h + 2.5f, 0x66000000, 4f); grad(x, y, w, h, if (down) 0xFF14171A.toInt() else 0xFF3A4046.toInt(), if (down) 0xFF2A2E33.toInt() else 0xFF14171A.toInt(), 3.5f)
-        if (light) { val lw = minOf(w * .5f, 26f); if (on) rect(x + w / 2 - lw / 2 - 2, y - 0.5f, lw + 4, 6.5f, 0x50FF282C, 3f); rect(x + w / 2 - lw / 2, y + 1, lw, 3.4f, if (on) C.RED else C.OFF, 1.2f) }
-        text(name, x + w / 2, y + h / 2 + (if (light) 2f else 0f), size, if (dim) 0xFF7A8492.toInt() else C.WHITE, 1, max = w - 5) }
+        nine(if (down) skin.keyd else skin.key, 5f, 5.4f, x + .9f, y + .9f, w - 1.8f, h - 1.2f)
+        if (light) { val lw = minOf(w * .5f, 26f); val k = lw / 26f; if (on) glow(x + w / 2, y + 3f, lw * 2.1f, 22f, 230); all(if (on) skin.bar1 else skin.bar0, x + w / 2 - 17 * k, y - 3.2f + (if (down) .5f else 0f), 34 * k, 12f) }
+        text(name, x + w / 2, y + h / 2 + (if (light) 2f else 0f) + (if (down) .6f else 0f), size, if (dim) 0xFF7A8492.toInt() else C.WHITE, 1, max = w - 6) }
     /** one of the sixteen keys: a grey rubber cap in a dark slot, in it a lens with the step's lamp behind it, the harder the step the brighter. dark: a black key's lens */
-    fun pad(x: Float, y: Float, w: Float, h: Float, lit: Float, here: Boolean, dark: Boolean, down: Boolean) {
-        rect(x, y, w, h, 0xFF4F5965.toInt(), 3.6f); val t = if (down) 2f else 0f; val foot = if (down) 1f else 3f; val top = if (lit > 0) 0xFFEFE2E2.toInt() else 0xFFDDE2EA.toInt()
-        rect(x + 1.1f, y + 1.1f + t, w - 2.2f, h - 2.2f - t, 0xFF97A1AF.toInt(), 2.8f); rect(x + 1.1f, y + 1.1f + t, w - 2.2f, h - 2.2f - t - foot, top, 2.8f); rect(x + 3f, y + 1.1f + t, w - 6f, .9f, 0xFFF7F9FB.toInt())       // the cap, its front edge, the light on its rim
-        val lx = x + 4.6f; val lw = w - 9.2f; val ly = y + (if (dark) 4.6f else 18.5f) + t; val lh = y + h - 7.2f - ly; rect(lx - .8f, ly - .8f, lw + 1.6f, lh + 1.6f, 0xFF7C8794.toInt(), 1.8f)
-        rect(lx, ly, lw, lh, if (here && lit > 0) 0xFFFFD2CA.toInt() else if (lit > 0) mix(0xFFD98A82.toInt(), 0xFFFF332E.toInt(), (lit - .3f) / .6f) else if (here) C.WHITE else if (dark) 0xFF15191E.toInt() else 0xFFB3BBC7.toInt(), 1.2f)
-        if (lit > 0 || here) rect(lx + 1f, ly + 1f, lw - 2f, 1.1f, 0x55FFFFFF, .5f) }
+    fun pad(kx: Float, ky: Float, kw: Float, kh: Float, lit: Float, here: Boolean, dark: Boolean, down: Boolean) { val x = kx + 1f; val y = ky + .5f; val w = kw - 2f; val h = kh - 1.6f; val q = skin.pad[if (dark) 1 else 0]; val d = if (down) 1 else 0
+        fun one(b: Bitmap, al: Int) { val s = 60; val m = 5f; val k = 15f; put(b, 0, 0, s, b.height, x - m, y - m, x - m + k, y + h + m, al); put(b, s, 0, b.width - s, b.height, x - m + k, y - m, x + w + m - k, y + h + m, al); put(b, b.width - s, 0, b.width, b.height, x + w + m - k, y - m, x + w + m, y + h + m, al) }
+        one(q[0][d], 255); if (here) one(q[2][d], if (lit > 0) 255 else 215) else if (lit > 0) one(q[1][d], (120 + 135 * ((lit - .3f) / .55f).coerceIn(0f, 1f)).toInt()) }
     /** the running light: a small lamp in its hole */
-    fun lamp(x: Float, y: Float, on: Boolean) { dot(x, y, 2.6f, 0xFF4B5560.toInt()); dot(x, y, 1.9f, if (on) 0xFFFF2E28.toInt() else 0xFF6A3436.toInt()); if (on) dot(x, y, .9f, 0xFFFFC4BA.toInt()) }
+    fun lamp(x: Float, y: Float, on: Boolean) = led(x, y, on, 1.9f)
+    /** the slider: its slot from a to b, its handle at k */
+    fun slider(a: Float, b: Float, y: Float, k: Float, fill: Float, down: Boolean) { nine(skin.slot, 4f, 2.8f, a, y - 2.8f, b - a, 5.6f); if (fill > .5f) rect(a + 1.6f, y - 1.1f, fill, 2.2f, C.ORANGE, 1.1f); all(if (down) skin.fadd else skin.fad, k - 13f, y - 19.5f, 26f, 39f) }
     /** a step in a black window: dark until it plays, the harder the brighter */
     fun step(v: Int, here: Boolean) = if (here) 0xFFFFC2B8.toInt() else mix(0xFF7E1A1C.toInt(), 0xFFFF3630.toInt(), (v - 20) / 95f)
+    /** a knob of black rubber in a silver collar; its grooves turn with it: twelve pictures from one groove to the next */
     fun knob(cx: Float, cy: Float, rad: Float, v: Float, org: Float, mid: Boolean, touched: Boolean, badge: Int = 0) {
-        val ro = rad * 1.36f; val t = rad * .2f
+        val ro = rad * 1.36f; val t = rad * .19f
         p.style = Paint.Style.STROKE; p.strokeCap = Paint.Cap.BUTT; p.strokeWidth = t; p.shader = null; r.set(cx - ro, cy - ro, cx + ro, cy + ro)
-        p.color = 0xFFA3AEBF.toInt(); c.drawArc(r, 135f, 270f, false, p)
+        p.color = 0xFFA6B0C0.toInt(); c.drawArc(r, 135f, 270f, false, p)
         val a = if (mid) minOf(v, .5f) else 0f; val b = if (mid) maxOf(v, .5f) else v
         p.color = C.ORANGE; c.drawArc(r, 135f + 270 * a - (if (mid && b - a < .01f) 2f else 0f), maxOf(270 * (b - a), if (mid) 4f else 0f), false, p)
-        for (i in 0..10) { val an = Math.toRadians(135.0 + 27 * i); val s = Math.sin(an).toFloat(); val q = Math.cos(an).toFloat(); line(cx + q * (ro - t * .5f), cy + s * (ro - t * .5f), cx + q * (ro + t * .5f), cy + s * (ro + t * .5f), 0x55101418, .8f) }
+        for (i in 0..10) { val an = Math.toRadians(135.0 + 27 * i); val s = Math.sin(an).toFloat(); val q = Math.cos(an).toFloat(); line(cx + q * (ro - t * .5f), cy + s * (ro - t * .5f), cx + q * (ro + t * .62f), cy + s * (ro + t * .62f), 0xB014191F.toInt(), .8f) }
         if (org >= 0) { val an = Math.toRadians(135.0 + 270 * org); val s = Math.sin(an).toFloat(); val q = Math.cos(an).toFloat(); line(cx + q * (ro - t * .2f), cy + s * (ro - t * .2f), cx + q * (ro + t * .9f), cy + s * (ro + t * .9f), C.INK, 1.8f) }
-        p.style = Paint.Style.FILL; p.color = -1; p.shader = RadialGradient(cx, cy + rad * .22f, rad * 1.16f, intArrayOf(0x90000000.toInt(), 0x60000000, 0), floatArrayOf(0f, .8f, 1f), Shader.TileMode.CLAMP); c.drawCircle(cx, cy + rad * .22f, rad * 1.16f, p)
-        p.shader = LinearGradient(cx, cy - rad, cx, cy + rad, 0xFFE8ECF2.toInt(), 0xFF6E7886.toInt(), Shader.TileMode.CLAMP); c.drawCircle(cx, cy, rad, p)
-        p.shader = LinearGradient(cx, cy - rad, cx, cy + rad, 0xFF4A5054.toInt(), 0xFF15181A.toInt(), Shader.TileMode.CLAMP); c.drawCircle(cx, cy, rad * .92f, p)
-        p.shader = LinearGradient(cx, cy - rad * .7f, cx, cy + rad * .7f, 0xFF23272A.toInt(), 0xFF383D41.toInt(), Shader.TileMode.CLAMP); c.drawCircle(cx, cy, rad * .7f, p); p.shader = null
-        val an = Math.toRadians(135.0 + 270 * v); val s = Math.sin(an).toFloat(); val q = Math.cos(an).toFloat()
-        line(cx + q * rad * .34f, cy + s * rad * .34f, cx + q * rad * .8f, cy + s * rad * .8f, if (touched) C.RED else C.WHITE, rad * .19f)
+        val rot = -135f + 270f * v; val k = rad / 20f; val g = ((-rot / 22.5f).let { it - Math.floor(it.toDouble()).toFloat() } * 12).toInt().coerceIn(0, 11); val z = skin.knob.height / 3
+        put(skin.knob, g % 4 * z, g / 4 * z, g % 4 * z + z, g / 4 * z + z, cx - 32 * k, cy - 32 * k, cx + 32 * k, cy + 32 * k)
+        c.save(); c.rotate(rot, cx, cy); all(if (touched) skin.ptrd else skin.ptr, cx - 9 * k, cy - 32 * k, 18 * k, 34 * k); c.restore()
         if (badge > 0) { val bx = cx - ro - 1f; val by = cy - ro + 4f; dot(bx, by, 6f, C.RED); text("$badge", bx, by, 9.5f, C.WHITE, 1) } }
 
     /** seven segments, slanted, the dark ones just visible */
@@ -78,7 +100,7 @@ class Draw {
     private fun sg(on: Boolean) { p.style = Paint.Style.FILL; p.shader = null; p.color = if (on) C.RED else 0xFF2A0A0C.toInt(); c.drawPath(path, p) }
     private val D = intArrayOf(0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F)
     private fun seg(ch: Char) = when (ch) { in '0'..'9' -> D[ch - '0']; '-' -> 0x40; 'P' -> 0x73; 'U' -> 0x3E; 'L' -> 0x38; 'E' -> 0x79; 'F' -> 0x71; 'S' -> 0x6D; else -> 0 }
-    fun leds(s: String, x: Float, y: Float, w: Float, h: Float) { rect(x - 2, y - 2, w + 4, h + 4, 0xFF8894A2.toInt(), 4f); rect(x, y, w, h, C.BLACK, 3f)
+    fun leds(s: String, x: Float, y: Float, w: Float, h: Float) { well(x - 2, y - 2, w + 4, h + 4)
         val ch = CharArray(4) { ' ' }; val dt = BooleanArray(4); var k = 3; var d = false
         for (i in s.indices.reversed()) { if (k < 0) break; if (s[i] == '.') { d = true; continue }; ch[k] = s[i]; dt[k] = d; d = false; k-- }
         val dh = h * .7f; val st = (w - 8) / 4; for (i in 0..3) digit(x + 5 + i * st, y + (h - dh) / 2, dh, seg(ch[i]), dt[i]) }

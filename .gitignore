@@ -7,3 +7,4 @@ __pycache__/
 local.properties
 .gradle/
 .kotlin/
+android/render/out/

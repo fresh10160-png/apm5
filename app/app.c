@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* APM-5: the panel, the screen, MIDI and the patterns in flash, around dsp/engine.c. Part of the unity build. */
+#include "knob.h"
 #include "dsp/engine.h"
 #include "patterns.h"
 #include "fastmath.h"
@@ -1599,10 +1600,9 @@ static void knob(int32_t cx, int32_t cy, float v, float o, int mid, int touched)
             cv_mix(cx + x, cy + y, a >= lo && a <= hi ? COL_OR : COL_SH, w);
             if (o >= 0.0f && fm_fabsf(a - ov) < 0.011f && r > 15.5f) cv_mix(cx + x, cy + y, COL_INK, 1.0f);
         } else {
-            cv_mix(cx + x, cy + y, RGB(120, 130, 140), fm_clampf(14.2f - r, 0.0f, 1.0f));
-            cv_mix(cx + x, cy + y, y < -5 ? RGB(62, 68, 72) : y > 6 ? RGB(24, 26, 28) : RGB(40, 44, 48), fm_clampf(13.0f - r, 0.0f, 1.0f));
+            cv_mix(cx + x, cy + y, KNOB[(y + 15) * 31 + x + 15], 1.0f);
             t = (float)x * sx_ - (float)y * cx_;          /* along the pointer, and across */
-            if (t > 3.0f && t < 12.6f) cv_mix(cx + x, cy + y, touched ? COL_REC : COL_HI, fm_clampf(2.1f - fm_fabsf((float)x * cx_ + (float)y * sx_), 0.0f, 1.0f));
+            if (t > 2.0f && t < 11.5f) cv_mix(cx + x, cy + y, touched ? COL_REC : COL_HI, fm_clampf(t - 2.0f, 0.0f, 1.0f) * fm_clampf(11.0f - t, 0.0f, 1.0f) * fm_clampf(2.15f - 0.06f * t - fm_fabsf((float)x * cx_ + (float)y * sx_), 0.0f, 1.0f));
         }
     }
 }

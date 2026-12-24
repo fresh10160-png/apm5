@@ -1935,12 +1935,13 @@ static void draw_seq(void)
     }
     cv_blit(0, 172);
 }
+#include "intro.h"
 void app_ui_init(void)
 {
     touch_on(1);
     plat_usb_audio_full(1);
-    lcd_fill(0, 0, 240, 240, COL_BG);
-    ui.redraw = 1;
+    intro_t0 = plat_ms();
+    intro_on = 1;
 }
 static void speaker(void)                /* AUTO: while a phone or a computer records, the FM-1 itself rests */
 {
@@ -1953,7 +1954,9 @@ void app_frame(void)
 {
     static uint32_t last_step, last_scope, last_bpm;
     uint32_t now = plat_ms();
+    if (intro_on) ui.redraw = 0;
     input();
+    if (intro_on && (ui.redraw || ui.keys || now - intro_t0 >= INTRO_MS)) { intro_on = 0; ui.redraw = 1; }
     { uint32_t k; for (k = 0; k < 24u && sysex_take(); k++) sysex_do(); }
     speaker();
     phone_tick(now);
@@ -1971,6 +1974,7 @@ void app_frame(void)
     if (led.q && now - led.t >= 1500u) { led.q = 0; ui.redraw = 1; }
     { static uint8_t lead; if (EV.lead != lead) { lead = EV.lead; ui.redraw = 1; } }
     if (EV.bpm10 != last_bpm) { last_bpm = EV.bpm10; ui.redraw = 1; }
+    if (intro_on) { draw_intro((int32_t)(now - intro_t0)); return; }
     if (ui.redraw) { ui.redraw = 0; draw_top(); draw_params(); draw_seq(); last_scope = now; last_step = EV.step | (uint32_t)EV.playing << 8; }
     else if ((EV.step | (uint32_t)EV.playing << 8) != last_step) { last_step = EV.step | (uint32_t)EV.playing << 8; draw_seq(); }
     else if (now - last_scope >= 50u && (EV.vmask || EV.playing || eng_feg_rec)) { last_scope = now; draw_top(); }

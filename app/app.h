@@ -5,6 +5,8 @@
 #include "plat.h"
 #define APP_NAME "APM-5"
 #define APP_SPLASH_RGB RGB(232, 162, 56)
+#define APP_SPLASH                       /* the boot screen is the first picture of the intro (intro.h) */
+void app_splash(void);
 #define APP_BLOCK 256u
 #define APP_TOUCH
 #define APP_CANVAS_PX (240u * 100u)

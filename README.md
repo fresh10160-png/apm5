@@ -2,7 +2,7 @@
 
 An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the documented structure of the Yamaha AN200.
 
-![The app's panel](app/docs/img/panel.webp)
+![A phone with APM-5's panel, joined by a cable to the FM-1's screen](docs/img/poster.jpg)
 
 **[Install](https://fresh10160-png.github.io/apm5/install/)** the firmware and the app from one page ·
 **[Try the FM-1 half in the browser](https://fresh10160-png.github.io/apm5/emu/)** ·

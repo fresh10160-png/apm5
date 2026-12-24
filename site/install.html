@@ -1,13 +1,16 @@
 <body>
-<header class="wrap">
-  <div class="panel row">
-    <div id="led" role="presentation"></div>
-    <div><a class="home" href="../">APM-5</a><h1>Install</h1></div>
+<header><div class="wrap">
+  <div class="top"><a class="half" href="../#halfbox">{{MARK}}HALFBOX</a><a href="../">APM-5</a></div>
+  <h1>Install APM-5</h1>
+  <div class="front" aria-hidden="true">
+    <div class="head"><div class="led" id="led"></div><div class="name"><span id="nm"></span><small id="vs"></small></div></div>
+    <div class="filter"><b>FILTER</b><div><canvas id="k1"></canvas></div></div>
   </div>
-</header>
-<main>
+  <div class="row16" id="strip" aria-hidden="true"></div>
+</div></header>
+<main class="wrap">
   <button type="button" id="lang" hidden></button>
-  <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware, on the FM-1</h2><div class="plate">
+  <section class="sec"><h2 class="tag"><span class="num">1</span>Firmware, on the FM-1</h2>
     <ol>
       <li>Switch the FM-1 on, at least half charged, whatever firmware it runs.</li>
       <li>Connect it by USB to this phone or computer, with a cable that carries data.</li>
@@ -15,7 +18,7 @@
     </ol>
     <p class="go"><button type="button" id="go" disabled data-t="install">Install</button></p>
     <label class="sr" for="bar" data-t="progress">Progress</label>
-    <div class="steps"><progress id="bar" max="100" value="0"></progress></div>
+    <progress id="bar" max="100" value="0"></progress>
     <p id="status" role="status"></p>
     <p id="alert" role="alert"></p>
     <div id="portpick" hidden>
@@ -29,16 +32,16 @@
       <p class="opt"><input type="checkbox" id="mboot"><label for="mboot" data-t="mboot"></label></p>
       <p class="small"><span data-t="mbootwhy"></span> <a href="https://github.com/jvitkauskas/m-bootloader" target="_blank" rel="noopener">github.com/jvitkauskas/m-bootloader</a></p>
     </details>
-  </div></section>
-  <section class="sec"><h2 class="bar"><span class="num">2</span>App, on the Android phone</h2><div class="plate">
+  </section>
+  <section class="sec"><h2 class="tag"><span class="num">2</span>App, on the Android phone</h2>
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
     <p class="go"><a class="key" id="appkey" href="../app/{{APK}}" download>Download the app</a></p>
     <p class="small sum">Version {{VERSION}}, {{APKSIZE}} KB. SHA-256: <code>{{APKSHA}}</code></p>
-  </div></section>
-  <section class="sec"><h2 class="bar"><span class="num">3</span>Join them</h2><div class="plate">
+  </section>
+  <section class="sec"><h2 class="tag"><span class="num">3</span>Join them</h2>
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app. FM-1 CONNECTED lights up and the loaded pattern appears.</p>
     <p>If the app says the FM-1 is in use, a browser tab still has it: close it, and the app connects by itself.</p>
-  </div></section>
+  </section>
   <details class="more"><summary data-t="stockh">Back to the stock firmware</summary>
     <p class="small" data-t="stockwhy"></p>
     <ol class="small">
@@ -47,7 +50,7 @@
       <li data-t="stock3"></li>
     </ol>
     <p><button type="button" class="plain" id="stockgo" disabled data-t="stockinstall">Install the stock firmware</button></p>
-    <p class="small">The progress is shown in step 1. <span data-t="back"></span> <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">www.m-vave.com/download</a></p>
+    <p class="small">The progress is shown at the top. <span data-t="back"></span> <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">www.m-vave.com/download</a></p>
   </details>
   <details class="more"><summary>The FM-1 does not start, or crashed</summary>
     <p class="small"><span data-t="brick"></span> <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools" data-t="bricklink">recovering an FM-1 that won't start</a></p>
@@ -67,7 +70,7 @@
   <p id="confirmboot" data-t="confirmboot"></p>
   <div class="actions"><button type="submit" class="plain" value="cancel" data-t="confirmcancel"></button><button type="submit" id="confirmgo" value="go" disabled data-t="confirmgo"></button></div>
 </form></dialog>
-<footer class="wrap">
+<footer><div class="wrap">
   <p class="small">APM-5 is built on fm1-base by Charles Vestal and felucca-bsp, from Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. Fonts: Barlow (SIL OFL 1.1). Yamaha, AN200, M-VAVE and FM-1 are names of their owners; APM-5 is not affiliated with any of them.<br>
   <span data-t="license"></span> <a href="{{REPO}}">{{REPO}}</a></p>
-</footer>
+</div></footer>

@@ -2,27 +2,27 @@
 # SPDX-License-Identifier: MPL-2.0
 """APM-5's site: fm1-base's (the installer, the manual, the emulator), with this folder's front page, look and the app.
 
-  site/make.py VERSION APK DEMO_MP3 OUT_DIR      after ./build.sh --release VERSION and ./build.sh --web --release VERSION"""
-import hashlib, re, shutil, subprocess, sys
+  site/make.py VERSION APK DEMO_MP3 FILM_MP4 OUT_DIR      after ./build.sh --release VERSION and ./build.sh --web --release VERSION"""
+import hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
-TESTED = "In a simulator and on an emulation of the FM-1's chip, and the app against the same firmware. Not yet on a real FM-1."
-DEMO = "Twelve of the 64 factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Open Road, Dusty 88, Reese, Iron Line, Pluck Side, Horn Sect, FEG Rider, Glass Step, Block Rock, Dub Chord, End Titles."
-version, apk, demo, out = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+TESTED = "In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Earlier versions have been played on a real FM-1 and phone; {{VERSION}} has not been confirmed there yet."
+MARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'
+version, apk, demo, film, out = sys.argv[1], *map(Path, sys.argv[2:6])
 read = lambda n: (HERE / n).read_text(encoding="utf-8")
 def once(s, a, b, n=1):
     assert s.count(a) >= 1 and (n is None or s.count(a) == n), f"{s.count(a)} x {a[:70]!r}"
     return s.replace(a, b)
 subprocess.run([sys.executable, str(ROOT / "base/tools/make_site.py"), str(ROOT / "app"), str(ROOT / f"app/build/apm-5-{version}.fwsc"), version, str(out)], check=True)
 shutil.rmtree(out / "emu/o2", ignore_errors=True)
-(out / "app").mkdir(); name = f"APM-5-{version}.apk"; shutil.copy(apk, out / "app" / name); shutil.copy(demo, out / "app/demo.mp3")
-val = {"VERSION": version, "PKG": f"apm-5-{version}.fwsc", "APK": name, "APKSIZE": str(round(apk.stat().st_size / 1024)), "APKSHA": hashlib.sha256(apk.read_bytes()).hexdigest(), "REPO": "https://github.com/fresh10160-png/apm5", "TESTED": TESTED, "DEMO": DEMO}
+(out / "app").mkdir(); name = f"APM-5-{version}.apk"; shutil.copy(apk, out / "app" / name); shutil.copy(demo, out / "app/demo.mp3"); shutil.copy(film, out / "app/apm-5.mp4"); shutil.copytree(HERE / "img", out / "img")
+val = {"TESTED": TESTED, "VERSION": version, "PKG": f"apm-5-{version}.fwsc", "APK": name, "APKSIZE": str(round(apk.stat().st_size / 1024)), "APKSHA": hashlib.sha256(apk.read_bytes()).hexdigest(), "REPO": "https://github.com/fresh10160-png/apm5", "SITE": "https://fresh10160-png.github.io/apm5/", "DEMO": json.dumps(json.loads(read("demo.json"))), "MARK": MARK}
 def fill(s):
     for k, v in val.items(): s = s.replace("{{" + k + "}}", v)
     assert "{{" not in s, re.findall(r"\{\{\w+\}\}", s)
     return s
-theme = lambda fonts: read("theme.css").replace("FONTS", fonts)
-(out / "index.html").write_text(fill(read("index.html").replace("/*THEME*/", theme("fonts")).replace("/*LEDS*/", read("leds.js"))), encoding="utf-8")
+theme = lambda up: read("theme.css").replace("FONTS", up + "fonts").replace("IMG", up + "img")
+(out / "index.html").write_text(fill(read("index.html").replace("/*THEME*/", theme("")).replace("/*PANEL*/", read("panel.js"))), encoding="utf-8")
 # the installer: the base's script as it is, its words where APM-5 has more to say, around this folder's page
 p = out / "install/index.html"; s = p.read_text(encoding="utf-8")
 script = s[s.index('<script type="module">'):s.index("</script>", s.index('<script type="module">')) + 9]
@@ -34,8 +34,8 @@ en = once(en, "screen shows UPDATING and a bar, or stays dark", "screen shows UP
 script = head + en
 body = fill(read("install.html"))
 for i in set(re.findall(r'\$\("([\w-]+)"\)', script)): assert f'id="{i}"' in body, f"installer: no #{i}"
-p.write_text('<!doctype html>\n<!-- SPDX-License-Identifier: MPL-2.0. The script: Copyright (C) 2026 Charles Vestal, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (fm1-base, web/installer.html) -->\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Install APM-5</title>\n<meta name="theme-color" content="#193850">\n<style>\n'
-             + theme("../fonts") + read("install.css") + "</style>\n</head>\n" + body + script + "\n<script>\n" + read("leds.js") + read("install.js") + "</script>\n</body>\n</html>\n", encoding="utf-8")
+p.write_text('<!doctype html>\n<!-- SPDX-License-Identifier: MPL-2.0. The script: Copyright (C) 2026 Charles Vestal, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (fm1-base, web/installer.html) -->\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Install APM-5</title>\n<meta name="theme-color" content="#27506d">\n<style>\n'
+             + theme("../") + read("install.css") + "</style>\n</head>\n" + body + script + "\n<script>\n" + read("panel.js") + read("install.js") + "</script>\n</body>\n</html>\n", encoding="utf-8")
 # the manual, in the same colours
 p = out / "manual/index.html"; s = p.read_text(encoding="utf-8")
 s = re.sub(r"--paper: #\w+; --sheet: #\w+; --rule: #\w+; --ink: #\w+; --muted: #\w+;", "--paper: #e9ecf2; --sheet: #d9dee8; --rule: #b3bccb; --ink: #193850; --muted: #465364;", s)

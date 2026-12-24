@@ -55,6 +55,8 @@ class Draw {
     fun wide(s: String, x: Float, y: Float, size: Float, col: Int, al: Int = 0, max: Float = 0f, lean: Float = -.17f): Float {
         tp.textSize = size; tp.color = col; tp.typeface = wide; tp.textScaleX = 1f; tp.letterSpacing = 0f; tp.textSkewX = lean; tp.isFakeBoldText = true; var w = tp.measureText(s); if (max > 0 && w > max) { tp.textScaleX = max / w; w = max }
         val x0 = if (al == 0) x else if (al == 1) x - w / 2 else x - w; c.drawText(s, x0 + size * .06f, y + size * .37f, tp); tp.textSkewX = 0f; tp.isFakeBoldText = false; return x0 + w }
+    /** the instrument's name at the panel's edge, before it the sign of its series, HALFBOX: a box with one half filled */
+    fun name(right: Float, y: Float) { tp.typeface = wide; tp.textSize = 12f; tp.textScaleX = 1f; tp.letterSpacing = 0f; val x = right - tp.measureText("APM-5") - 19; rect(x, y - 5.2f, 5.2f, 10.4f, C.WHITE); frame(x + 6.9f, y - 4.6f, 4f, 9.2f, C.WHITE, 1.2f); wide("APM-5", right, y, 12f, C.WHITE, 2, lean = 0f) }
     fun mix(a: Int, b: Int, f: Float): Int { val k = f.coerceIn(0f, 1f); var o = 255 shl 24; for (s in intArrayOf(16, 8, 0)) { val p = a ushr s and 255; o = o or ((p + ((b ushr s and 255) - p) * k).toInt() shl s) }; return o }
     /** a section: the orange band with its name, the light plate under it */
     fun section(x: Float, y: Float, w: Float, h: Float, name: String) { rect(x - 1.5f, y - 1.5f, w + 3, h + 3, C.DEEP, 5f); rect(x, y, w, h, C.ORANGE, 4f); grad(x + 2, y + 16, w - 4, h - 18, C.SIL, C.CELL, 3f); grain(x, y, w, h, 4f, px, 62); if (name.length < 14) wide(name.replace(" ", "  "), x + 7, y + 8.2f, 8.6f, C.INK, max = w - 12, lean = 0f) else text(name, x + 7, y + 8.4f, 10.5f, C.INK, wide = 1.2f, sp = 0.1f, max = w - 12) }

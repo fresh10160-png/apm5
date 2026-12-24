@@ -1,18 +1,27 @@
 # APM-5
 
-An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the documented structure of the Yamaha AN200.
+![APM-5: the front panel on a phone, the FM-1's screen over its corner](site/img/apm-5.jpg)
 
-![A phone with APM-5's panel, joined by a cable to the FM-1's screen](docs/img/poster.jpg)
+An analog-modelling groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound
+and plays alone too, the phone is the front panel. The first of the HALFBOX series, before
+[TRIODE](https://github.com/fresh10160-png/triode): old grooveboxes rebuilt as two halves.
 
 **[Install](https://fresh10160-png.github.io/apm5/install/)** the firmware and the app from one page ·
-**[Try the FM-1 half in the browser](https://fresh10160-png.github.io/apm5/emu/)** ·
-**[Manual](https://fresh10160-png.github.io/apm5/manual/)**
+**[Listen, watch, read](https://fresh10160-png.github.io/apm5/)** ·
+**[Try the FM-1 half in the browser](https://fresh10160-png.github.io/apm5/emu/)**
 
-- Five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes to morph between, a four-track Free EG.
-- The AN200's way of working: 64 patterns to start from, the voice, steps or rhythm of any of them copied into yours, Pattern Select from the keys, Roll, ten Songs of 256 measures. The synth's sound can also be chosen by itself.
-- Both halves hold the same pattern: a knob turned on one moves on the other, and the FM-1's knobs follow the section touched on the phone ([PROTOCOL.md](PROTOCOL.md)).
-- Yamaha's published SysEx addresses. The app opens AN200 pattern dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved.
-- The bass drums and plucked basses are public domain recordings ([who made them](app/samples/README.md)); the other rhythm sounds are synthesised, and all 64 patterns are APM-5's own. No samples, patterns or code of Yamaha's are here.
+It follows Yamaha's AN200 of 2001 as its manuals describe it.
+
+- Five analog-modelled voices, three rhythm tracks, sixteen steps, two Scenes to morph between, a four-track Free EG
+- What you touch on the phone is under the FM-1's four knobs, and what you turn there moves on the phone
+- 64 factory patterns, 128 of your own; the voice, steps or rhythm of any of them copied into yours
+- The synth's sound, or a rhythm track's, chosen by itself
+- Pattern Select from the pads, Roll, ten Songs of 256 measures
+- Thirteen effects, distortion, a three-band EQ
+- Yamaha's published SysEx addresses; opens AN200 dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved
+- The bass drums and plucked basses are public domain recordings, the other rhythm sounds synthesised, the patterns its own: no samples, patterns or code of Yamaha's
+
+[Manual](app/docs/MANUAL.md) · [The link](PROTOCOL.md) · [Who recorded the drums](app/samples/README.md) · [Licences](LICENSING.md)
 
 ## What is where
 
@@ -29,8 +38,8 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 
 In fm1-base's simulator and on [fm1-emu](https://github.com/joakimeriksson/fm1-emu)'s emulation of the chip at 360 MHz: 21 % load with five
 voices held over a playing pattern, no late blocks. The installer's page put it on an emulated FM-1 over SCAN-8, DCO-8 and an
-earlier APM-5, through the update loader's own code. The app runs its tests against this firmware in the simulator. Not yet on
-a real FM-1 or phone, and never beside an AN200.
+earlier APM-5, through the update loader's own code. The app runs its tests against this firmware in the simulator. Earlier
+versions have been played on a real FM-1 and phone; 0.3.3 has not been confirmed there yet, and none beside an AN200.
 
 - Measured: the rhythm sounds, on Legowelt's single hits of the DX200, which has the same ones ([archive.org](https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples)), and on P. J. Drongowski's recordings of an AN200 ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)).
 - Fitted to how 192 of Yamaha's AN1x voices are set: envelope times, LFO speeds, FM strength, resonance.
@@ -45,7 +54,7 @@ a real FM-1 or phone, and never beside an AN200.
     cd android && gradle :app:assembleRelease :app:testReleaseUnitTest
 
 The app signs with `APM5_KEY` and `APM5_PASS`, or with a debug key. The site: `./build.sh --release X.Y.Z`,
-`./build.sh --web --release X.Y.Z` (Emscripten), then `site/make.py X.Y.Z APK DEMO.mp3 OUT`.
+`./build.sh --web --release X.Y.Z` (Emscripten), then `site/demo.py DEMO.mp3` and `site/make.py X.Y.Z APK DEMO.mp3 FILM.mp4 OUT`.
 
 ## Licence
 

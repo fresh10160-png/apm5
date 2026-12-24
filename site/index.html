@@ -4,88 +4,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>APM-5: a groovebox from an FM-1 and a phone</title>
-<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one analog-modelling groovebox over a USB cable.">
-<meta name="theme-color" content="#193850">
+<title>APM-5: an analog-modelling groovebox from an FM-1 and a phone</title>
+<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one analog-modelling groovebox over a USB cable. Free and open source.">
+<meta name="theme-color" content="#27506d">
 <meta property="og:title" content="APM-5">
 <meta property="og:description" content="An FM-1 and an Android phone as one analog-modelling groovebox.">
-<meta property="og:image" content="https://fresh10160-png.github.io/apm5/manual/img/panel.webp">
+<meta property="og:image" content="{{SITE}}img/apm-5.jpg">
 <style>
 /*THEME*/
-header.wrap { padding: 18px 16px 20px; }
-.top { display: grid; grid-template-columns: auto 1fr; gap: 8px 22px; align-items: center; }
-#led { background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 9px 12px; width: 168px; }
-#led svg { display: block; width: 100%; }
-h1 { font-size: clamp(44px, 11vw, 76px); letter-spacing: .01em; margin: 0; }
-.lede { grid-column: 1 / -1; font-size: 20px; color: #fff !important; margin: 6px 0 0; }
-.keys { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 20px; }
-.shot { display: block; width: 100%; height: auto; border-radius: 10px; }
-.steps { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0 0 18px; }
-.steps .sec { margin: 0; display: flex; flex-direction: column; }
-.steps .plate { flex: 1; display: flex; flex-direction: column; }
-.steps .key { margin-top: auto; }
-.two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
-.two figure { margin: 0; }
-figcaption { margin-top: 8px; }
-audio { width: 100%; margin: 4px 0 10px; }
-dl { margin: 0; display: grid; gap: 4px 18px; grid-template-columns: max-content 1fr; }
-dt { font-weight: 600; }
-dd { margin: 0 0 8px; max-width: 58ch; }
-@media (max-width: 34rem) { dl { display: block; } }
-footer.wrap { padding: 4px 16px 40px; }
-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 14px; font-weight: 600; }
-nav a { padding: 6px 0; }
+header .wrap { padding-top: 14px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
+h1 { font-size: clamp(33px, 7.4vw, 58px); font-weight: 700; margin: 26px 0 10px; max-width: 20ch; }
+.lede { font-size: 20px; max-width: 46ch; margin: 0 0 24px; }
+.keys { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 34px; }
+.hero { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #070b0f; margin: 0 0 34px; background: #000; }
+.film { display: block; width: 100%; max-width: 22rem; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #070b0f; margin: 0 0 14px; background: #000; }
+.steps { display: grid; gap: 26px; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.steps h3, .two h3 { font-size: 22px; margin: 0 0 6px; }
+.demo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 20px 0 14px; }
+.shots { display: grid; grid-template-columns: minmax(0, 2.22fr) minmax(0, 1fr); gap: 16px; align-items: start; margin: 0 0 20px; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 3px #070b0f; }
+.shots .px { image-rendering: pixelated; }
+.two { display: grid; gap: 8px 34px; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.two p { margin-bottom: 1.1em; }
+dl { margin: 0; display: grid; gap: 12px 24px; grid-template-columns: max-content 1fr; }
+dt { font-weight: 600; } dd { margin: 0; max-width: 60ch; }
+.boxes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.boxes a { display: block; text-decoration: none; background: var(--deep); border-radius: 8px; padding: 16px 18px; box-shadow: 0 0 0 2px var(--orange); }
+.boxes b { font: 700 27px/1.1 BarlowSC, Arial, sans-serif; display: block; }
+.big { font-size: 32px; margin: 0 0 12px; } .big svg { width: 38px; height: 38px; }
+footer { border-top: 2px solid var(--orange); padding: 18px 0 40px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weight: 600; } nav a { padding: 6px 0; }
+@media (max-width: 36rem) { .front { grid-template-columns: 1fr; } .shots { grid-template-columns: 1fr; } .shots .px { width: 62%; } .demo { grid-template-columns: repeat(4, 1fr); } dl { display: block; } dd { margin: 0 0 14px; } }
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="panel">
-    <div class="top">
-      <div id="led" role="img" aria-label="Version {{VERSION}}"></div>
-      <h1>APM-5</h1>
-      <p class="lede">Your FM-1 and your Android phone as one groovebox. The FM-1 makes the sound, the phone is the panel, one USB cable joins them.</p>
+<header><div class="wrap">
+  <div class="top"><a class="half" href="#halfbox">{{MARK}}HALFBOX</a><a href="{{REPO}}">Source</a></div>
+  <div class="front">
+    <div class="head" role="img" aria-label="APM-5, version {{VERSION}}"><div class="led" id="led"></div><div class="name"><span id="nm">APM-5</span><small id="vs"><i>VERSION</i>{{VERSION}}</small></div></div>
+    <div class="filter" aria-hidden="true"><b>FILTER</b><div><canvas id="k1"></canvas></div></div>
+  </div>
+  <h1>An analog-modelling groovebox in two halves</h1>
+  <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
+  <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
+  <img class="hero" src="img/apm-5.jpg" width="1600" height="1091" alt="FM-1 plus phone: APM-5, a free groovebox. The front panel on a phone, with the FM-1's screen lying over its corner">
+</div></header>
+<main class="wrap">
+  <section class="sec"><h2 class="tag">Listen</h2>
+    <div class="front"><div class="head" id="now" role="status" aria-label="No pattern playing"><div class="led" id="led2"></div><div class="name"><span id="nm2"></span><small id="bp2"></small></div></div>
+    <div class="filter" aria-hidden="true"><b>FILTER</b><div><canvas id="k2"></canvas></div></div></div>
+    <div class="demo" id="demo"></div>
+    <audio id="audio" preload="none" src="app/demo.mp3"></audio>
+    <p class="small">Twelve of the 64 factory patterns, rendered by the firmware's own code. A pad plays one, the same pad stops it. Each moves from Scene 1 to Scene 2 as it plays, and the knobs show it.</p>
+  </section>
+  <section class="sec"><h2 class="tag">Watch</h2>
+    <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/apm-5.mp4"></video>
+    <p class="small">Twenty-seven seconds. All of the music is APM-5. Both screens are its own, filmed in the simulator.</p>
+  </section>
+  <section class="sec"><h2 class="tag">Put it together</h2>
+    <div class="steps">
+      <div><h3><span class="num" style="color:var(--orange)">1</span> Firmware</h3><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div>
+      <div><h3><span class="num" style="color:var(--orange)">2</span> App</h3><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/{{APK}}" download>Download the app</a></div>
+      <div><h3><span class="num" style="color:var(--orange)">3</span> Cable</h3><p>Close the installer's tab, join the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div>
     </div>
-    <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
-    <img class="shot" src="manual/img/panel.webp" width="1600" height="720" alt="The app's panel: oscillators, sync, filter, envelopes, LFO, effect, sixteen step keys and the Scene slider, in navy, orange and silver">
-  </div>
-</header>
-<main>
-  <div class="steps">
-    <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware</h2><div class="plate"><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div></section>
-    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/{{APK}}" download>Download the app</a></div></section>
-    <section class="sec"><h2 class="bar"><span class="num">3</span>Cable</h2><div class="plate"><p>Close the installer's tab, connect the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div></section>
-  </div>
-  <section class="sec"><h2 class="bar">Listen</h2><div class="plate">
-    <audio controls preload="none" src="app/demo.mp3"></audio>
-    <p class="small">{{DEMO}} Rendered by the firmware's own code.</p>
-  </div></section>
-  <section class="sec"><h2 class="bar">Two halves, one pattern</h2><div class="plate">
-    <p>Turn a knob on either and it moves on the other. Touch a section on the phone and the FM-1's four knobs go there.</p>
-    <p>Every pattern is also a preset, and the synth's sound can be chosen by itself. Take only the voice, the synth's steps or the rhythm out of any of the 64, and hear it at once in yours. Then line patterns up from the keys, or write a Song of up to 256 measures.</p>
-    <p>The app opens AN200 dumps, AN1x voices and MIDI files of patterns you have, and saves a backup of everything on the FM-1.</p>
+  </section>
+  <section class="sec"><h2 class="tag">One instrument</h2>
+    <div class="shots"><img src="manual/img/panel.webp" width="1600" height="720" loading="lazy" alt="The front panel on the phone: oscillators, sync, filter, envelopes, LFO, effect, sixteen pads and the Scene slider"><img class="px" src="manual/img/fm1.png" width="240" height="240" loading="lazy" alt="The FM-1's screen: the same LED window, a scope, four knobs and the steps"></div>
     <div class="two">
-      <figure><img class="shot" loading="lazy" src="manual/img/patterns.webp" width="1600" height="720" alt="PATTERNS: a list of patterns, with buttons for what a tap takes"><figcaption class="small">PATTERNS: a tap takes all of it, or only the voice, steps or rhythm</figcaption></figure>
-      <figure><img class="shot" loading="lazy" src="manual/img/song.webp" width="1600" height="720" alt="SONG: measures in rows of sixteen, the settings of one below"><figcaption class="small">SONG: patterns in a row, and what each measure sets</figcaption></figure>
-      <figure><img class="shot" loading="lazy" src="manual/img/steps.webp" width="1600" height="720" alt="STEPS: four tracks of sixteen steps, the synth's notes below"><figcaption class="small">STEPS: four tracks at once, notes and velocity drawn by finger</figcaption></figure>
-      <figure><img class="shot" loading="lazy" src="manual/img/freeeg.webp" width="1600" height="720" alt="FREE EG: two curves over four bars"><figcaption class="small">FREE EG: four curves that move any parameter</figcaption></figure>
+      <div><h3>Touch one, the other follows</h3><p>Touch a section on the phone and it is under the FM-1's four knobs. Turn them there and the panel moves.</p></div>
+      <div><h3>Five voices, three rhythm tracks</h3><p>Two oscillators with sync, FM and ring, a filter of six types and two envelopes a voice; 88 rhythm sounds, basses among them.</p></div>
+      <div><h3>Sixteen steps that move</h3><p>Two Scenes with a slider between them, and a Free EG: four curves, drawn or recorded, over up to eight bars.</p></div>
+      <div><h3>64 patterns to start from</h3><p>Take only the voice, the synth's steps or the rhythm out of any of them, and hear it at once in yours.</p></div>
+      <div><h3>From pattern to song</h3><p>Line patterns up from the pads as they play, or write ten Songs of up to 256 measures.</p></div>
+      <div><h3>Your old patterns</h3><p>Opens AN200 dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved.</p></div>
     </div>
-  </div></section>
-  <section class="sec"><h2 class="bar">How close to an AN200</h2><div class="plate"><dl>
+  </section>
+  <section class="sec"><h2 class="tag">How close to an AN200</h2><dl>
     <dt>Documented</dt><dd>The voice, every parameter and its range, the control matrix, the sequencer and Free EG follow Yamaha's published manuals.</dd>
     <dt>Measured</dt><dd>The rhythm sounds, on <a href="https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples">Legowelt's single hits</a> of the DX200, which has the same ones, and on <a href="https://sandsoftwaresound.net/yamaha-an-200-crate-digging/">P. J. Drongowski's recordings</a> of an AN200.</dd>
     <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
     <dt>Estimated</dt><dd>The filter's exact curve and frequencies, the distortion and the sound of the effects. No AN200 was at hand.</dd>
-    <dt>Not Yamaha's</dt><dd>None of its samples or patterns are in it. The bass drums and plucked basses are <a href="https://github.com/fresh10160-png/apm5/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 64 patterns its own.</dd>
+    <dt>Not Yamaha's</dt><dd>None of its samples, patterns or code are in it. The bass drums and plucked basses are <a href="{{REPO}}/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 64 patterns its own.</dd>
     <dt>Tested</dt><dd>{{TESTED}}</dd>
-  </dl></div></section>
+  </dl></section>
+  <section class="sec" id="halfbox"><h2 class="half big" style="padding-top:22px">{{MARK}}HALFBOX</h2>
+    <p>Old grooveboxes, rebuilt as two halves. The FM-1 is one half of the box: the sound, the keys, four knobs. The phone is the other: the whole front panel, as the original had it. Free, open, one box at a time.</p>
+    <div class="boxes">
+      <a href="#led"><b>APM-5</b><span class="small">After the Yamaha AN200 of 2001. You are here.</span></a>
+      <a href="https://fresh10160-png.github.io/triode/"><b>TRIODE</b><span class="small">After the Korg EMX-1 of 2003</span></a>
+    </div>
+  </section>
 </main>
-<footer class="wrap">
+<footer><div class="wrap">
   <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="{{REPO}}">Source</a><a href="firmware/{{PKG}}">{{PKG}}</a></nav>
-  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
-</footer>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, DX200, Korg, EMX-1, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
+</div></footer>
 <script>
-/*LEDS*/
-leds(document.getElementById("led"), "{{VERSION}}");
+/*PANEL*/
+const $ = i => document.getElementById(i), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* the start, as on the FM-1: the segments' test, numbers running, the name letter by letter while the filter opens */
+const k1 = knobs($("k1"), "img/"); leds($("led"), "{{VERSION}}"); k1(.72, .55);
+if (!still) { const nm = $("nm"), vs = $("vs"); let n = 0; nm.textContent = "\u00a0"; vs.style.visibility = "hidden"; leds($("led"), "8.8.8.8."); k1(0, 0);
+  const t = setInterval(() => { n++; const u = Math.min(1, n / 18), e = 1 - (1 - u) ** 3; k1(.72 * e, .55 * e); nm.textContent = "APM-5".slice(0, Math.max(0, n >> 1) - 1) || "\u00a0"; if (n > 3 && n < 14) leds($("led"), String(1000 + n * 7919 % 9000)); if (n === 14) { leds($("led"), "{{VERSION}}"); vs.style.visibility = ""; } if (n >= 18) clearInterval(t); }, 75); }
+/* twelve patterns, twelve pads; the knobs stand where the pattern's Scenes have them at that moment */
+const D = {{DEMO}}, a = $("audio"), pads = [], k2 = knobs($("k2"), "img/"); let cur = -1;
+const show = () => { const d = D[cur]; leds($("led2"), d ? d[0] : "----"); $("nm2").textContent = d ? d[1] : "PRESS A PAD"; $("bp2").innerHTML = d ? "<i>BPM</i>" + d[2] + ".0" : "TO HEAR IT"; $("now").setAttribute("aria-label", d ? "Playing " + d[1] : "No pattern playing"); if (!d) k2(.3, .3); pads.forEach((k, i) => { k.classList.toggle("on", i === cur); k.setAttribute("aria-pressed", i === cur); }); };
+const turn = () => { if (cur < 0) return; const d = D[cur], s = Math.floor((a.currentTime - d[3] - d[5]) / ((d[4] - .7 - d[5]) / 27)) * 5, x = Math.min(127, Math.max(0, s)) / 127; k2(d[6] + (d[7] - d[6]) * x, d[8] + (d[9] - d[8]) * x); requestAnimationFrame(turn); };
+D.forEach((d, i) => { const k = document.createElement("button"); k.type = "button"; k.className = "pad"; k.innerHTML = "<span>" + (i + 1) + "</span>"; k.setAttribute("aria-label", "Play " + d[1]); k.onclick = () => { if (cur === i) { a.pause(); cur = -1; } else { const was = cur; cur = i; const go = () => { a.currentTime = d[3] + .03; a.play(); }; a.readyState ? go() : (a.addEventListener("loadedmetadata", go, { once: true }), a.load()); if (was < 0) requestAnimationFrame(turn); } show(); }; pads.push(k); $("demo").append(k); });
+a.addEventListener("timeupdate", () => { if (cur >= 0 && !a.seeking) { const t = a.currentTime + .02, i = D.findIndex(d => t >= d[3] && t < d[3] + d[4]); if (i >= 0 && i !== cur) { cur = i; show(); } } }); a.addEventListener("ended", () => { cur = -1; show(); }); show();
 </script>
 </body>
 </html>

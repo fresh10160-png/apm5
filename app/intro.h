@@ -42,7 +42,11 @@ static void draw_intro(int32_t ms)
     }
     cv_rect(0, 42, 240, 15, COL_PAN);
     cv_rect(0, 42, w, 15, COL_OR);
-    if (w > 150) cv_text(6, 42, &FONT_XS, "ANALOG MODELLING SYNTH", COL_INK);
+    if (w > 150) {                       /* the series' sign, a box with one half filled; its name, the version */
+        cv_rect(7, 45, 5, 9, COL_INK); cv_rect(13, 45, 5, 9, COL_INK); cv_rect(14, 46, 3, 7, COL_OR);
+        cv_text(23, 42, &FONT_XS, "HALFBOX  SERIES", COL_INK);
+    }
+    if (w > 236) cv_text(234 - text_w(&FONT_XS, APP_VERSION), 42, &FONT_XS, APP_VERSION, COL_INK);
     if (w && w < 240) cv_rect(w - 5, 42, 5, 15, COL_HI);
     for (x = 0; x < 2; x++) {            /* the name lies across both parts */
         if (x) { cv_begin(240, 76, COL_BG); cv_oy = -96; }

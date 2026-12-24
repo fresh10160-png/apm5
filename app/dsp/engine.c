@@ -581,10 +581,10 @@ static void voice_tick(voice_t *v, float *out)
 #define ND 8
 typedef struct {
     const uint8_t *p;                    /* 4-bit ADPCM */
-    uint32_t n, at, age;
+    uint32_t n, at, age, loop;           /* loop: where a held sound goes on from; 0 it plays out */
     float fr, step, sm, s0, s1, s2, a, l, r, env, rel;   /* four points round where it is */
-    int32_t pred, idx;
-    uint8_t trk, off;
+    int32_t pred, idx, lp, li;           /* the decoder's state at the loop's start */
+    uint8_t trk, off, fall, in;
 } drum_t;
 static drum_t D[ND];
 static uint32_t dage;
@@ -611,6 +611,16 @@ static inline float ima(drum_t *d)
     if (d->idx > 88) d->idx = 88;
     return (float)d->pred * (1.0f / 32768.0f);
 }
+static float drum_next(drum_t *d)
+{
+    if (d->loop) {
+        if (d->at == d->loop && !d->in) {
+            d->in = 1; d->lp = d->pred; d->li = d->idx;
+            if (d->fall && !d->off) d->rel = 1.0f - 10.0f / ((float)d->fall * SR);
+        } else if (d->at >= d->n) { d->at = d->loop; d->pred = d->lp; d->idx = d->li; }
+    }
+    return ima(d);
+}
 static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
 {
     drum_t *d = D;
@@ -624,7 +634,7 @@ static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
         if (D[i].age < d->age) d = &D[i];
     }
     d->p = DRUM_DATA + s->off;
-    d->n = s->n; d->at = 0; d->age = ++dage;
+    d->n = s->n; d->at = 0; d->age = ++dage; d->loop = s->loop; d->fall = s->fall; d->in = 0;
     d->pred = 0; d->idx = 0; d->fr = 0.0f; d->sm = d->s0 = 0.0f; d->s1 = ima(d); d->s2 = ima(d);
     d->step = (float)s->rate / SR * fm_exp2f(((float)pitch + (float)s->tune * 0.01f) / 12.0f);
     d->a = vel * fm_sqrtf(vel) * (float)s->gain * (1.0f / 128.0f);   /* (measured: the power of 1.5) */
@@ -634,11 +644,11 @@ static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
     d->l = fm_minf(1.0f - pan, 1.0f);
     d->r = fm_minf(1.0f + pan, 1.0f);
 }
-static void drum_off(uint32_t trk)
+static void drum_off(uint32_t trk)       /* (measured: gone by 20 dB some 40 ms after the gate) */
 {
     uint32_t i;
     for (i = 0; i < ND; i++)
-        if (D[i].p && D[i].trk == trk && !D[i].off) { D[i].off = 1; D[i].rel = 1.0f - 1.0f / (0.045f * SR); }
+        if (D[i].p && D[i].trk == trk && !D[i].off) { D[i].off = 1; D[i].rel = 1.0f - 1.0f / (0.016f * SR); }
 }
 static float dbus[3][2][CT], dflt[3][2][2];   /* each rhythm track, stereo, and its filter's states */
 static void drums_tick(void)
@@ -658,7 +668,7 @@ static void drums_tick(void)
             while (fr >= 1.0f) {
                 fr -= 1.0f;
                 d->sm = d->s0; d->s0 = d->s1; d->s1 = d->s2;
-                if (d->at < d->n) d->s2 = ima(d);
+                if (d->at < d->n || d->loop) d->s2 = drum_next(d);
                 else if (d->s1 == 0.0f) { d->p = 0; break; }
                 else d->s2 = 0.0f;
             }

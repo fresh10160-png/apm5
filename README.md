@@ -19,7 +19,7 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 | | |
 |---|---|
 | `app/` | the firmware: `dsp/engine.c` the sound and the sequencer, `app.c` panel, screen, MIDI, SysEx, the phone |
-| `app/tools/` | makes the rhythm sounds and the factory patterns |
+| `app/tools/` | makes the rhythm sounds (from the numbers in `drum_fit.py`) and the factory patterns |
 | `app/tests/` | scripts for the simulator, the phone link (`phone.py`, `work.py`), measurements (`level.py`, `solo.py`) |
 | `android/` | the app, in Kotlin |
 | `site/` | the site: `make.py` |
@@ -27,12 +27,14 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 
 ## Tested
 
-In fm1-base's simulator and on [fm1-emu](https://github.com/joakimeriksson/fm1-emu)'s emulation of the chip at 360 MHz: 22 % load with five
+In fm1-base's simulator and on [fm1-emu](https://github.com/joakimeriksson/fm1-emu)'s emulation of the chip at 360 MHz: 21 % load with five
 voices held over a playing pattern, no late blocks. The installer's page put it on an emulated FM-1 over SCAN-8, DCO-8 and an
 earlier APM-5, through the update loader's own code. The app runs its tests against this firmware in the simulator. Not yet on
-a real FM-1 or phone, and never beside an AN200: envelope times, LFO speeds, FM strength and resonance are fitted to how 192 of
-Yamaha's AN1x voices are set, 40 rhythm sounds, two basses and the tone balance to measurements of P. J. Drongowski's
-recordings of an AN200 ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)), the filter's frequencies and the distortion are estimates.
+a real FM-1 or phone, and never beside an AN200.
+
+- Measured: the rhythm sounds, on Legowelt's single hits of the DX200, which has the same ones ([archive.org](https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples)), and on P. J. Drongowski's recordings of an AN200 ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)).
+- Fitted to how 192 of Yamaha's AN1x voices are set: envelope times, LFO speeds, FM strength, resonance.
+- Estimated: the filter's frequencies and exact curve, the distortion, the sound of the effects.
 
 ## Build
 

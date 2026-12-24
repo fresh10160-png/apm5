@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """The 121 rhythm sounds, all synthesised here from scratch (no recordings, nothing of Yamaha's): the same kinds of
 sound in the same order as the instrument list in the AN200's manual, so its patterns call up something that fits.
-Where recordings of the instrument could be measured (its patterns as captured by P. J. Drongowski, audio beside MIDI), pitch
-curves, levels and decay times follow the measurements: numbers typed in below, no audio.
+They follow measurements of recordings: single hits of the DX200, which has the same sounds, by Legowelt, and patterns of the
+AN200 captured by P. J. Drongowski, audio beside MIDI. Pitch curves, levels and decay times are numbers typed in here; no audio.
 Writes dsp/drums.h: 4-bit ADPCM, and a table of where each one is. --wav DIR writes them out to listen to."""
 import sys, os, wave
 import numpy as np
@@ -144,6 +144,84 @@ t = T(.8); add(117, np.sin(2 * np.pi * 1900 * t + 30 * np.sin(2 * np.pi * 5 * t)
 t = T(.9); add(119, sum(np.sin(2 * np.pi * 880 * r * (t + .008 * (1 - dec(t, .2)) * -1)) * a * dec(t, d) for r, a, d in ((1, .6, .35), (2.76, .45, .2), (5.4, .3, .1), (8.93, .2, .05))), 28000, .8)
 t = T(.4); add(120, sum(np.sin(2 * np.pi * f * t) * a * dec(t, d) for f, a, d in ((640, .6, .07), (1130, .6, .09), (1874, .5, .06), (2960, .4, .04), (4130, .3, .03))) + .4 * bp(noise(t), 1500, 6000) * dec(t, .004), 26000, .9)
 
+# ---- what single hits show. The DX200 has the same rhythm sounds as the AN200 (the same list in both manuals, the same waves in recordings of
+# both), and Legowelt's recordings of them, one by one, are on the Internet Archive. Measured on those: pitch, level and decay of the body, level and decay of the
+# noise in half octaves, partials of what rings (drum_fit.py), and below the harmonics and movements of the basses, chords and effects.
+_N = np.random.default_rng(11).uniform(-1, 1, 1 << 18)
+def md(d, tone=(), noise=(), modes=(), drive=0, gate=None):
+    """tone: (ms, Hz, dB).. a gliding sine through those points; noise: (Hz, dB, ms[, dB, ms]).. half octaves; modes: (Hz, dB, ms).."""
+    t = T(d); o = np.zeros(len(t))
+    if tone:
+        a = np.array(tone, float); f = np.exp(np.interp(t * 1000, a[:, 0], np.log(a[:, 1]))); g = 10 ** (np.interp(t * 1000, a[:, 0], a[:, 2]) / 20); s = np.sin(2 * np.pi * np.cumsum(f) / SR) * g
+        o += np.tanh(s * drive) / np.tanh(drive) if drive else s
+    for f, a, q in modes: o += 10 ** (a / 20) * np.sin(2 * np.pi * f * t + f) * np.exp(-t * 1000 / q)
+    if noise:
+        n = 1 << int(np.ceil(np.log2(len(t) + 4000))); F = np.fft.rfft(np.roll(_N, int(d * 1e4))[:n]); f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)
+        for c, *z in noise:
+            y = np.fft.irfft(F * np.exp(-.5 * (np.log2(f / c) / .2) ** 2), n)[:len(t)]; y /= np.sqrt((y ** 2).mean() + 1e-12); o += .4 * y * sum(10 ** (z[k] / 20) * np.exp(-t * 1000 / z[k + 1]) for k in range(0, len(z), 2))
+    if gate: o *= np.where(t * 1000 < gate, 1, np.exp(-(t * 1000 - gate) / 4))
+    return o
+def be(d, ms, bands):                    # noise whose octaves follow levels at these times
+    t = T(d); n = 1 << int(np.ceil(np.log2(len(t) + 4000))); F = np.fft.rfft(np.roll(_N, 777)[:n]); f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1); o = np.zeros(len(t))
+    for c, z in bands: y = np.fft.irfft(F * np.exp(-.5 * (np.log2(f / c) / .36) ** 2), n)[:len(t)]; o += y / np.sqrt((y ** 2).mean()) * 10 ** (np.interp(t * 1000, ms, z) / 20)
+    return o * .4
+def glide(t, *q): a = np.array(q, float); return np.exp(np.interp(t * 1000, a[:, 0], np.log(a[:, 1])))
+def lev(t, *q): a = np.array(q, float); return 10 ** (np.interp(t * 1000, a[:, 0], a[:, 1]) / 20)
+def hs(f, amp, top=16000, sr=SR):        # harmonics of a moving pitch: amp(h, Hz) or their levels in dB
+    p = 2 * np.pi * np.cumsum(f) / sr; o = np.zeros(len(f)); h = 1
+    while (h <= len(amp)) if isinstance(amp, (list, tuple)) else (h * f.min() < top and h < 400):
+        a = np.full(len(f), 10 ** (amp[h - 1] / 20)) if isinstance(amp, (list, tuple)) else amp(h, h * f); o += np.where(h * f < min(top, .47 * sr), a, 0) * np.sin(h * p); h += 1
+    return o
+LOOP = {}
+def held(i, x, rate, loop, fall=0, gain=1.0): S[i] = (np.asarray(x, float), rate, gain, 0); LOOP[i] = (loop, fall)   # goes on from sample `loop` while the note is held, dying by fall/10 s
+from drum_fit import FIT
+for i, (d, rate, drive, g, tone, noi, modes) in FIT.items(): add(i, md(d, tone, noi, modes, drive, g), rate)
+t = T(.40); e = lev(t, (0, -3), (4, -4), (9, -30), (12, -1), (16, -4), (21, -30), (24, -5), (29, -12), (33, -1), (50, -6), (80, -12), (140, -22), (250, -30), (400, -45))
+add(93, bn(.40, [(566, -16, 999), (800, -4, 999), (1131, 0, 999), (1600, -4, 999), (2263, -5, 999), (3200, -6, 999), (4525, -7, 999), (6400, -9, 999), (9051, -13, 999), (12800, -17, 999)]) * e, 36000)
+add(91, bn(.045, [(4525, -13, 999), (6400, -5, 999), (9051, 0, 999), (12800, -1, 999)]) * lev(T(.045), (0, -24), (2, -13), (5, -6), (11, 0), (23, -2), (28, -10), (33, -28), (45, -45)), 40000)
+add(92, bn(.085, [(2263, -22, 999), (3200, -12, 999), (4525, -2, 999), (6400, 0, 999), (9051, -3, 999), (12800, -7, 999)]) * lev(T(.085), (0, -32), (4, -18), (10, -8), (20, -1), (42, -3), (50, -9), (60, -21), (85, -42)), 38000)
+# scratches: how the octaves rise and fall, and the tone that is dragged through them
+ms = (0, 20, 40, 65, 90, 120, 150, 180, 210, 240, 280); SW = ([(0, 900), (95, 1900), (190, 900)], [(0, 800), (125, 1900), (265, 500)], [(0, 1400), (70, 1200), (118, 300), (170, 1200), (235, 1500)], [(0, 1500), (50, 1100), (95, 300), (170, 1300), (200, 1600), (270, 700)])
+SB = ([(110, [-29, -19, -15, -18, -3, -8, -18, -45]), (230, [-19, -25, -22, -6, -5, -12, -17, -55]), (460, [-22, -12, -27, -13, -16, -15, -20, -60]), (920, [-22, -11, -10, -4, -5, -11, -21, -60]), (1850, [-26, -16, -12, -3, -5, -10, -26, -60]), (3700, [-33, -19, -12, -6, -4, -15, -40, -60]), (7400, [-36, -33, -15, -5, -6, -22, -54, -60])],
+      [(110, [-24, -16, -12, -6, -3, -17, -21, -22, -28, -18, -28]), (230, [-24, -20, -13, -16, -5, -20, -22, -23, -17, -20, -32]), (460, [-23, -16, -15, -18, -18, -24, -15, -11, -23, -24, -37]), (920, [-32, -15, -13, -8, -6, -11, -5, -17, -22, -24, -44]), (1850, [-44, -20, -13, -10, -8, -8, -15, -19, -29, -47, -55]), (3700, [-57, -27, -18, -10, -6, -5, -14, -26, -50, -59, -60]), (7400, [-60, -43, -27, -14, -10, -9, -25, -46, -58, -60, -60])],
+      [(110, [-27, -18, -10, -13, -23, -6, -18, -13, -15, -45, -52]), (230, [-33, -20, -21, -22, -15, -12, -15, -22, -20, -60, -60]), (460, [-39, -20, -18, -6, -10, -17, -8, -14, -19, -60, -60]), (920, [-37, -7, -10, -8, -8, -28, -12, -7, -9, -60, -60]), (1850, [-35, -6, -5, -7, -9, -43, -8, -3, -5, -60, -60]), (3700, [-37, -8, -4, -12, -25, -52, -22, -3, -8, -60, -60]), (7400, [-46, -24, -20, -31, -41, -58, -39, -23, -22, -60, -60])],
+      [(110, [-20, -18, -9, -21, -14, -13, -13, -13, -13, -20, -45]), (230, [-22, -21, -12, -24, -13, -8, -7, -8, -18, -23, -60]), (460, [-25, -11, -12, -18, -12, -12, -10, -11, -21, -26, -60]), (920, [-22, -8, -8, -21, -24, -15, -4, -5, -11, -26, -60]), (1850, [-18, -2, -7, -28, -30, -25, -6, -2, -5, -24, -60]), (3700, [-18, -7, -17, -30, -30, -32, -13, -8, -8, -33, -60]), (7400, [-33, -26, -35, -44, -45, -46, -32, -26, -26, -51, -60])])
+for k in range(4): d = (.23, .30, .285, .28)[k]; t = T(d); q = SB[k]; p = 2 * np.pi * np.cumsum(glide(t, *SW[k])) / SR; e = lev(t, *zip(ms, q[3][1])); add(94 + k, be(d, ms[:len(q[0][1])], q) * .55 + (np.sin(p) + .8 * np.sin(1.62 * p + 1) + .5 * np.sin(2.7 * p) + .3 * np.sin(4.1 * p)) * e * .5, 26000 if k < 2 else 20000)
+# a distorted saw that sinks and breaks into single strokes; a saw falling an octave each 91 ms until its edges are heard one by one
+t = T(.49); f = glide(t, (0, 300), (10, 262), (20, 160), (50, 129), (80, 96), (120, 84), (170, 79), (230, 68), (300, 50), (380, 38), (450, 32)); add(98, sat(hs(f, lambda h, F: 1 / h ** .75 / (1 + (F / 5000) ** 2), 9000) * 1.5, 2) * lev(t, (0, -5), (300, 0), (420, -3), (465, -10), (490, -40)), 18000)
+t = T(.66); add(99, hs(1536 * 2 ** (-t / .091), lambda h, F: 1 / h / (1 + (F / 9000) ** 4), 11000) * lev(t, (0, 0), (600, 0), (660, -12)), 21000)
+t = T(.57); f = 5250 * 2 ** (-np.maximum(t - .073, 0) / .072); add(100, np.sin(2 * np.pi * np.cumsum(f * (1 + .24 * np.sin(2 * np.pi * 131 * t))) / SR) * lev(t, (0, -9), (75, -8), (200, -6), (330, -1), (400, 0), (480, -8), (520, -20), (570, -40)), 24000)
+rm = (0, 60, 120, 180, 240, 300, 360, 420, 500, 600, 700, 790); add(101, be(.80, rm, [(100, [-35, -28, -29, -21, -8, -11, -29, -12, -14, -14, -14, -24]), (200, [-33, -28, -25, -22, -9, -15, -28, -20, -17, -15, -24, -29]), (420, [-40, -44, -40, -31, -26, -21, -34, -28, -27, -23, -33, -44]), (850, [-48, -55, -50, -44, -37, -31, -29, -26, -20, -22, -35, -52]), (1700, [-49, -47, -40, -33, -24, -24, -16, -17, -10, -16, -26, -48]), (3300, [-48, -43, -37, -30, -20, -20, -16, -16, -8, -13, -22, -46]), (6500, [-53, -51, -46, -40, -29, -31, -30, -32, -27, -30, -35, -52])]), 20000)
+t = T(.42); w = 2 * np.pi * 34.2 * t; u = .55 - .45 * np.cos(2 * np.pi * 28.6 * t + .3); add(102, (np.sin(2 * np.pi * 3390 * t + 2.6 * np.sin(w)) + .36 * np.sin(2 * np.pi * 2750 * t + 2 * np.sin(w + 1)) + .14 * be(.42, (0, 400), [(1200, [-9, -9]), (400, [-10, -10]), (5200, [0, 0]), (11000, [0, 0])])) * u * lev(t, (0, 0), (50, -1), (100, -6), (200, -14), (300, -25), (420, -38)), 24000)
+t = T(.62); f = glide(t, (0, 3500), (4, 1700), (10, 800), (16, 620), (60, 480), (420, 62), (620, 56)); add(78, (np.sin(2 * np.pi * np.cumsum(f) / SR) + .16 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * lev(t, (0, -20), (8, -13), (60, -13), (150, -9), (250, -6), (340, -1), (405, 0), (425, -13), (480, -14), (555, -20), (585, -40)) + be(.62, (0, 6, 30, 120, 300), [(1500, [-18, -24, -34, -40, -60]), (4000, [-22, -32, -42, -52, -60])]), 12000)
+t = T(.18); add(104, np.sin(2 * np.pi * np.cumsum(glide(t, (0, 1300), (28, 1700), (40, 2150), (64, 2756), (88, 3675), (100, 4410), (136, 5512))) / SR) * lev(t, (0, -4), (15, -3), (30, -5), (50, -9), (70, -12), (90, -16), (110, -23), (140, -31), (180, -44)) + be(.18, (0, 15, 30, 50, 90, 140, 180), [(1200, [-10, -12, -22, -32, -48, -60, -60]), (2400, [-18, -13, -15, -17, -30, -55, -60]), (4800, [-26, -24, -23, -22, -21, -36, -46]), (9600, [-36, -34, -35, -34, -34, -42, -50])]), 26000)
+# guitars: a fifth on C, its harmonics all multiples of 65.4 Hz; the first with the filter closing over it
+GA = {2: -15, 3: -11, 5: -11, 6: -9, 8: 0, 9: -3, 10: -10, 11: -12, 12: 0, 13: -15, 14: -17, 18: -15, 20: -17, 26: -17, 29: -14, 32: -13, 33: -16, 34: -10, 36: -18, 39: -16, 42: -16, 53: -17}
+GP = {2: -14, 3: -10, 6: -2, 7: -14, 8: -5, 9: -4, 12: -6, 14: -10, 16: -11, 17: -15, 18: 0, 21: -3, 22: -7, 24: -6, 25: -14, 26: -10, 27: -11, 28: -13, 30: -11, 31: -14, 33: -11, 39: -14, 45: -17, 52: -18, 60: -20, 70: -24}
+t = T(.50); add(105, sum(10 ** (a / 20) * np.sin(2 * np.pi * 65.406 * h * t + h * h) * lev(t, (0, 0), (120, -1 - h * .12), (230, -3 - h * .3), (300, -9 - h * .5), (400, -18 - h * .6), (500, -32 - h * .7)) for h, a in GA.items()), 20000)
+r = 13081; n = 200 * 24; k = np.arange(n + 1200); held(106, sum(10 ** (a / 20) * (np.sin(2 * np.pi * h * k / 200 + h * h) + .5 * np.sin(2 * np.pi * (h + ((h % 3) - 1) / 24) * k / 200 + h)) for h, a in GP.items()), r, 1200)
+t = T(.37); f = glide(t, (0, 1.045), (20, 1.01), (50, 1)); p = 2 * np.pi * np.cumsum(f) / SR
+add(107, sum(10 ** (a / 20) * np.sin(q * p + q) * lev(t, (0, 0), (28, 0), (50, -7 + c), (150, -10 + c), (300, -15 + c), (370, -24 + c)) for q, a, c in ((260, -7, 2), (311, -8, 2), (392, -4, 1), (523, -12, 0), (627, 0, -3), (790, -2, 3), (1042, -14, 0), (1248, -15, 0), (1575, -10, -1), (1880, -16, 0), (2100, -9, 0), (2496, -10, 0), (3150, -15, 0), (4190, -20, -4))), 18000)
+# the basses. A square, filtered; a plucked string an octave under its loudest partials; a drone, a saw through a filter closed, half open, open and ringing
+def per(n, m, amp): k = np.arange(n * m); return sum(10 ** (amp(h) / 20) * np.sin(2 * np.pi * h * k / n) for h in range(1, int(.47 * n)))
+SQ = ((0, 0), (981, -1), (1373, -2), (2027, -4), (2680, -7), (3334, -11), (3988, -16), (4640, -22), (5300, -28), (5950, -35)); held(0, per(180, 6, lambda h: -20 * np.log10(h) + np.interp(h * 65.406, *zip(*SQ)) if h & 1 else -200), 11773, 360)
+PB = ((-13, -15, -17, -18, -20, -26), (0, 0, 0, -2, -4, -10), (-1, -1, -2, -6, -9, -15), (-7, -8, -10, -20, -25, -31), (-14, -16, -19, -29, -31, -37), (-26, -25, -28, -47, -50, -56), (-27, -27, -29, -54, -62, -66), (-25, -27, -31, -62, -67, -73), (-27, -32, -36, -70, -80, -80), (-33, -41, -41, -75, -80, -80), (-42, -46, -53, -80, -80, -80), (-49, -51, -50, -80, -80, -80))
+k = np.arange(256 * 40); t = k / 8372 * 1000; x = sum(10 ** (np.interp(t, (10, 60, 150, 400, 1000, 1250), z[:5] + (z[4] - 1,)) / 20) * np.sin(2 * np.pi * h * k / 256 + h) for h, z in enumerate(PB, 1)); y = resample_poly(bn(.05, [(1131, -10, 4), (2263, -12, 3), (3200, -16, 2)]), 299, 1575); x[:len(y)] += y; held(24, x, 8372, 256 * 36, 23)
+DR = (-16, 0, -5, -19, -29, -46); a = lambda h: DR[h - 1] if h <= 6 else -200; held(109, per(64, 12, a), 4186, 256, 26); k = np.arange(64 * 24); held(108, per(64, 24, a) * np.minimum(k / 4186 / .16, 1), 4186, 64 * 20, 40)
+def lpf(fc, q=0): return lambda h: -20 * np.log10(h) - 10 * np.log10(1 + (h * 65.406 / fc) ** 8) + (q / (1 + ((h * 65.406 - fc) / (fc * .09)) ** 2) if q else 0)
+RS = ((1, -5), (3, 0), (13, 0), (15, 1), (17, 4), (19, 9), (21, 17), (23, 11), (25, 3), (27, -6), (29, -17), (31, -13), (33, -9), (40, -3), (50, -4), (60, -9), (80, -18), (110, -40))
+held(110, per(64, 8, lpf(230)), 4186, 128); held(111, per(160, 6, lpf(1000)), 10465, 320); held(112, per(340, 4, lambda h: -20 * np.log10(h)), 22238, 680); held(113, per(240, 4, lambda h: -20 * np.log10(h) + np.interp(h, *zip(*RS))), 15697, 480)
+# digital waves: a third harmonic falling an octave each 857 ms under a saw-shaped tremolo; two sitars; a siren; a note that dips and springs up
+n = int(3.45 * 8372) // 128 * 128; k = np.arange(n + 1280); t = k / 8372; f = np.maximum(1066 * 2 ** (-t / .857), 65.406); m = t * 10.77 % 1; w = np.clip(1.15 - t / 3.45, 0, 1); x = hs(f, [-20, -13, 0, -5, -24, -32], 4000, 8372) * (.62 + .38 * t / 3.5) * (1 - w * m) ** 1.6; held(114, x, 8372, n)
+SI = [-24, -14, 0, -3, -20, -60, -20, -21, -40, -12, -17, -40, -34, -40, -40, -40, -22]; held(115, per(64, 40, lambda h: SI[h - 1] if h <= 17 else -200), 16744, 64 * 20, 50)
+t = T(.44); f = 261.63 * (1 + .17 * np.exp(-t / .022)) * (1 + .034 * np.where(t > .1, (t / .080 % 1) - .5, 0)); add(116, hs(f, SI) * lev(t, (0, 2), (50, -1), (100, -4), (150, -8), (200, -11), (300, -17), (440, -26)), 12000)
+n = 902; k = np.arange(n * 2); w = 2 * np.pi * k / n; p = 2 * np.pi * 112 * k / n + 1056 * .078 / 9.42 * np.sin(w); held(117, np.sin(p) + .45 * np.sin(2 * p) + .22 * np.sin(3 * p), 8500, n)
+t = T(.80); f = glide(t, (0, 550), (20, 412), (40, 292), (60, 211), (80, 152), (92, 138), (100, 142), (120, 203), (140, 290), (160, 397), (185, 525)) * (1 + .025 * np.sin(2 * np.pi * 7 * t) * (t > .185)); add(118, hs(f, lambda h, F: 1 / h ** 1.25, 9000) * lev(t, (0, 1), (25, 0), (50, -1), (100, -3), (150, -5), (200, -7), (300, -11), (400, -15), (600, -23), (800, -32)), 16000)
+# how loud each is beside the others: the peaks of the hits, which were recorded at one level (effects and claves louder, as in whole patterns)
+PEAK = {0: 85, 12: 100, 24: 85, 36: 111, 37: 112, 38: 110, 39: 106, 40: 119, 41: 108, 42: 97, 43: 105, 44: 86, 45: 75, 46: 63, 47: 94, 48: 107, 49: 87, 50: 102, 51: 90, 52: 67, 53: 81, 54: 90, 55: 106, 56: 120, 57: 74, 58: 98, 59: 89, 60: 51, 61: 51, 62: 97, 63: 120, 64: 120, 65: 68, 66: 58, 67: 62, 68: 75, 69: 87, 70: 106, 71: 98, 72: 111, 73: 88, 74: 94, 75: 34, 76: 51, 77: 65, 78: 62, 79: 65, 80: 42, 81: 61, 82: 39, 83: 86, 84: 101, 85: 97, 86: 52, 87: 65, 88: 66, 89: 50, 90: 107, 91: 50, 92: 31, 93: 107, 94: 75, 95: 75, 96: 80, 97: 104, 98: 125, 99: 91, 100: 68, 101: 125, 102: 82, 103: 87, 104: 118, 105: 90, 106: 79, 107: 95, 108: 85, 109: 85, 110: 80, 111: 75, 112: 70, 113: 75, 114: 82, 115: 75, 116: 90, 117: 89, 118: 69, 119: 109, 120: 86}
+for i, g in PEAK.items():
+    if len(S[i]) == 4: S[i] = S[i][:2] + (g / 100, 0)
+
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767]
 IDX = [-1, -1, -1, -1, 2, 4, 6, 8]
 def adpcm(x):
@@ -166,17 +244,17 @@ wav = sys.argv[sys.argv.index('--wav') + 1] if '--wav' in sys.argv else None
 if wav: os.makedirs(wav, exist_ok=True)
 for i in range(121):
     e = S[i]
-    if len(e) == 2: b, k = e; o, n, r, g, _ = done[b]; tab[i] = (o, n, r, g, k * 100); continue
-    x, rate, gain, tune = e; k = gcd(rate, SR); y = resample_poly(x, rate // k, SR // k); y = y / max(1e-9, np.abs(y).max()) * 30500
-    c, back = adpcm(y); done[i] = tab[i] = (len(data), len(y), rate, int(round(gain * 100)), tune); data += c
+    if len(e) == 2: b, k = e; o, n, lp0, r, g, fl, _ = done[b]; tab[i] = (o, n, lp0, r, g, fl, k * 100); continue
+    x, rate, gain, tune = e; k = gcd(rate, SR); lp0, fl = LOOP.get(i, (0, 0)); y = x if i in LOOP else resample_poly(x, rate // k, SR // k); y = y / max(1e-9, np.abs(y).max()) * 30500
+    c, back = adpcm(y); done[i] = tab[i] = (len(data), len(y), lp0, rate, min(255, int(round(gain * 100))), fl, tune); data += c
     if wav:
-        w = wave.open(f'{wav}/{i:03d}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(back.astype('<i2').tobytes()); w.close()
+        w = wave.open(f'{wav}/{i:03d}.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); z = back if i not in LOOP else np.concatenate([back] + [back[lp0:]] * int(1 + 2.5 * rate / (len(back) - lp0)))[:int(2.5 * rate)] * (np.exp(-np.maximum(np.arange(int(2.5 * rate)) - lp0, 0) / rate / (fl / 10)) if fl else 1); w.writeframes(np.asarray(z).astype('<i2').tobytes()); w.close()
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(here + '/dsp/drums.h', 'w') as f:
     f.write('/* made by tools/make_drums.py: every sound synthesised there. SPDX-License-Identifier: MPL-2.0 */\n#pragma once\n#include <stdint.h>\n'
-            'typedef struct { uint32_t off, n; uint16_t rate; uint8_t gain, rsv; int16_t tune; } drum_smp_t;\n')
-    f.write('static const drum_smp_t DRUM[121] = {\n' + ''.join('    {%d, %d, %d, %d, 0, %d},\n' % t for t in tab) + '};\n')
+            'typedef struct { uint32_t off, n, loop; uint16_t rate; uint8_t gain, fall; int16_t tune; } drum_smp_t;   /* loop: from here again while held (0: to the end and out), dying by fall tenths of a second */\n')
+    f.write('static const drum_smp_t DRUM[121] = {\n' + ''.join('    {%d, %d, %d, %d, %d, %d, %d},\n' % t for t in tab) + '};\n')
     f.write('static const uint8_t DRUM_DATA[%d] = {\n' % len(data)); 
     for k in range(0, len(data), 32): f.write(','.join(map(str, data[k:k + 32])) + ',\n')
     f.write('};\n')
-print(len(data), 'bytes of sounds;', sum(1 for i in S if len(S[i]) == 4), 'sounds,', round(sum(d[1] / d[2] for d in done.values()), 1), 's')
+print(len(data), 'bytes of sounds;', sum(1 for i in S if len(S[i]) == 4), 'sounds,', round(sum(d[1] / d[3] for d in done.values()), 1), 's')

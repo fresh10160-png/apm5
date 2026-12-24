@@ -55,11 +55,67 @@ SEMI = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 def note(s): m = re.match(r'([A-G])([#b]?)(-?\d)', s); return SEMI[m[1]] + (m[2] == '#') - (m[2] == 'b') + 12 * (int(m[3]) + 2)   # C3 = 60
 D = dict(k=36, d=37, j=40, h=41, g=42, t=43, x=44, o=45, T=48, K=50, D=49, s=53, a=54, i=55, l=56, H=57, J=58, b=61, S=63, q=64, r=65, R=66, c=69, O=70, p=67, P=68, e=71, E=72, y=73, Y=74, m=83, z=81, C=80, v=90, w=91, u=92, L=93, n=84, N=85, f=87, F=88, B=107, Z=99, M=77, V=94, G=95)
 PATS = []
+BVOL = {}                                # how loud the bass on track 3 is, measured too
 KICK = {}                                # the same for bass drums that would drown the rest
 LEVEL = {}                               # the synth's volume and, where that is not enough, the voice's: measured, so that all sit together (tests/level.py)
 #LEVEL#
-LEVEL.update({'ACID LOW': (95, 112), 'NIGHT BUS': (99, 102), 'DEEP ROOM': (118, 106), 'ORGANIC': (127, 127), 'DUSTY 88': (99, 110), 'VINYL BASS': (101, 118), 'COLD KEYS': (112, 123), 'SUB SLIDE': (64, 127), 'ICE BELLS': (117, 117), 'GHOST LEAD': (103, 104), 'IRON LINE': (89, 108), 'MACHINE': (127, 127), 'RUST DRONE': (69, 104), 'FROST PAD': (87, 100), 'HOOVER 91': (83, 100), 'BROKEN 2': (96, 108), 'JUNGLE AIR': (92, 127), 'TUBE STAB': (90, 110), 'FEG RIDER': (93, 108), 'WAVE DUEL': (95, 100), 'HALF MOON': (104, 112), 'NEON 12': (99, 112), 'WIRE TAP': (127, 127), 'LAST TRAIN': (102, 110), 'OPEN ROAD': (90, 100), 'GATED SKY': (127, 101), 'BIG FLOOR': (100, 104), 'PLUCK SIDE': (108, 114), 'ORGAN PARK': (127, 127), 'DISCO WIRE': (96, 110), 'FILTERLOOP': (101, 104), 'TWO STEP': (106, 118), 'GLASS STEP': (122, 118), 'ELECTRO 84': (112, 110), 'ROBO CHOIR': (84, 120), 'COPPERBASS': (126, 108), 'WHISTLER': (84, 106), 'BRICK LANE': (118, 115), 'HORN SECT': (85, 108), 'SLOW JAM': (104, 106), 'LIQUID': (111, 102), 'REESE': (87, 112), 'NIGHT TRAM': (127, 126), 'STEPPER': (127, 127), 'BLOCK ROCK': (48, 112), 'IRON WORKS': (61, 112), 'BODY MUSIC': (120, 114), 'SPEED CORE': (75, 96), 'HARD ACID': (71, 108), 'ACID RAIN': (102, 112), 'DUB CHORD': (127, 117), 'BARE ROOM': (127, 127), 'CLICK SHOP': (127, 127), 'GLASS SEA': (90, 112), 'SOLAR WIND': (81, 112), 'DEEP DIVE': (85, 108), 'SLOW BOWS': (64, 100), 'BRASS HALL': (80, 106), 'CLAV ALLEY': (127, 127), 'THUMB': (107, 118), 'WOBBLE': (57, 110), 'SYNC RIDER': (96, 104), 'RING TRIBE': (127, 127), 'END TITLES': (67, 108)})
+LEVEL.update({'ACID LOW': (95, 112), 'NIGHT BUS': (93, 102), 'DEEP ROOM': (110, 106), 'ORGANIC': (127, 127), 'DUSTY 88': (89, 110), 'VINYL BASS': (101, 118), 'COLD KEYS': (102, 123), 'SUB SLIDE': (64, 127), 'ICE BELLS': (104, 117), 'GHOST LEAD': (88, 104), 'IRON LINE': (89, 108), 'MACHINE': (127, 127), 'RUST DRONE': (69, 104), 'FROST PAD': (69, 100), 'HOOVER 91': (83, 100), 'BROKEN 2': (96, 108), 'JUNGLE AIR': (92, 127), 'TUBE STAB': (80, 110), 'FEG RIDER': (93, 108), 'WAVE DUEL': (83, 100), 'HALF MOON': (95, 112), 'NEON 12': (99, 112), 'WIRE TAP': (127, 127), 'LAST TRAIN': (102, 110), 'OPEN ROAD': (82, 100), 'GATED SKY': (124, 101), 'BIG FLOOR': (87, 104), 'PLUCK SIDE': (94, 114), 'ORGAN PARK': (119, 127), 'DISCO WIRE': (77, 110), 'FILTERLOOP': (87, 104), 'TWO STEP': (106, 118), 'GLASS STEP': (108, 118), 'ELECTRO 84': (112, 110), 'ROBO CHOIR': (75, 120), 'COPPERBASS': (126, 108), 'WHISTLER': (81, 106), 'BRICK LANE': (110, 115), 'HORN SECT': (85, 108), 'SLOW JAM': (84, 106), 'LIQUID': (92, 102), 'REESE': (87, 112), 'NIGHT TRAM': (127, 126), 'STEPPER': (127, 127), 'BLOCK ROCK': (48, 112), 'IRON WORKS': (53, 112), 'BODY MUSIC': (120, 114), 'SPEED CORE': (75, 96), 'HARD ACID': (71, 108), 'ACID RAIN': (102, 112), 'DUB CHORD': (118, 117), 'BARE ROOM': (127, 127), 'CLICK SHOP': (127, 127), 'GLASS SEA': (71, 112), 'SOLAR WIND': (64, 112), 'DEEP DIVE': (85, 108), 'SLOW BOWS': (64, 100), 'BRASS HALL': (74, 106), 'CLAV ALLEY': (127, 127), 'THUMB': (107, 118), 'WOBBLE': (57, 110), 'SYNC RIDER': (82, 104), 'RING TRIBE': (120, 127), 'END TITLES': (67, 108)})
 KICK.update({'DEEP ROOM': 111, 'ICE BELLS': 89, 'GHOST LEAD': 97, 'SLOW JAM': 100, 'NIGHT TRAM': 99, 'HARD ACID': 115, 'BARE ROOM': 108})
+BVOL.update({'NIGHT BUS': 108, 'DEEP ROOM': 123, 'DUSTY 88': 109, 'COLD KEYS': 126, 'ICE BELLS': 94, 'GHOST LEAD': 115, 'FROST PAD': 127, 'TUBE STAB': 121, 'WAVE DUEL': 114, 'HALF MOON': 114, 'OPEN ROAD': 104, 'GATED SKY': 90, 'BIG FLOOR': 95, 'PLUCK SIDE': 116, 'ORGAN PARK': 115, 'DISCO WIRE': 127, 'FILTERLOOP': 126, 'GLASS STEP': 97, 'ROBO CHOIR': 102, 'WHISTLER': 99, 'BRICK LANE': 113, 'HORN SECT': 98, 'SLOW JAM': 125, 'LIQUID': 107, 'IRON WORKS': 109, 'DUB CHORD': 103, 'CLICK SHOP': 109, 'GLASS SEA': 127, 'SOLAR WIND': 127, 'SLOW BOWS': 100, 'BRASS HALL': 92, 'SYNC RIDER': 123, 'RING TRIBE': 102, 'END TITLES': 118})
+# The bass, for the patterns whose synth stays above it. In nine of 22 patterns of the instrument's own the bass is on a rhythm track, mostly one all to
+# itself, 4 to 10 notes a bar and often with the bass drum; these do the same: the sound, the line. C1 = the sound as it is.
+BSND = dict(pulse=0, sine=12, pick=24, slow=108, finger=109)
+BASS = {
+    'NIGHT BUS': ('sine', 'C1!:150 . . C1:80 . . Eb1:80 . . . C1:80 . Bb1!:150 . G1:80 .'),
+    'DEEP ROOM': ('sine', 'F1!:90 . . F1:60 . . . F1:60 . . . Ab1:60 . . Eb1:120 .'),
+    'DUSTY 88': ('pick', 'A1!:250 . . A1:250 . . . . E1!:180 . G1:250 . . . D1:90 .'),
+    'COLD KEYS': ('finger', 'D1!:450 . . . . D1:300 . . . . A1:350 . . . C1:120 .'),
+    'ICE BELLS': ('sine', 'C1!:550 . . . . . C1:380 . . . G1:280 . . Bb1:270 . .'),
+    'GHOST LEAD': ('sine', 'G1!:650 . . . . . . G1:280 . . D1:280 . . F1:280 . .'),
+    'FROST PAD': ('slow', 'A1!:780 . . . . . . . F1:780 . . . . . . .'),
+    'TUBE STAB': ('pulse', 'D1!:70 . D1:50 . . D1:50 . . D1:70 . . C1:60 . . F1:50 .'),
+    'WAVE DUEL': ('sine', 'E1!:200 . . E1:200 . . E1:200 . . . G1:180 . A1:180 . D1:180 .'),
+    'HALF MOON': ('finger', 'F1!:800 . . . . . . . . . Eb1:380 . . . C1:180 .'),
+    'OPEN ROAD': ('pulse', '. A1 A1! A1 . A1 A1! A1 . F1 F1! F1 . G1 G1! G1'),
+    'GATED SKY': ('pulse', '. . A1!:130 . . . A1:130 . . . F1!:130 . . . G1:130 .'),
+    'BIG FLOOR': ('pulse', '. . F1!:120 . . . F1:120 . . . F1!:120 . . . Ab1:120 .'),
+    'PLUCK SIDE': ('pulse', 'G1!:60 . . G1:60 . . F1:60 . Bb1!:60 . . Bb1:60 . F1:60 . F1:60'),
+    'ORGAN PARK': ('sine', '. C1:60 . . C1!:80 . . C1:60 . . Eb1:60 . G1!:80 . . Bb1:60'),
+    'DISCO WIRE': ('pick', 'D1!:90 . . D1:60 . . D1:60 . F1!:90 . . F1:60 G1!:90 . C1:90 .'),
+    'FILTERLOOP': ('pick', 'D1!:120 . . D1:60 . C1:80 . . F1!:120 . . F1:60 . A1:90 . C1:60'),
+    'GLASS STEP': ('sine', 'G1!:200 . . . . . G1:90 . . Bb1:90 . . F1!:200 . . D1:60'),
+    'ROBO CHOIR': ('pulse', 'C1!:60 . C1:50 C1:60 . . F1:80 . Bb1!:60 . Bb1:50 . G1!:60 . Bb1:60 .'),
+    'WHISTLER': ('pulse', 'E1!:250 . . . . E1:60 G1:90 . A1!:150 . . B1:90 . . D1:80 .'),
+    'BRICK LANE': ('pick', 'C1!:280 . . C1:200 . . . . . G1:60 G1!:180 . . . Bb1:120 .'),
+    'HORN SECT': ('sine', 'D1!:650 . . . . . . D1:280 . . A1:380 . . . C1:180 .'),
+    'SLOW JAM': ('finger', 'Eb1!:580 . . . . . G1:380 . . . C1!:380 . . . Bb1:180 .'),
+    'LIQUID': ('sine', 'F1!:650 . . . . . . F1:280 . . Ab1!:380 . . . C1:180 .'),
+    'IRON WORKS': ('pulse', '. . C1!:60 C1:40 . . C1!:60 C1:40 . . C1!:60 C1:40 . . C#1!:60 C#1:40'),
+    'DUB CHORD': ('sine', 'F1!:350 . . . . . . F1:90 . . F1:200 . . . C1:120 .'),
+    'CLICK SHOP': ('sine', 'D1!:70 . . D1:50 . . . . D1:70 . . D1:50 . . C1:60 .'),
+    'GLASS SEA': ('slow', 'C1!:780 . . . . . . . G1:780 . . . . . . .'),
+    'SOLAR WIND': ('slow', 'A1!:780 . . . . . . . E1:780 . . . . . . .'),
+    'SLOW BOWS': ('finger', 'A1!:580 . . . . . A1:380 . . . C1!:580 . . . . .'),
+    'BRASS HALL': ('pulse', 'G1!:250 . . G1:200 . . . C1!:300 . . . . F1:150 . D1:150 .'),
+    'SYNC RIDER': ('pulse', 'E1!:60 . . E1:50 . . E1:50 . G1!:60 . . G1:50 . . D1:50 .'),
+    'RING TRIBE': ('sine', '. . C1!:90 . . C1:50 . Eb1:70 . . C1!:90 . . Bb1:70 . .'),
+    'END TITLES': ('finger', 'A1!:580 . . . . . A1:180 . F1!:380 . . . G1!:380 . . .'),
+}
+FIRST = 'saliHJbSqrRLVGZBnNv'                 # what stays where two of the other rhythm sounds meet: snares and claps, then what was on track 2
+TO1 = {'RING TRIBE': 'Bb'}               # these go in between the bass drum's strokes
+def tracks(name, rows, parts):           # the drums on two tracks, each stroke as loud as before (volume squared, velocity to the power of 1.5), so that the third is free
+    def ev(t): row, _, vel = rows[t - 1].partition('|'); row = row.replace(' ', ''); vel = vel.replace(' ', ''); return {i: (c, (int(vel[i]) * 14 if vel and vel[i] != '.' else 112), t) for i, c in enumerate(row) if c != '.'}
+    e = {1: ev(1), 2: ev(2)}
+    for i, x in ev(3).items():
+        t = 1 if x[0] in TO1.get(name, '') and i not in e[1] else 2
+        if i not in e[t] or x[0] in FIRST or (e[t][i][2] == 3): e[t][i] = x
+    for t in (1, 2):
+        if not e[t]: continue
+        a = {i: (parts[u]['vol'] / 127) ** 2 * (v / 127) ** 1.5 for i, (c, v, u) in e[t].items()}; m = max(a.values()); vol = parts[t]['vol'] if (parts[t]['vol'] / 127) ** 2 >= m else math.ceil(127 * m ** .5)
+        e[t] = {i: (c, max(1, min(127, round(127 * (a[i] / (vol / 127) ** 2) ** (2 / 3))))) for i, (c, v, u) in e[t].items()}
+        if t == 2 and parts[3].get('send'): parts[2]['send'] = max(parts[2].get('send', 0), round(.6 * parts[3]['send'])) if any(ev(2)) else parts[3]['send']
+        parts[t]['vol'] = vol
+    parts[3] = dict(vol=BVOL.get(name, 100)); return e
 def pat(name, bpm, syn, mel, dr, sc2=None, fx=None, parts=None, feg=None, **g):
     assert len(name) <= 10, name
     syn = retime({**dict(AD=64, AR=36, FD=64, FR=85), **syn}); sc2 = retime(sc2) if sc2 else sc2
@@ -75,6 +131,7 @@ def pat(name, bpm, syn, mel, dr, sc2=None, fx=None, parts=None, feg=None, **g):
     if len(PATS) < 24: parts[1]['vol'] = min(123, parts[1]['vol'] + 6); parts[2]['vol'] = min(98, parts[2]['vol'] + 12); parts[3]['vol'] = min(110, parts[3]['vol'] + 10)
     parts[2]['vol'] = min(120, round(parts[2]['vol'] * 1.06)); parts[3]['vol'] = min(127, round(parts[3]['vol'] * 1.18))   # snares, claps and hats beside the kick as in recordings of the instrument
     parts[1]['vol'] = KICK.get(name, parts[1]['vol'])
+    two = tracks(name, dr, parts) if name in BASS else {}
     for t, v in parts.items():
         for k, x in v.items(): b[O['part'] + 5 * t + dict(vol=0, pan=1, send=2, cut=3, res=4)[k]] = x + (64 if k in ('cut', 'res', 'pan') else 0)
     q = O['seq']
@@ -83,9 +140,20 @@ def pat(name, bpm, syn, mel, dr, sc2=None, fx=None, parts=None, feg=None, **g):
         m = re.match(r'([A-G][#b]?-?\d)(!?)(~?)(?::(\d+))?$', tok); gt = 1.12 if m[3] else int(m[4]) / 100 if m[4] else g.get('_', 0.62); v = int(gt * 64) - 1
         b[q + 6 + i] = note(m[1]); b[q + 0x16 + i] = 124 if m[2] else 92; b[q + 0x26 + i] = v & 127; b[q + 0x46 + i] = v >> 7; b[q + 0x56 + i] = 0
     for t, row in enumerate(dr, 1):              # a letter a sound; after |, velocities 1..9
+        if two:
+            q = O['seq'] + 102 * t
+            for i, (c, v) in two.get(t, {}).items(): b[q + 6 + i] = D[c]; b[q + 0x56 + i] = 0; b[q + 0x16 + i] = v; b[q + 0x26 + i] = 63; b[q + 0x46 + i] = 1
+            continue
         row, _, vel = row.partition('|'); q = O['seq'] + 102 * t; row = row.replace(' ', ''); vel = vel.replace(' ', '')
         for i, c in enumerate(row):
             if c != '.': b[q + 6 + i] = D[c]; b[q + 0x56 + i] = 0; b[q + 0x16 + i] = int(vel[i]) * 14 if vel and vel[i] != '.' else 112; b[q + 0x26 + i] = 127 & 191; b[q + 0x46 + i] = 1
+    if two:
+        q = O['seq'] + 102 * 3; snd = BSND[BASS[name][0]]
+        for i, tok in enumerate(BASS[name][1].split()):
+            if tok == '.': continue
+            m = re.match(r'([A-G][#b]?-?\d)(!?)(?::(\d+))?$', tok); n = note(m[1]) - 36; v = round((int(m[3]) if m[3] else 50) * .64) - 1
+            b[q + 6 + i], p = (snd + n % 12, n - n % 12) if snd < 36 else (snd, n)
+            b[q + 0x16 + i] = 120 if m[2] else 104; b[q + 0x26 + i] = v & 127; b[q + 0x46 + i] = v >> 7; b[q + 0x36 + i] = p & 127; b[q + 0x56 + i] = 0
     scene(b, 0)
     if sc2: keep = bytes(b); setp(b, sc2); scene(b, 1); s1 = b[O['sc'] + 24:O['sc'] + 48]; b[:] = keep; b[O['sc'] + 24:O['sc'] + 48] = s1
     else: scene(b, 1)
@@ -235,7 +303,9 @@ def steps(b, t):                         # a track: which steps play (16 bits), 
         o += [n | 128] if vg == was else [n, vg[0] | (128 if vg[2] else 0), vg[1], *([vg[2]] if vg[2] else [])]; was = vg
     return o
 def based(b):                            # the default with this pattern's steps, and its Scenes as its own voice has them: what the reader has by itself
-    w = default(); w[O['seq']:O['feg']] = b[O['seq']:O['feg']]; e = bytearray(b); scene(e, 0); scene(e, 1); w[O['sc']:O['seq']] = e[O['sc']:O['seq']]; return w
+    w = default(); w[O['seq']:O['feg']] = b[O['seq']:O['feg']]
+    for t in range(4): q = O['seq'] + 102 * t + 0x36; w[q:q + 16] = bytes(16)
+    e = bytearray(b); scene(e, 0); scene(e, 1); w[O['sc']:O['seq']] = e[O['sc']:O['seq']]; return w
 def check(n):                            # as the firmware reads it
     b = default(); d = data[at[n]:]; k = 0; sc = 0
     for t in range(4):

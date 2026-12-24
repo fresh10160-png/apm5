@@ -16,7 +16,8 @@ do not match.
 ## How it is meant to be used
 
 As on the AN200, everything lives in a **pattern**: one bar that holds the synth's sound (its voice), the synth's steps, three
-rhythm tracks and the effect. The 64 factory patterns are the presets, and you make your own out of them:
+rhythm tracks and the effect. Where the synth plays a melody or chords, the bass is on rhythm track 3, as in many of the AN200's
+own patterns; mute it, or put another sound on its steps. The 64 factory patterns are the presets, and you make your own out of them:
 
 1. Pick a pattern and press PLAY.
 2. Like the drums but not the synth? Change only its sound: the SOUND window over the VCOs on the phone, or HOME held and PRESETS turned on the FM-1. PATTERNS also takes only the steps or the rhythm out of another pattern. You hear it at once; the rest stays.

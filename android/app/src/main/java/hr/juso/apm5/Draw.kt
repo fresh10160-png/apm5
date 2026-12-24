@@ -63,7 +63,7 @@ class Draw {
     fun button(x: Float, y: Float, w: Float, h: Float, name: String, on: Boolean, down: Boolean = false, size: Float = 10.5f, light: Boolean = true, dim: Boolean = false) {
         nine(if (down) skin.keyd else skin.key, 5f, 5.4f, x + .9f, y + .9f, w - 1.8f, h - 1.2f)
         if (light) { val lw = minOf(w * .5f, 26f); val k = lw / 26f; if (on) glow(x + w / 2, y + 3f, lw * 2.1f, 22f, 230); all(if (on) skin.bar1 else skin.bar0, x + w / 2 - 17 * k, y - 3.2f + (if (down) .5f else 0f), 34 * k, 12f) }
-        text(name, x + w / 2, y + h / 2 + (if (light) 2f else 0f) + (if (down) .6f else 0f), size, if (dim) 0xFF7A8492.toInt() else C.WHITE, 1, max = w - 6) }
+        text(name, x + w / 2, y + h / 2 + (if (light) 2f else 0f) + (if (down) .6f else 0f), size, if (dim) 0xFF7A8492.toInt() else C.WHITE, 1, max = w - 9) }
     /** one of the sixteen keys: a grey rubber cap in a dark slot, in it a lens with the step's lamp behind it, the harder the step the brighter. dark: a black key's lens */
     fun pad(kx: Float, ky: Float, kw: Float, kh: Float, lit: Float, here: Boolean, dark: Boolean, down: Boolean) { val x = kx + 1f; val y = ky + .5f; val w = kw - 2f; val h = kh - 1.6f; val q = skin.pad[if (dark) 1 else 0]; val d = if (down) 1 else 0
         fun one(b: Bitmap, al: Int) { val s = 60; val m = 5f; val k = 15f; put(b, 0, 0, s, b.height, x - m, y - m, x - m + k, y + h + m, al); put(b, s, 0, b.width - s, b.height, x - m + k, y - m, x + w + m - k, y + h + m, al); put(b, b.width - s, 0, b.width, b.height, x + w + m - k, y - m, x + w + m, y + h + m, al) }

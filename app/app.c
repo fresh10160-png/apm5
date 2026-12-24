@@ -169,6 +169,12 @@ static void pat_read(int32_t n, pat_t *p)
             if (k > 250u) { k = *d++; for (i = 0; i < k; i++) b[at + i] = *d; d++; }   /* a run of one value */
             else for (i = 0; i < k; i++) b[at + i] = *d++;
         }
+        for (t = 0; t < 4u; t++) for (i = 0, q = p->seq[t]; i < 16u; i++) if (q[Q_MUTE + i]) {   /* a step that is off waits with what plays before it: switched on, it fits */
+            static const uint8_t A[5] = {Q_NOTE, Q_VEL, Q_GATEL, Q_GATEH, Q_PITCH};
+            uint32_t j = 1, k;
+            while (j < 16u && q[Q_MUTE + ((i - j) & 15u)]) j++;
+            if (j < 16u) for (k = 0; k < 5u; k++) q[A[k] + i] = q[A[k] + ((i - j) & 15u)];
+        }
     } else if (user_ok((uint32_t)n - NFACT)) {
         const uint8_t *d = plat_data(USER_AT + ((uint32_t)n - NFACT) * 2048u);
         uint32_t i;
@@ -971,6 +977,8 @@ static const prm_t *prm_at(uint32_t o)   /* the panel's parameter at a pattern b
     return 0;
 }
 static void track(uint32_t t);
+static const char *const TRK[4] = {"SYNTH", "RHYTHM 1", "RHYTHM 2", "RHYTHM 3"};
+static void inst_name(uint32_t n, char *t);
 static void phone_in(const uint8_t *p, uint32_t n)
 {
     uint32_t v = n > 1u ? p[1] : 0u, v2 = n > 2u ? (uint32_t)p[1] << 7 | p[2] : 0u, i, f;
@@ -1005,6 +1013,10 @@ static void phone_in(const uint8_t *p, uint32_t n)
         pat_sane(&P);
         ui.dirty = 1;
         if (n <= 8u && (led.q = prm_at(v2)) != 0) led.t = plat_ms();
+        if (v2 >= PO(seq) + Q_SIZE && v2 < PO(feg)) {   /* a rhythm track's sounds: said on the screen */
+            uint32_t t = (v2 - PO(seq)) / Q_SIZE, k = (v2 - PO(seq)) % Q_SIZE;
+            if (k >= Q_NOTE && k + i <= Q_NOTE + 16u) { char b[16]; inst_name(P.seq[t][k], b); app_say(TRK[t], b); }
+        }
         if (n <= 6u && v2 >= PO(seq) && v2 < PO(feg)) ui.step = (uint8_t)(((v2 - PO(seq)) % Q_SIZE - 6u) & 15u);
         break;
     case 0x18:                           /* the patterns' names, up to eight at a time */
@@ -1200,7 +1212,6 @@ void app_panic(void) { eng_panic(); }
 /* ------------------------------------------------------------------- input --- */
 static int cpu2_go(void (*fn)(uint32_t), uint32_t a) { return plat_cpu2_run(fn, a); }
 static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
-static const char *const TRK[4] = {"SYNTH", "RHYTHM 1", "RHYTHM 2", "RHYTHM 3"};
 static const char *const TAKES[] = {"VOICE", "ALL STEPS", "SYN STEP", "RHYTHM", "RHY 1", "RHY 2", "RHY 3", "CLEAR"};
 static const uint8_t TAKEM[] = {T_VOICE, T_SYN | T_R1 | T_R2 | T_R3, T_SYN, T_R1 | T_R2 | T_R3, T_R1, T_R2, T_R3, T_CLR};
 static void inst_name(uint32_t n, char *b)
@@ -1229,7 +1240,12 @@ static void step_turn(uint32_t k, int32_t e, int all)   /* the step's note (or s
     uint32_t i = ui.step;
     int32_t v;
     if (all && k == 0 && !cur_trk) { steps_pitch(0, e); ui.kedit = 1; ui.rk = 0; ui.rk_t = plat_ms(); return; }   /* (a melody keeps its shape) */
-    if (k == 0) q[Q_NOTE + i] = (uint8_t)clamp(q[Q_NOTE + i] + e, 0, cur_trk ? 120 : 127);
+    if (k == 0) {
+        uint8_t was = q[Q_NOTE + i];
+        q[Q_NOTE + i] = (uint8_t)clamp(was + e, 0, cur_trk ? 120 : 127);
+        for (v = 0; v < 16; v++) if (v != (int32_t)i && !q[Q_MUTE + v] && q[Q_NOTE + v] == was) break;
+        if (cur_trk && v == 16) for (v = 0; v < 16; v++) if (q[Q_MUTE + v] && q[Q_NOTE + v] == was) q[Q_NOTE + v] = q[Q_NOTE + i];   /* no other stroke has the old sound: the silent steps go along */
+    }
     else if (k == 1u) q[Q_VEL + i] = (uint8_t)clamp(q[Q_VEL + i] + e * 3, 1, 127);
     else if (k == 2u) {
         v = (q[Q_GATEH + i] << 7 | q[Q_GATEL + i]) + e * ((q[Q_GATEH + i] << 7 | q[Q_GATEL + i]) > 128 ? 16 : 4);

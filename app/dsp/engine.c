@@ -653,6 +653,12 @@ static void drum_off(uint32_t trk)       /* (measured: gone by 20 dB some 40 ms 
     for (i = 0; i < ND; i++)
         if (D[i].p && D[i].trk == trk && !D[i].off) { D[i].off = 1; D[i].rel = 1.0f - 1.0f / (0.016f * SR); }
 }
+static void drum_cut(uint32_t trk)       /* a held sound (the basses, the waves) ends where the track's next one begins; a drum rings out */
+{
+    uint32_t i;
+    for (i = 0; i < ND; i++)
+        if (D[i].p && D[i].trk == trk && D[i].loop && !D[i].off) { D[i].off = 1; D[i].rel = 1.0f - 1.0f / (0.004f * SR); }
+}
 static float dbus[3][2][CT], dflt[3][2][2];   /* each rhythm track, stereo, and its filter's states */
 static void drums_tick(void)
 {
@@ -1123,6 +1129,7 @@ static void play_step(uint32_t k, uint32_t len, float tps, uint32_t tracks)   /*
             int32_t pi = q[Q_PITCH + k] & 127;
             if (pi > 63) pi -= 128;        /* seven bits, signed: -64 .. 24 */
             if (note < 36u || (note >= 108u && note < 114u)) pi += eng_pitch;   /* the rhythm tracks' basses go with the key */
+            drum_cut(t);
             drum_on(t, note, (float)vel * (1.0f / 127.0f), pi);
         }
         for (j = 0; j < 3u; j++) if (sq.off[t][j] <= 0.0f) break;
@@ -1545,9 +1552,10 @@ void pat_default(pat_t *p)               /* the documented defaults */
     for (i = 0; i < 15u; i++) p->el[E_MTX + 3u * i + 2u] = 0x40;
     for (t = 0; t < 4u; t++) {
         uint8_t *q = p->seq[t];
-        p->part[t][M_VOL] = 100; p->part[t][M_PAN] = 64; p->part[t][M_CUT] = 64; p->part[t][M_RES] = 64;
+        static const uint8_t VOL[4] = {100, 121, 91, 116}, SND[4] = {60, 50, 73, 63};   /* a bass drum that small speakers give back too, a hat, a snare: beside each other as in the factory's */
+        p->part[t][M_VOL] = VOL[t]; p->part[t][M_PAN] = 64; p->part[t][M_CUT] = 64; p->part[t][M_RES] = 64;
         q[Q_UNIT] = 7; q[Q_LEN] = 16;
-        for (i = 0; i < 16u; i++) { q[Q_NOTE + i] = t ? (t == 1u ? 36 : t == 2u ? 73 : 63) : 60; q[Q_VEL + i] = 100; q[Q_GATEL + i] = 0x3C; q[Q_MUTE + i] = 1; }
+        for (i = 0; i < 16u; i++) { q[Q_NOTE + i] = SND[t]; q[Q_VEL + i] = t ? 112 : 100; q[Q_GATEL + i] = t ? 0x3F : 0x3C; q[Q_GATEH + i] = t ? 1 : 0; q[Q_MUTE + i] = 1; }
     }
     scene_store(p, 0);
     scene_store(p, 1);

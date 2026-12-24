@@ -27,6 +27,8 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     private val theirs = pat.copyOf()         // what the FM-1 is known to have
     var orig = pat.copyOf(); private set      // the pattern as it was loaded
     @Volatile var status: Status? = null; private set
+    /** the pattern last seen, until the FM-1 is on the cable */
+    @Synchronized fun seen(d: ByteArray) { if (d.size >= O.SIZE) { d.copyInto(pat, 0, 0, O.SIZE); orig = pat.copyOf() } }
     val names = arrayOfNulls<String>(NPAT); val used = BooleanArray(NPAT)
     val fact get() = status?.fact ?: 64; val npat get() = minOf(fact + 128, NPAT); val old get() = status?.whole == false     // the FM-1 has an earlier APM-5
     private val mem get() = if (old) O.SIZE else O.MEM

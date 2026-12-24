@@ -33,8 +33,8 @@ own patterns; mute it, or put another sound on its steps. The 64 factory pattern
 
 | Page | What it is for |
 | --- | --- |
-| PANEL | Everything you play with. Drag a knob up or down, several at once. Double tap: back to the saved value. Buttons step through their choices; hold for the list. The SOUND window over the VCOs changes only the synth's sound: arrows for the next one, a tap for the list |
-| STEPS | All four tracks. Swipe to switch steps on or off. Below, draw notes, velocity, gate and pitch. Tap a note or sound for the list. COPY FROM takes a track out of another pattern. ALL STEPS sets sixteen at once; MOVE, PITCH and CLEAR work on the track in hand |
+| PANEL | Everything you play with. Drag a knob up or down, several at once. Double tap: back to the saved value. Buttons step through their choices; hold for the list. The SOUND window over the VCOs belongs to the track in hand: only the synth's sound, or with RHY 1 to 3 chosen the whole rhythm track's; arrows for the next one, a tap for the list. You hear it at once, and the FM-1's screen names it |
+| STEPS | All four tracks. Swipe to switch steps on or off. Below, draw notes, velocity, gate and pitch. Tap a note or sound for the list: it changes only that step, the SOUND window above changes the track's. COPY FROM takes a track out of another pattern. ALL STEPS sets sixteen at once; MOVE, PITCH and CLEAR work on the track in hand |
 | FREE EG | Draw the four curves with a finger, or press REC KNOBS and turn any knob on either |
 | EDIT | Every parameter, the matrix and EQ too. PLAY has half time and double time, UTILITY the lead-in, Roll, Memory Protect, clock and MIDI setup |
 | PATTERNS | Load and save. A TAP TAKES the whole pattern, or only its VOICE, SYNTH STEPS or RHYTHM; V, S and R mark where the parts in hand came from. USER and PRESET jump in the list. OPEN A FILE and EXPORT, BACKUP: below |

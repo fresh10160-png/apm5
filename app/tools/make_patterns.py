@@ -20,8 +20,8 @@ def default():
     b[O['drive']] = 50; b[O['amp']] = 1; b[O['dlpf']] = 0x30; b[O['dlevel']] = 60; b[O['eq']:O['eq'] + 7] = bytes([0x11, 0x40, 0x28, 0x40, 0x0A, 0x34, 0x40])
     b[O['ftrig']] = 3; b[O['floop']] = 1; b[O['flen']] = 5; b[O['bal']] = 64
     for t in range(4):
-        b[O['part'] + 5 * t:O['part'] + 5 * t + 5] = bytes([100, 64, 0, 64, 64]); q = O['seq'] + 102 * t; b[q] = 7; b[q + 1] = 16
-        for i in range(16): b[q + 6 + i] = (60, 36, 73, 63)[t]; b[q + 0x16 + i] = 100; b[q + 0x26 + i] = 0x3C; b[q + 0x56 + i] = 1
+        b[O['part'] + 5 * t:O['part'] + 5 * t + 5] = bytes([(100, 121, 91, 116)[t], 64, 0, 64, 64]); q = O['seq'] + 102 * t; b[q] = 7; b[q + 1] = 16
+        for i in range(16): b[q + 6 + i] = (60, 50, 73, 63)[t]; b[q + 0x16 + i] = 112 if t else 100; b[q + 0x26 + i] = 63 if t else 0x3C; b[q + 0x46 + i] = 1 if t else 0; b[q + 0x56 + i] = 1
     for s in (0, 1): scene(b, s)
     return b
 def scene(b, s):
@@ -338,6 +338,11 @@ for n, b in PATS:
             data += [i & 255, i >> 8, k - i, *b[i:k]]; i = k
     data += [255, 255, 0]
 for n, (m, b) in enumerate(PATS): c = check(n); bad = [i for i in range(O['size']) if c[i] != b[i]]; assert not bad, (m, bad[:9])
+for _, b in PATS:                        # the reader's last step: a step that is off waits with what plays before it
+    for t in range(4):
+        q = O['seq'] + 102 * t; on = [i for i in range(16) if not b[q + 0x56 + i]]
+        for i in range(16):
+            if on and i not in on: j = max([k for k in on if k < i] or on); [b.__setitem__(q + a + i, b[q + a + j]) for a in (6, 0x16, 0x26, 0x36, 0x46)]
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 with open(here + '/patterns.h', 'w') as f:
     f.write('/* made by tools/make_patterns.py. SPDX-License-Identifier: MPL-2.0 */\n#pragma once\n#include "dsp/engine.h"\n')

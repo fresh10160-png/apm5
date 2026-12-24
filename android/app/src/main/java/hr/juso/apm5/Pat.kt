@@ -55,6 +55,11 @@ object T {
     private val DRUMG = listOf(0 to "PULSE BASS", 12 to "SINE BASS", 24 to "PICK BASS", 36 to "KICK", 51 to "SNARE", 65 to "RIM", 67 to "HH CL 1", 68 to "HH OP 1", 69 to "HH CL 2", 70 to "HH OP 2", 71 to "HH CL 3", 72 to "HH OP 3", 73 to "HH CL 4", 74 to "HH OP 4",
         75 to "TOM", 80 to "CRASH", 81 to "RIDE", 82 to "BELL", 83 to "TAMBOURINE", 84 to "TABLA", 87 to "UDU", 90 to "CLAVES", 91 to "MARACAS", 92 to "SHAKER", 93 to "CLAP", 94 to "SCRATCH", 98 to "RIPPER", 99 to "ZAP", 101 to "REV LOW", 102 to "VIBRASLAP",
         103 to "METAL", 104 to "CLICK", 105 to "GTR ATTACK", 106 to "GTR POWER", 107 to "STAB", 108 to "SLOW BASS", 109 to "FINGER BASS", 110 to "SYNTH BASS", 114 to "DIGITAL", 121 to "")
+    /** the rhythm sounds as a list to choose from: the three basses once each, their notes stay with the steps; then all the others */
+    const val KINDS = 88
+    fun kind(n: Int) = if (n < 36) n / 12 else n - 33
+    fun ofKind(k: Int, was: Int) = if (k < 3) k * 12 + (if (was < 36) was % 12 else 0) else k + 33
+    fun kindName(k: Int) = if (k < 3) DRUMG[k].second else DRUM[k + 33]
     val DRUM = Array(121) { n -> val g = DRUMG.indexOfLast { it.first <= n }; if (DRUMG[g + 1].first - DRUMG[g].first > 1) "${DRUMG[g].second} ${n - DRUMG[g].first + 1}" else DRUMG[g].second }
     private val N = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
     fun note(n: Int) = N[n % 12] + (n / 12 - 2)
@@ -118,8 +123,8 @@ object Pattern {
         s(O.DET, 6); s(O.BEAT, 16); s(O.SWING, 50); s(O.BPM, 1200 and 255); s(O.BPM + 1, 1200 shr 8); s(O.GATE, 100); s(O.DRIVE, 50); s(O.AMP, 1); s(O.DLPF, 0x30); s(O.DLEVEL, 60)
         intArrayOf(0x11, 0x40, 0x28, 0x40, 0x0A, 0x34, 0x40).forEachIndexed { i, v -> s(O.EQ + i, v) }
         s(O.FTRIG, 3); s(O.FLOOP, 1); s(O.FLEN, 5); s(O.BAL, 64)
-        for (t in 0..3) { s(O.part(t, 0), 100); s(O.part(t, 1), 64); s(O.part(t, 3), 64); s(O.part(t, 4), 64); s(O.SEQ + 102 * t, 7); s(O.SEQ + 102 * t + 1, 16)
-            for (i in 0..15) { s(O.seq(t, O.Q_NOTE, i), intArrayOf(60, 36, 73, 63)[t]); s(O.seq(t, O.Q_VEL, i), 100); s(O.seq(t, O.Q_GL, i), 0x3C); s(O.seq(t, O.Q_MUTE, i), 1) } }
+        for (t in 0..3) { s(O.part(t, 0), intArrayOf(100, 121, 91, 116)[t]); s(O.part(t, 1), 64); s(O.part(t, 3), 64); s(O.part(t, 4), 64); s(O.SEQ + 102 * t, 7); s(O.SEQ + 102 * t + 1, 16)
+            for (i in 0..15) { s(O.seq(t, O.Q_NOTE, i), intArrayOf(60, 50, 73, 63)[t]); s(O.seq(t, O.Q_VEL, i), if (t > 0) 112 else 100); s(O.seq(t, O.Q_GL, i), if (t > 0) 0x3F else 0x3C); s(O.seq(t, O.Q_GH, i), if (t > 0) 1 else 0); s(O.seq(t, O.Q_MUTE, i), 1) } }
         scene(b, 0); scene(b, 1); return b }
     /** a scene's 24 bytes against the element: S address to E address (two-byte ones marked) */
     private val SCE = intArrayOf(0, 0x0A, 1, 0x0B, 2, 0x3A, 3, 0x3B, 4, 0x3C, 5, 0x3D, 6, 0x2D, 7, 0x2E, 8, 0x2F, 9, 0x30, 10, 7, 11, 0x10, 12, 0x14, 13, 0x2C, 14, 0x32, 15, 0x33, 16, 0x34, 17, 0x35, 18, 0x36)

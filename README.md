@@ -9,9 +9,9 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 **[Manual](https://fresh10160-png.github.io/apm5/manual/)**
 
 - Five analog-modelled voices, three rhythm tracks, a 16-step sequencer, two Scenes to morph between, a four-track Free EG.
-- The AN200's way of working: 64 patterns to start from, the voice, steps or rhythm of any of them copied into yours, Pattern Select from the keys, ten Songs of 256 measures.
+- The AN200's way of working: 64 patterns to start from, the voice, steps or rhythm of any of them copied into yours, Pattern Select from the keys, Roll, ten Songs of 256 measures. The synth's sound can also be chosen by itself.
 - Both halves hold the same pattern: a knob turned on one moves on the other, and the FM-1's knobs follow the section touched on the phone ([PROTOCOL.md](PROTOCOL.md)).
-- Yamaha's published SysEx addresses. The app opens AN200 pattern dumps and AN1x voices from files you have.
+- Yamaha's published SysEx addresses. The app opens AN200 pattern dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved.
 - All 121 rhythm sounds are synthesised and all 64 patterns are APM-5's own. No samples, patterns or code of Yamaha's are here.
 
 ## What is where
@@ -20,7 +20,7 @@ An M-VAVE FM-1 and an Android phone as one analog-modelling groovebox, on the do
 |---|---|
 | `app/` | the firmware: `dsp/engine.c` the sound and the sequencer, `app.c` panel, screen, MIDI, SysEx, the phone |
 | `app/tools/` | makes the rhythm sounds and the factory patterns |
-| `app/tests/` | scripts for the simulator, the phone link (`phone.py`), measurements (`level.py`, `solo.py`) |
+| `app/tests/` | scripts for the simulator, the phone link (`phone.py`, `work.py`), measurements (`level.py`, `solo.py`) |
 | `android/` | the app, in Kotlin |
 | `site/` | the site: `make.py` |
 | `base/` | [fm1-base](https://github.com/charlesvestal/fm1-base), a submodule |

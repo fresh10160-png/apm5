@@ -16,11 +16,10 @@ do not match.
 ## How it is meant to be used
 
 As on the AN200, everything lives in a **pattern**: one bar that holds the synth's sound (its voice), the synth's steps, three
-rhythm tracks and the effect. There is no separate list of sounds. The 64 factory patterns are the presets, and you make
-your own out of them:
+rhythm tracks and the effect. The 64 factory patterns are the presets, and you make your own out of them:
 
 1. Pick a pattern and press PLAY.
-2. Like the drums but not the synth? Take only the voice, only the synth's steps or only the rhythm out of any other pattern. You hear it at once; the rest stays.
+2. Like the drums but not the synth? Change only its sound: the SOUND window over the VCOs on the phone, or HOME held and PRESETS turned on the FM-1. PATTERNS also takes only the steps or the rhythm out of another pattern. You hear it at once; the rest stays.
 3. Turn knobs, change steps, store two Scenes to slide between.
 4. Save it as one of the 128 user patterns.
 5. Line patterns up live with Pattern Select, or write them into a Song.
@@ -33,11 +32,11 @@ your own out of them:
 
 | Page | What it is for |
 | --- | --- |
-| PANEL | Everything you play with. Drag a knob up or down, several at once. Double tap: back to the saved value. Buttons step through their choices; hold for the list |
+| PANEL | Everything you play with. Drag a knob up or down, several at once. Double tap: back to the saved value. Buttons step through their choices; hold for the list. The SOUND window over the VCOs changes only the synth's sound: arrows for the next one, a tap for the list |
 | STEPS | All four tracks. Swipe to switch steps on or off. Below, draw notes, velocity, gate and pitch. Tap a note or sound for the list. COPY FROM takes a track out of another pattern. ALL STEPS sets sixteen at once; MOVE, PITCH and CLEAR work on the track in hand |
 | FREE EG | Draw the four curves with a finger, or press REC KNOBS and turn any knob on either |
-| EDIT | Every parameter, the matrix and EQ too. PLAY has the lead-in, half time and double time |
-| PATTERNS | Load and save. A TAP TAKES the whole pattern, or only its VOICE, SYNTH STEPS or RHYTHM; V, S and R mark where the parts in hand came from. OPEN .SYX / .MID reads AN200 pattern dumps and AN1x voices from files you have. EXPORT writes an AN200 dump |
+| EDIT | Every parameter, the matrix and EQ too. PLAY has half time and double time, UTILITY the lead-in, Roll, Memory Protect, clock and MIDI setup |
+| PATTERNS | Load and save. A TAP TAKES the whole pattern, or only its VOICE, SYNTH STEPS or RHYTHM; V, S and R mark where the parts in hand came from. USER and PRESET jump in the list. OPEN A FILE and EXPORT, BACKUP: below |
 | SONG | Write a Song: below |
 | SOUND | Hear the FM-1 through the phone, or record a WAV into Music/APM-5. Android calls this the microphone |
 | Bottom row | 16 pads. The STEPS button makes them KEYS (notes), SELECT (Pattern Select) or TRANSP (the pattern in another key as it plays). Hold a track button to mute it. Slide from S1 to S2 to morph; hold S1 or S2 to store |
@@ -49,6 +48,21 @@ Drag the BPM to change the tempo, or tap on it in time. Tap the name to change i
 ![STEPS: the four tracks, and the notes of the synth below](img/steps.webp "STEPS")
 
 ![FREE EG: curves drawn with a finger](img/freeeg.webp "FREE EG")
+
+## Your own files, and a backup
+
+OPEN A FILE on the PATTERNS page reads what you have on the phone:
+
+- **AN200 SysEx dumps** (.syx, or inside a .mid): whole patterns, sound and all. If you own an AN200, its Bulk Send gives you its user patterns this way.
+- **AN1x voices**, as SysEx or in a .mid.
+- **MIDI files of patterns** with the synth on channel 1 and the rhythm tracks on 2 to 4, as an AN200 plays them out: notes, velocity, gate, drum pitch, tempo and swing go into the steps, one entry for each different bar. The sound in hand stays, as MIDI notes hold none.
+- **A zip** of any of these.
+
+Tap one entry to put it into the pattern in hand, or ALL INTO FREE USER PATTERNS to save them one after another. Such files
+belong to those who made them; keep them for yourself unless they let you pass them on.
+
+EXPORT, BACKUP writes the pattern in hand as an AN200 dump, or everything you have saved, patterns, Songs and Pattern Select
+keys, into one .syx. Open that file later to put it all back, each in its place.
 
 ## Pattern Select
 
@@ -85,7 +99,10 @@ Scene 2. KNOB 1 to 4 turn the four values on the screen; the black mark shows wh
 | ARP | Free EG |
 | SEQ | Keys play notes, or edit steps |
 | SELECT | The section's next page, or press its button again. In the matrix, the slot. In steps, the track |
-| SEL, held | Shift: fine knobs, PRESETS by 16, PLAY restarts the pattern, OCT- and OCT+ jump to Scene 1 and 2, REC arms the Free EG |
+| HOME held, PRESETS turned | Only the synth's sound, out of the next pattern. Its number stands beside the name until another pattern loads |
+| SEL, held | Shift: fine knobs, PRESETS by 16, OCT- and OCT+ jump to Scene 1 and 2 |
+| SEL + PLAY, held | Retrigger & Roll while the pattern plays: the last steps repeat. PRESETS turned meanwhile sets the type: LO 1 step, MID 2 (3 when the beat is 12), HI 4 |
+| SEL + REC | Top while the pattern plays: back to the first step. Stopped, it arms the Free EG |
 | SEL + SEQ | Pattern Select on the keys. SEQ goes back |
 | SEL + HOME | Transpose on the keys: C3 is the pattern as written. SEQ goes back |
 | SEL + ARP | Songs |
@@ -98,24 +115,27 @@ Scene 2. KNOB 1 to 4 turn the four values on the screen; the black mark shows wh
 
 With SEQ lit the 16 white keys are the steps. Tap one to switch it on or off. Hold one and turn KNOB 1 to 4: note or drum
 sound, velocity, gate, pitch. With SEL held as well they set all 16 (the synth's notes move together), and SELECT moves the
-track a step earlier or later. The black keys, left to right: 1 to 4 choose the track, 5 to 8 mute it, 9 to 11 roll the
-synth over 1, 2 or 4 steps while held.
+track a step earlier or later. The black keys, left to right: 1 to 4 choose the track, 5 to 8 mute it, 9 to 11 roll
+while held: LO, MID, HI.
 
 ### Recording
 
-REC, then PLAY: the clicks count one bar in, then notes land on the nearest step of the chosen track (GLO, page RECORD: one
-bar, two or none). SEL and REC, then PLAY: each knob you turn takes a
-free track of the Free EG; SEL and REC again stops it.
+REC, then PLAY: the clicks count one bar in, then notes land on the nearest step of the chosen track (GLO, page UTILITY: one
+bar, two or none). SEL and REC, then PLAY: each knob you turn takes a free track of the Free EG; SEL and REC again stops it.
+In ARP, REC alone does the same.
 
 ### Scenes and saving
 
 Hold SAVE and press OCT- or OCT+ to store the sound as Scene 1 or 2. Tap SAVE, choose U.001 to U.128 with PRESETS, name
-it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing another pattern drops them.
+it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing another pattern drops them. PROTECT on the UTILITY
+page guards patterns and Songs from being saved over.
 
 ## With other gear
 
 - One USB cable carries the sound at full level and MIDI. With SPEAKER on AUTO the FM-1's own speaker rests while a phone or computer records.
-- MIDI channel 1 is the synth, 2 to 4 the rhythm tracks. An outside MIDI clock leads by itself.
+- MIDI channel 1 is the synth, 2 to 4 the rhythm tracks; GLO, page MIDI CHANNELS, gives each another or none.
+- With no phone on it, the FM-1 also sends what the pattern plays, on the same channels, and its knobs as controllers. Page MIDI IN AND OUT: START whether start and stop go out, come in, both or neither; KNOBS which controllers, NORM or ALL of the AN200's table; NOTES on or off.
+- An outside MIDI clock leads by itself; CLOCK on INT ignores it.
 - SysEx uses the AN200's published addresses: parameter changes, bulk dumps and dump requests for the pattern being edited.
 
 ## Close to the original, and not
@@ -124,4 +144,5 @@ it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing ano
 - **Fitted to 192 of Yamaha's own AN1x voices:** envelope times, LFO speeds, FM strength, the resonance that sings by itself.
 - **Measured on recordings of an AN200:** 40 of the rhythm sounds and two of the basses (pitch curves, levels and decay times), how velocity sets their loudness, and the balance of the whole. The recordings, 23 patterns as audio and most as MIDI too, are P. J. Drongowski's ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)). In half octaves from 60 Hz to 11 kHz the middle of our 64 patterns lies within 3 dB of theirs, but for 5 dB more around 500 Hz.
 - **Estimated:** the cutoff's frequencies, the filter's exact curve (three candidates fit a recorded bass equally well), the three Inner waves, distortion, the other rhythm sounds. No AN200 was at hand; a recording with known settings would settle these.
+- **The way of working:** patterns, Scenes, Pattern Select, Songs, Copy, Transpose, Roll, Top, half and double time, Utility and MIDI setup do what the manual says, under the FM-1's own keys. The choice of the synth's sound by itself is an addition.
 - **APM-5's own:** the 121 rhythm sounds, all synthesised, in the original list's order and kinds, the 64 factory patterns and the three factory Songs. None of Yamaha's samples or patterns are here.

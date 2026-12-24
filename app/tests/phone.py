@@ -3,7 +3,7 @@
 import subprocess, sys, os, re, time
 H = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../build/host/apm-5_host')
 class Fm1:
-    def __init__(s): s.p = subprocess.Popen(['stdbuf', '-oL', H, '/dev/stdin', '/tmp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1); s.pat = bytearray(3248); s.st = None; s.names = {}; s.ack = None; s.other = []
+    def __init__(s): s.p = subprocess.Popen(['stdbuf', '-oL', H, '/dev/stdin', '/tmp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1); s.pat = bytearray(3248); s.st = None; s.names = {}; s.ack = None; s.other = []; s.slots = []; s.done = []
     def do(s, *l): s.p.stdin.write('\n'.join(l) + '\n'); s.p.stdin.flush()
     def tx(s, *b): s.do('sysex ' + bytes([0xF0, 0x7D, 0x41, 0x50, *b, 0xF7]).hex().upper())
     def poke(s, o, *v): s.tx(0x17, o >> 7, o & 127, *[x for w in v for x in (w >> 7, w & 127)])
@@ -23,6 +23,8 @@ class Fm1:
                 at = b[0] << 7 | b[1]
                 for i in range(b[2]): s.names[at + i] = (b[3 + 11 * i], b[4 + 11 * i:14 + 11 * i].decode())
             elif c == 3: s.ack = b[0]
+            elif c == 5: s.slots.append((b[0] << 7 | b[1], b[2] << 7 | b[3], bytes(b[i] << 7 | b[i + 1] for i in range(4, len(b), 2))))
+            elif c == 6: s.done.append((b[0] << 7 | b[1], b[2]))
             elif c == 4:
                 o = b[0] << 7 | b[1]
                 for i in range(2, len(b), 2): s.pat[o] = b[i] << 7 | b[i + 1]; o += 1

@@ -1038,6 +1038,8 @@ static struct {
     float cl_ph, cl_a, cl_inc;           /* the click */
 } sq;
 static void click(int first) { sq.cl_ph = 0.0f; sq.cl_a = first ? 0.5f : 0.3f; sq.cl_inc = (first ? 1760.0f : 1320.0f) / SR; }
+volatile uint32_t eng_mo[32], eng_mo_w; uint32_t eng_mo_r;
+static void mo(uint32_t t, uint32_t n, uint32_t v) { if (eng_mo_w - eng_mo_r < 32u) { eng_mo[eng_mo_w & 31u] = t << 16 | (n & 127u) << 8 | (v & 127u); eng_mo_w++; } }
 #define TPS (SR / CT)                    /* ticks a second */
 void eng_play(int on) { if (on) sq.start = 1; else sq.stop = 1; }
 void eng_top(void) { sq.top = 1; }
@@ -1093,7 +1095,7 @@ static void play_step(uint32_t k, uint32_t len, float tps, uint32_t tracks)   /*
             note = (uint32_t)((int32_t)note + eng_pitch);
             if (note > 127u) continue;
             for (j = 0; j < 4u; j++)       /* the same note still sounding: let it go first */
-                if (sq.off[0][j] > 0.0f && sq.offn[0][j] == note) { synth_off(note); sq.off[0][j] = 0.0f; }
+                if (sq.off[0][j] > 0.0f && sq.offn[0][j] == note) { synth_off(note); mo(0, note, 0); sq.off[0][j] = 0.0f; }
             synth_on(note, vel);
         } else {
             int32_t pi = q[Q_PITCH + k] & 127;
@@ -1102,8 +1104,9 @@ static void play_step(uint32_t k, uint32_t len, float tps, uint32_t tracks)   /*
             drum_on(t, note, (float)vel * (1.0f / 127.0f), pi);
         }
         for (j = 0; j < 3u; j++) if (sq.off[t][j] <= 0.0f) break;
-        if (j == 3u && t == 0u && sq.off[0][3] > 0.0f) synth_off(sq.offn[0][3]);
-        if (t) for (j = 0; j < 4u; j++) sq.off[t][j] = 0.0f;
+        if (j == 3u && t == 0u && sq.off[0][3] > 0.0f) { synth_off(sq.offn[0][3]); mo(0, sq.offn[0][3], 0); }
+        if (t) for (j = 0; j < 4u; j++) { if (sq.off[t][j] > 0.0f) mo(t, sq.offn[t][j], 0); sq.off[t][j] = 0.0f; }
+        mo(t, note, vel);
         if (t) j = 0;
         sq.off[t][j] = fm_maxf(gt, 1.0f);
         sq.offn[t][j] = (uint8_t)note;
@@ -1291,7 +1294,7 @@ static void seq_tick(void)
         if (sq.clk >= 1.0f) { sq.clk -= 1.0f; eng_clock_out++; }
     }
     if (eng_next_ready == 4u) { next_take(0); sq.start = 1; }   /* a Song, from where it is asked to begin */
-    if (sq.stop) { sq.stop = 0; sq.lead = sq.mul = 0.0f; sq.mul_ask = 0; EV.lead = 0; EV.playing = 0; EV.rec = 0; all_off(); for (t = 0; t < 4u; t++) for (j = 0; j < 4u; j++) sq.off[t][j] = 0.0f; }
+    if (sq.stop) { sq.stop = 0; sq.lead = sq.mul = 0.0f; sq.mul_ask = 0; EV.lead = 0; EV.playing = 0; EV.rec = 0; all_off(); for (t = 0; t < 4u; t++) for (j = 0; j < 4u; j++) { if (sq.off[t][j] > 0.0f) mo(t, sq.offn[t][j], 0); sq.off[t][j] = 0.0f; } }
     if (sq.start || (sq.top && EV.playing)) {
         if (sq.start) {
             sq.bars = sq.tot = 0.0f; EV.bar = 0; sq.clk = 0.99f;
@@ -1311,6 +1314,7 @@ static void seq_tick(void)
         for (j = 0; j < 4u; j++)
             if (sq.off[t][j] > 0.0f && (sq.off[t][j] -= 1.0f) <= 0.0f) {
                 if (t) drum_off(t); else synth_off(sq.offn[0][j]);
+                mo(t, sq.offn[t][j], 0);
             }
     if (EV.playing && sq.lead <= 0.0f) {
         uint32_t tr = 15u;

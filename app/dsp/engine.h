@@ -87,6 +87,8 @@ void scene_store(pat_t *p, uint32_t s);
 int32_t feg_param_get(const pat_t *p, uint32_t id);   /* Free EG parameter id -> 0..255, -1 none */
 void feg_param_set(pat_t *p, uint32_t id, int32_t v);
 extern volatile uint8_t eng_roll_n;      /* retrigger & roll: 0 off, else 1, 2 or 4 steps */
+extern volatile uint32_t eng_mo[32], eng_mo_w;   /* the notes the pattern plays: track << 16 | note << 8 | velocity (0: off) */
+extern uint32_t eng_mo_r;
 extern volatile uint8_t eng_clock_out;   /* the render counted a clock tick to send: taken by the platform side */
 extern int16_t eng_scope[128];           /* the synth bus lately, for the screen */
 extern int (*volatile eng_cpu2_run)(void (*fn)(uint32_t), uint32_t arg);   /* the second core, when there is one */

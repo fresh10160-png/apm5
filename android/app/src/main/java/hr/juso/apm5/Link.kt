@@ -16,6 +16,9 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
         val song get() = x(28) and 1 != 0; val loop get() = x(28) and 2 != 0; val songDirty get() = x(28) and 4 != 0; val songNo get() = x(29); val meas get() = if (whole) w(30) else 0; val cursor get() = if (whole) w(32) else 0
         val queue get() = x(34); val queued get() = if (whole) w(35) else 0; val pitch get() = if (whole) b[37].toInt() - 64 else 0; val lead get() = x(38); val metro get() = x(39); val fact get() = if (whole) b[40].toInt() else 24
         val saves get() = b[15].toInt(); val sum get() = w(25); val cpu get() = b[27].toInt()
+        /** the pattern the synth's voice was taken from, -1 its own; the Utility and MIDI setup, by the FM-1's own numbers 4.. */
+        val voice get() = if (b.size >= 43 && whole) w(41).let { if (it == O.NONE) -1 else it } else -1
+        fun set(i: Int) = if (b.size > 39 + i && whole) b[39 + i].toInt() else 0
         fun knob(i: Int) = w(17 + 2 * i)
         private fun w(i: Int) = b[i].toInt() shl 7 or b[i + 1].toInt()
     }
@@ -36,8 +39,9 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     private var sent = 0; private var acked = 0; private var ackAt = 0L; private var nameAt = NPAT; private var nameAsked = 0L
     val live get() = connected && synced
 
-    @Synchronized fun open() { connected = false; synced = false; status = null; out.clear(); sent = 0; acked = 0; hello() }
-    @Synchronized fun close() { connected = false; synced = false; status = null; out.clear() }
+    @Synchronized fun open() { drop(); connected = false; synced = false; status = null; out.clear(); sent = 0; acked = 0; hello() }
+    @Synchronized fun close() { drop(); connected = false; synced = false; status = null; out.clear() }
+    private fun drop() { val j = job; job = null; j?.end?.invoke(null) }
     private fun hello() { lastHello = now(); hellos++; sent = 0; acked = 0; tx(0x10); nameAt = 0 }
 
     @Synchronized fun cmd(c: Int, vararg v: Int) { if (connected) out.addLast(frame(c, v)) }
@@ -63,6 +67,27 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     fun lead(n: Int) = cmd(0x28, n)
     fun half(dbl: Boolean) = cmd(0x29, if (dbl) 1 else 0)
     fun transpose(n: Int) = cmd(0x2A, n + 64)
+    fun setup(i: Int, v: Int) = cmd(0x2E, i, v)
+
+    // --- everything saved, out of the FM-1 and back into it: slots 0..127 the user's patterns, 128..137 the Songs
+    private class Job(val slots: List<Int>, val data: Map<Int, ByteArray>?, val end: (Map<Int, ByteArray>?) -> Unit) { var k = 0; var at = 0; var wait = 0L; var tries = 0; val got = LinkedHashMap<Int, ByteArray>(); var buf = ByteArray(0) }
+    private var job: Job? = null
+    /** how far, in percent; -1 nothing of the kind going on */
+    val progress get() = job?.let { it.k * 100 / it.slots.size.coerceAtLeast(1) } ?: -1
+    @Synchronized fun readAll(end: (Map<Int, ByteArray>?) -> Unit) { if (job == null && live && !old) job = Job((0..127).filter { used[fact + it] } + (128..137), null, end) }
+    /** the ones that got there come back; fewer than asked for when the FM-1 refuses */
+    @Synchronized fun writeAll(m: Map<Int, ByteArray>, end: (Map<Int, ByteArray>?) -> Unit) { if (job == null && live && !old && m.isNotEmpty()) job = Job(m.keys.toList(), m, end) }
+    private fun work(t: Long) { val j = job ?: return
+        if (j.k >= j.slots.size) { job = null; if (j.data != null) nameAt = 0; j.end(j.got); onChange(); return }
+        if (j.wait != 0L) { if (t - j.wait < 1500) return; if (++j.tries > 3) { job = null; j.end(null); onChange(); return }; j.wait = 0; j.at = 0; j.buf = ByteArray(0) }     // no answer: once more
+        val n = j.slots[j.k]
+        if (j.data == null) { if (room()) { tx(0x2B, n shr 7, n and 127); j.wait = t }; return }
+        val d = j.data[n]!!; while (j.at < d.size && room()) { val c = minOf(80, d.size - j.at); raw(frame(0x2C, intArrayOf(j.at shr 7, j.at and 127) + pairs(d, j.at, c))); j.at += c }
+        if (j.at >= d.size && room()) { tx(0x2D, n shr 7, n and 127); j.wait = t } }
+    private fun slotIn(f: ByteArray) { val j = job ?: return; if (j.data != null || j.k >= j.slots.size || f.size < 8) return; val n = f[4].toInt() shl 7 or f[5].toInt(); val at = f[6].toInt() shl 7 or f[7].toInt(); if (n != j.slots[j.k]) return
+        if (at != j.buf.size) return; j.wait = now(); j.buf += ByteArray((f.size - 8) / 2) { (f[8 + 2 * it].toInt() shl 7 or f[9 + 2 * it].toInt()).toByte() }
+        if (f.size == 8 || j.buf.size >= slotSize(n)) { if (f.size > 8) j.got[n] = j.buf; j.buf = ByteArray(0); j.k++; j.wait = 0; j.tries = 0 } }
+    private fun slotOut(n: Int, ok: Boolean) { val j = job ?: return; val d = j.data ?: return; if (j.k >= j.slots.size || n != j.slots[j.k]) return; if (ok) j.got[n] = d[n]!!; j.k++; j.at = 0; j.wait = 0; j.tries = 0 }
     /** the Scene: worked out on both sides alike, so only its position goes over */
     @Synchronized fun scene(x: Int) { val was = pat.copyOf(); Pattern.morph(pat, x); if (!connected) return
         for (i in 0 until O.FEG) if (pat[i] != was[i]) theirs[i] = pat[i]
@@ -72,12 +97,13 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     @Synchronized fun tick() {
         val t = now()
         if (!connected) { if (t - lastHello > 700 && hellos < 100000) hello(); return }
-        if (t - lastRx > 2500) { connected = false; synced = false; status = null; onChange(); return }
+        if (t - lastRx > 2500) { drop(); connected = false; synced = false; status = null; onChange(); return }
         if (acked != sent && t - ackAt > 600) { acked = sent }
         while (out.isNotEmpty() && room()) {
             if (synced && out.first()[4].toInt().let { it == 0x13 || it == 0x1C || it == 0x1F || it == 0x20 || it == 0x23 } && pending()) { flush(); if (pending()) break; continue }   // what is to be kept, there first
             raw(out.removeFirst()) }
         if (synced && out.isEmpty()) flush()
+        if (synced && out.isEmpty()) work(t)
         if (nameAt < npat && t - nameAsked > 30 && out.isEmpty() && synced && room()) { nameAsked = t; tx(0x18, nameAt shr 7, nameAt and 127, 8); nameAt += 8 }
     }
     private var odd = 0
@@ -118,10 +144,15 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
                 onChange() }
             2 -> { val at = f[4].toInt() shl 7 or f[5].toInt(); for (i in 0 until f[6].toInt()) { val k = 7 + 11 * i; if (at + i >= npat || k + 11 > f.size) break; used[at + i] = f[k].toInt() != 0; names[at + i] = String(f, k + 1, 10, Charsets.US_ASCII).trimEnd() }; onChange() }
             3 -> { acked = f[4].toInt(); ackAt = t }
+            5 -> { slotIn(f); if (job != null) onChange() }
+            6 -> { slotOut(f[4].toInt() shl 7 or f[5].toInt(), f[6].toInt() == 1); onChange() }
             4 -> { var o = f[4].toInt() shl 7 or f[5].toInt(); var i = 6
                 while (i + 1 < f.size && o < O.MEM) { val v = (f[i].toInt() shl 7 or f[i + 1].toInt()).toByte(); val mine = synced && pat[o] != theirs[o]; theirs[o] = v; if (!mine) pat[o] = v; o++; i += 2 }
                 onChange() }
         }
     }
-    companion object { const val NPAT = 254; val TWO = setOf(0x0A, 0x0D, 0x1E, 0x27, 0x35) }
+    companion object { const val NPAT = 254; fun slotSize(n: Int) = if (n < 128) O.SIZE else 4 + O.KEYS - O.SONG
+        /** bytes as they go over: each its top bit, then the other seven */
+        fun pairs(d: ByteArray, at: Int, n: Int) = IntArray(2 * n) { val v = d[at + it / 2].toInt() and 255; if (it and 1 == 0) v shr 7 else v and 127 }
+        val TWO = setOf(0x0A, 0x0D, 0x1E, 0x27, 0x35) }
 }

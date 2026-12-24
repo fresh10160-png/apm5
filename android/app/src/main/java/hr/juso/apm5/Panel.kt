@@ -6,7 +6,7 @@ import android.graphics.Canvas
 import android.view.*
 import kotlin.math.*
 
-interface Host { fun importFile(); fun exportFile(); fun rename(); fun monitor(on: Boolean); fun record(on: Boolean); fun buzz(); fun busy(): Boolean = false; fun silent(): Boolean = false; fun install() {} }
+interface Host { fun importFile(); fun exportFile(name: String, data: ByteArray); fun rename(); fun monitor(on: Boolean); fun record(on: Boolean); fun buzz(); fun busy(): Boolean = false; fun silent(): Boolean = false; fun install() {} }
 
 /** The whole instrument's phone half: one view, drawn by hand, many fingers at once. */
 class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
@@ -20,11 +20,12 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     // the sound page, filled in by the activity
     @Volatile var level = 0f; @Volatile var usbIn = false; @Volatile var monitoring = false; @Volatile var recording = false; @Volatile var recSecs = 0; @Volatile var soundNote = ""; val scope = FloatArray(256)
     // files opened
-    var items: List<Files.Item> = emptyList(); private var fileName = ""
+    private var found = Files.Found(emptyList(), emptyMap(), null); private var fileName = ""; val items get() = found.items; private var voiceSel = -1; private var voiceAt = 0L
 
     // ------------------------------------------------------------- widgets
     abstract inner class Wd(val x: Float, val y: Float, val w: Float, val h: Float) { var down = false; abstract fun draw(); open fun press(px: Float, py: Float) {}; open fun drag(px: Float, py: Float, dx: Float, dy: Float) {}; open fun up(px: Float, py: Float, tap: Boolean) {}; open fun hold(): Boolean = false
         open fun has(px: Float, py: Float) = px >= x && px < x + w && py >= y && py < y + h }
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
     private val wd = ArrayList<Wd>(); private var popup: Pop? = null
 
     inner class Knob(val q: Prm, x: Float, y: Float, w: Float, h: Float, val label: String? = null) : Wd(x, y, w, h) {
@@ -54,6 +55,23 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         override fun draw() { d.rect(x + 5, y + h / 2 - 20, w - 10, 26f, 0xFF8894A2.toInt(), 4f); d.rect(x + 6.5f, y + h / 2 - 18.5f, w - 13, 23f, C.BLACK, 3f); d.text(Params.text(q, p), x + w / 2, y + h / 2 - 6.5f, 12f, C.RED, 1, max = w - 18); d.text(Params.name(q, p), x + w / 2, y + h / 2 + 17, 10f, C.INK, 1, max = w - 2); badge(q, x + 8, y + h / 2 - 24) }
         override fun press(px: Float, py: Float) { touch(q) }
         override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { val n = q.hi - q.lo + 1; if (n == 2) set(q, q.lo + 1 - (q.get(p) - q.lo)) else pick(q) } } }
+    /** the same for a setting of the FM-1 itself, which no pattern holds */
+    inner class Cho(x: Float, y: Float, w: Float, h: Float, val name: String, val opts: List<String>, val get: () -> Int, val put: (Int) -> Unit) : Wd(x, y, w, h) { private var v = -1; private var at = 0L
+        private fun now() = if (link0() - at < 500) v else get()          // what was chosen, until the FM-1 says so too
+        private fun go(i: Int) { if (!link.live || link.old) { say("CONNECT THE FM-1 FIRST"); return }; v = i; at = link0(); put(i) }
+        override fun draw() { d.rect(x + 5, y + h / 2 - 20, w - 10, 26f, 0xFF8894A2.toInt(), 4f); d.rect(x + 6.5f, y + h / 2 - 18.5f, w - 13, 23f, C.BLACK, 3f); d.text(if (link.live) opts.getOrElse(now()) { "?" } else "--", x + w / 2, y + h / 2 - 6.5f, 12f, C.RED, 1, max = w - 18); d.text(name, x + w / 2, y + h / 2 + 17, 10f, C.INK, 1, max = w - 2) }
+        override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { if (opts.size <= 4) go((now() + 1) % opts.size) else popup = Pop(name, opts.size, now(), if (opts.size > 12) 4 else 3, { opts[it] }) { go(it) } } } }
+    /** in the orange of the VCO section: the synth's sound by itself, out of any pattern; steps and rhythm stay */
+    private inner class VoicePick(x: Float, y: Float, w: Float, h: Float) : Wd(x, y, w, h) { private val aw = 30f; private var px0 = 0f
+        fun cur() = if (link0() - voiceAt < 600) voiceSel else link.status?.let { if (it.voice >= 0) it.voice else it.pat } ?: -1
+        override fun has(px: Float, py: Float) = !link.old && px >= x - 4 && px < x + w + 3 && py >= y - 9 && py < y + h + 9
+        override fun draw() { if (link.old) return; val c = cur(); d.rect(x, y, w, h, 0xFFF3C470.toInt(), 3f); if (down) { if (px0 < x + aw) d.rect(x, y, aw, h, C.ORANGE2, 3f) else if (px0 > x + w - aw) d.rect(x + w - aw, y, aw, h, C.ORANGE2, 3f) }
+            d.text("\u25C0", x + aw / 2, y + h / 2, 9f, C.INK, 1); d.text("\u25B6", x + w - aw / 2, y + h / 2, 9f, C.INK, 1)
+            d.text(if (c < 0) Pattern.name(p) else "SOUND ${link.nameOf(c)}  ${link.names[c] ?: ""}", x + w / 2, y + h / 2, 10.5f, C.INK, 1, max = w - 2 * aw - 4) }
+        override fun press(px: Float, py: Float) { px0 = px }
+        private fun go(n: Int) { voiceSel = n; voiceAt = link0(); take(n, 1) }
+        override fun up(px: Float, py: Float, tap: Boolean) { if (!tap) return; if (!link.live) { say("CONNECT THE FM-1 FIRST"); return }; val c = cur(); val s = if (px < x + aw) -1 else if (px > x + w - aw) 1 else 0
+            if (s == 0) pickPattern("ONLY THE SYNTH'S SOUND: STEPS AND RHYTHM STAY", c) { if (link.used[it]) go(it) else say("NOTHING IS SAVED THERE") } else { var n = c + s; while (n in 0 until link.npat && !link.used[n]) n += s; if (n in 0 until link.npat) go(n) } } }
     inner class Btn(x: Float, y: Float, w: Float, h: Float, val name: () -> String, val on: () -> Boolean = { false }, val size: Float = 10.5f, val light: Boolean = true, val dim: () -> Boolean = { false }, val long: (() -> Unit)? = null, val dn: (() -> Unit)? = null, val rel: (() -> Unit)? = null, val tap: () -> Unit = {}) : Wd(x, y, w, h) {
         constructor(x: Float, y: Float, w: Float, h: Float, name: String, on: () -> Boolean = { false }, size: Float = 10.5f, light: Boolean = true, tap: () -> Unit) : this(x, y, w, h, { name }, on, size, light, tap = tap)
         override fun draw() = d.button(x, y, w, h, name(), on(), down, size, light, dim())
@@ -62,10 +80,10 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         override fun hold(): Boolean { long ?: return false; long.invoke(); return true } }
 
     /** a list over the panel */
-    inner class Pop(val title: String, val n: Int, val cur: Int, val cols: Int, val name: (Int) -> String, val sub: (Int) -> Boolean = { true }, val go: (Int) -> Unit) : Wd(0f, 0f, 9999f, 400f) {
-        val rows = (n + cols - 1) / cols; val rh = 32f; val ph = min(rows * rh + 40, 380f); val pw = min(cols * 122f + 16, W - 40); val px0 = (W - pw) / 2; val py0 = (400 - ph) / 2; var sc = 0f; val maxSc = max(0f, rows * rh + 40 - ph); private var moved = 0f
+    inner class Pop(val title: String, val n: Int, val cur: Int, val cols: Int, val name: (Int) -> String, val sub: (Int) -> Boolean = { true }, val wide: Float = 122f, val go: (Int) -> Unit) : Wd(0f, 0f, 9999f, 400f) {
+        val rows = (n + cols - 1) / cols; val rh = 32f; val ph = min(rows * rh + 40, 380f); val pw = min(cols * wide + 16, W - 40); val px0 = (W - pw) / 2; val py0 = (400 - ph) / 2; var sc = 0f; val maxSc = max(0f, rows * rh + 40 - ph); private var moved = 0f
         init { if (cur >= 0) sc = ((cur / cols) * rh - ph / 2 + 50).coerceIn(0f, maxSc) }
-        override fun draw() { d.rect(-50f, 0f, W + 100, 400f, 0xA0081018.toInt()); d.rect(px0 - 3, py0 - 3, pw + 6, ph + 6, C.ORANGE, 8f); d.rect(px0, py0, pw, ph, C.NAVY2, 6f); d.text(title, px0 + 12, py0 + 16, 14f, C.ORANGE)
+        override fun draw() { d.rect(-50f, 0f, W + 100, 400f, 0xA0081018.toInt()); d.rect(px0 - 3, py0 - 3, pw + 6, ph + 6, C.ORANGE, 8f); d.rect(px0, py0, pw, ph, C.NAVY2, 6f); d.text(title, px0 + 12, py0 + 16, 14f, C.ORANGE, max = pw - 24)
             d.c.save(); d.c.clipRect(px0, py0 + 30, px0 + pw, py0 + ph - 5); val cw = (pw - 16) / cols
             for (i in 0 until n) { val yy = py0 + 32 + (i / cols) * rh - sc; if (yy < py0 || yy > py0 + ph) continue; val xx = px0 + 8 + (i % cols) * cw; d.rect(xx + 2, yy + 1, cw - 4, rh - 4, if (i == cur) C.RED else C.LINE, 4f); d.text(name(i), xx + cw / 2, yy + rh / 2 - 1, 12.5f, if (sub(i)) C.WHITE else 0xFF8FA6BA.toInt(), 1, max = cw - 12) }
             d.c.restore(); if (maxSc > 0) d.rect(px0 + pw - 5, py0 + 32 + (ph - 40) * sc / (rows * rh), 3f, (ph - 40) * (ph - 40) / (rows * rh), C.ORANGE, 1.5f) }
@@ -91,18 +109,31 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private fun setGate(t: Int, i: Int, v0: Int) { val v = v0.coerceIn(0, 1023); byte(O.seq(t, O.Q_GH, i), v shr 7); byte(O.seq(t, O.Q_GL, i), v and 127) }
     private fun on(t: Int, i: Int) = u8(O.seq(t, O.Q_MUTE, i)) == 0
     private fun toggle(t: Int, i: Int) { byte(O.seq(t, O.Q_MUTE, i), if (on(t, i)) 1 else 0); host.buzz() }
-    fun saveTo() { val s = link.status; val first = s?.pat?.let { if (it >= link.fact) it - link.fact else null } ?: (0..127).firstOrNull { !link.used[link.fact + it] } ?: 0
+    private fun guarded(): Boolean { if (link.status?.set(SET_PROT) != 1) return false; say("MEMORY PROTECT IS ON: SEE EDIT, UTILITY"); return true }
+    fun saveTo() { if (guarded()) return; val s = link.status; val first = s?.pat?.let { if (it >= link.fact) it - link.fact else null } ?: (0..127).firstOrNull { !link.used[link.fact + it] } ?: 0
         popup = Pop("SAVE \"${Pattern.name(p)}\" TO", 128, first, 4, { "U.%03d  %s".format(it + 1, if (link.used[link.fact + it]) link.names[link.fact + it] ?: "" else "-") }, { link.used[link.fact + it] }) { if (link.live) link.save(it) else say("CONNECT THE FM-1 TO SAVE") } }
     /** Yamaha's Copy Voice and Copy Sequence, and the rhythm: out of another pattern into this one */
     private fun take(n: Int, w: Int) { if (!link.live) { say("CONNECT THE FM-1 FIRST"); return }; if (link.old) { say("THIS NEEDS APM-5 0.3 ON THE FM-1"); return }
         link.take(n, MASK[w]); if (w < 4) took[w] = n; host.buzz(); say("${WHAT[w]} OF ${link.nameOf(n)} ${link.names[n] ?: ""}")
         if (w == 1 && link.status?.playing != true) { val nt = (0..15).firstOrNull { on(0, it) }?.let { u8(O.seq(0, O.Q_NOTE, it)) } ?: 60; postDelayed({ link.midi(0x90, nt, 100) }, 140); postDelayed({ link.midi(0x80, nt, 0) }, 640) } }     // heard at once, also when nothing plays
-    private fun pickPattern(title: String, cur: Int, go: (Int) -> Unit) { popup = Pop(title, link.npat, cur, 4, { "${link.nameOf(it)}  ${if (link.used[it]) link.names[it] ?: "" else "-"}" }, { link.used[it] }, go) }
+    private fun pickPattern(title: String, cur: Int, go: (Int) -> Unit) { popup = Pop(title, link.npat, cur, 4, { "${link.nameOf(it)}  ${if (link.used[it]) link.names[it] ?: "" else "-"}" }, { link.used[it] }, go = go) }
     private fun tapTempo() { val t = link0(); if (taps.isNotEmpty() && t - taps.last() > 2000) taps.clear(); taps += t; if (taps.size > 5) taps.removeAt(0); if (taps.size > 2) set(Params.bpm, (600000L * (taps.size - 1) / (t - taps.first()).coerceAtLeast(1)).toInt()) else say("TAP ON"); host.buzz() }
     private fun playStop() { val s = link.status; if (!link.connected) say("CONNECT THE FM-1 FIRST") else if (tab == Tab.SONG && s?.playing != true && !link.old) { if (Song.len(p) == 0) say("THIS SONG IS EMPTY: GIVE MEASURE 1 A PATTERN") else { link.songAt(min(cur, Song.len(p) - 1)); link.songPlay(1) } } else link.play(2) }
-    fun opened(name: String, l: List<Files.Item>) { items = l; fileName = name; tab = Tab.LIB; if (l.isEmpty()) say("NO AN200 OR AN1X SOUNDS IN THAT FILE") else showItems() }
-    private fun showItems() { popup = Pop("$fileName: ${items.size} SOUNDS, ONE INTO THIS PATTERN", items.size, -1, 3, { "${items[it].name}  ·  ${items[it].kind}" }) { i -> synchronized(link) { items[i].put(p); sane() }; say("${items[i].name} IS IN THE PATTERN") } }
-    private fun sane() { fun lim(a: Int, lo: Int, hi: Int) { p[a] = (p[a].toInt() and 255).coerceIn(lo, hi).toByte() }
+    fun opened(name: String, f: Files.Found) { found = f; fileName = name; tab = Tab.LIB; if (f.items.isEmpty() && f.slots.isEmpty()) say("NOTHING OF AN AN200 OR AN1X IN THAT FILE") else showItems() }
+    private fun showItems() { val top = ArrayList<Pair<String, () -> Unit>>(); val f = found; val songs = f.slots.keys.count { it > 127 }
+        if (f.slots.isNotEmpty()) top += "RESTORE THIS BACKUP" to { popup = Pop("PUT BACK ${f.slots.size - songs} PATTERNS, $songs SONGS? THEY REPLACE WHAT IS IN THOSE PLACES", 2, -1, 2, { if (it == 0) "YES, RESTORE" else "NO" }, wide = 240f) { if (it == 0) putBack(f.slots, "RESTORED") { f.keys?.let { k -> synchronized(link) { k.copyInto(p, O.KEYS) } } } } }
+        if (items.count { it.whole || it.steps } > 1) top += "ALL ${items.count { it.whole || it.steps }} INTO FREE USER PATTERNS" to { allIn(items.filter { it.whole || it.steps }) }
+        val t = top.size; popup = Pop("$fileName: TAP ONE FOR THIS PATTERN" + (if (items.any { it.steps }) ", ITS SOUND STAYS" else ""), items.size + t, -1, 3, { if (it < t) top[it].first else "${items[it - t].name}  ·  ${items[it - t].kind}" }, wide = 200f) { i -> if (i < t) top[i].second() else { synchronized(link) { items[i - t].put(p); sane(p) }; say("${items[i - t].name} IS IN THE PATTERN") } } }
+    /** each into a user pattern where nothing is saved; steps alone get the sound now in hand */
+    private fun allIn(l: List<Files.Item>) { if (!link.live || link.old) { say("CONNECT THE FM-1 FIRST"); return }; val free = (0..127).filter { !link.used[link.fact + it] }; if (free.isEmpty()) { say("ALL 128 USER PATTERNS ARE IN USE"); return }
+        val m = LinkedHashMap<Int, ByteArray>(); val now = synchronized(link) { p.copyOf(O.SIZE) }; for ((i, x) in l.take(free.size).withIndex()) m[free[i]] = (if (x.whole) Pattern.blank() else now.copyOf()).also { x.put(it); sane(it) }
+        putBack(m, "SAVED, FROM ${link.nameOf(link.fact + free[0])}" + if (l.size > free.size) ": NO ROOM FOR ${l.size - free.size} MORE" else "") {} }
+    private fun putBack(m: Map<Int, ByteArray>, done: String, then: () -> Unit) { if (!link.live || link.old) { say("CONNECT THE FM-1 FIRST"); return }; if (guarded()) return; if (link.progress >= 0) return
+        link.writeAll(m) { r -> ui.post { if (r == null) say("THE FM-1 STOPPED ANSWERING: TRY AGAIN") else { then(); say(if (r.size == m.size) "${r.size} $done" else "${r.size} OF ${m.size} $done") } } } }
+    private fun export() { val nm = Pattern.name(p).ifEmpty { "PATTERN" }; popup = Pop("EXPORT AS .SYX", 2, -1, 1, { if (it == 0) "THIS PATTERN: $nm" else "BACKUP: ALL USER PATTERNS AND SONGS" }, wide = 280f) { k -> val o = java.io.ByteArrayOutputStream()
+            if (k == 0) { synchronized(link) { Files.write(p, 0, o) }; host.exportFile("$nm.syx", o.toByteArray()) } else if (!link.live || link.old) say("CONNECT THE FM-1 FIRST") else { val keys = synchronized(link) { p.copyOfRange(O.KEYS, O.MEM) }
+                link.readAll { m -> ui.post { if (m == null) say("THE FM-1 STOPPED ANSWERING: TRY AGAIN") else { Files.backup(m, keys, o); host.exportFile("APM-5 BACKUP.syx", o.toByteArray()) } } } } } }
+    private fun sane(p: ByteArray) { fun lim(a: Int, lo: Int, hi: Int) { p[a] = (p[a].toInt() and 255).coerceIn(lo, hi).toByte() }
         lim(O.UNI, 0, 1); lim(O.DET, 1, 32); lim(O.GAIN, 0, 2); lim(O.AMP, 0, 3); lim(O.EQ + 4, 10, 120); lim(O.FTRIG, 0, 3); lim(O.FLOOP, 0, 4); for (i in 0..3) { lim(O.FPRM + i, 0, 64); lim(O.FON + i, 0, 1) }
         for (i in 0 until 0x7A) p[O.EL + i] = (p[O.EL + i].toInt() and 127).toByte(); for (t in 1..3) for (i in 0..15) lim(O.seq(t, O.Q_NOTE, i), 0, 120); lim(O.FXT, 0, 3); lim(O.FXV, 0, if (p[O.FXT].toInt() == 0) 3 else 2) }
 
@@ -127,7 +158,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         val tx = L + 292; val tw = (R - tx + 4) / Tab.values().size
         for ((i, t) in Tab.values().withIndex()) wd += Btn(tx + i * tw, 11f, tw - 5, 25f, t.label, { tab == t }, 11.5f) { tab = t }
         wd += object : Wd(tx, 38f, R - tx, 22f) { override fun up(px: Float, py: Float, tap: Boolean) { if (tap && (!link.connected && host.silent() || link.old)) host.install() }; override fun draw() { val s = link.status; val live = link.live; d.led(x + 5, y + 11, live, 3f); var xx = d.text(if (link.old) "AN EARLIER APM-5 IS ON THE FM-1: TAP HERE TO UPDATE IT" else if (live) "FM-1 CONNECTED" else if (link.connected) "READING THE PATTERN" else if (host.busy()) "THE FM-1 IS IN USE: CLOSE THE BROWSER TAB THAT INSTALLED IT" else if (host.silent()) "THIS FM-1 HAS ANOTHER FIRMWARE: TAP HERE TO INSTALL APM-5" else "CONNECT THE FM-1 WITH A USB CABLE", x + 13, y + 11, 11f, if (live && !link.old) C.WHITE else C.ORANGE) + 16
-                if (link0() - msgAt < 3500) d.text(msg, R, y + 11, 11f, C.ORANGE, 2, max = R - xx) else if (link.old) {} else if (s != null) { fun fl(n: String, o: Boolean) { d.led(xx, y + 11, o, 2.6f); xx = d.text(n, xx + 7, y + 11, 10.5f, C.PALE) + 14 }; fl("PLAY", s.playing && s.step and 3 < 2); fl("REC", s.rec || s.fegRec != 0); fl("EXT CLOCK", s.ext); for (i in 0..4) d.led(xx + i * 9, y + 11, s.voices shr i and 1 == 1, 2.6f); xx = d.text("VOICES", xx + 46, y + 11, 10.5f, C.PALE) + 14
+                val pc = link.progress; if (pc >= 0) d.text("WORKING ON THE FM-1'S MEMORY: $pc %", R, y + 11, 11f, C.ORANGE, 2, max = R - xx) else if (link0() - msgAt < 3500) d.text(msg, R, y + 11, 11f, C.ORANGE, 2, max = R - xx) else if (link.old) {} else if (s != null) { fun fl(n: String, o: Boolean) { d.led(xx, y + 11, o, 2.6f); xx = d.text(n, xx + 7, y + 11, 10.5f, C.PALE) + 14 }; fl("PLAY", s.playing && s.step and 3 < 2); fl("REC", s.rec || s.fegRec != 0); fl("EXT CLOCK", s.ext); for (i in 0..4) d.led(xx + i * 9, y + 11, s.voices shr i and 1 == 1, 2.6f); xx = d.text("VOICES", xx + 46, y + 11, 10.5f, C.PALE) + 14
                     val t = if (s.song) "SONG ${s.songNo + 1}  MEASURE ${s.meas + 1}/${Song.len(p)}" else if (s.want != s.pat || s.queue > 0) "NEXT ${link.nameOf(s.want)}" + (if (s.queue > 0) "  ${link.nameOf(s.queued)}" else "") + (if (s.queue > 1) "  +${s.queue - 1}" else "") else if (s.pitch != 0) "TRANSPOSED ${Prm.signed(s.pitch)}" else ""; if (t != "") d.text(t, xx, y + 11, 10.5f, C.ORANGE, max = R - xx) } } }
         when (tab) { Tab.PANEL -> panel(top, bot); Tab.STEPS -> steps(top, bot); Tab.FEG -> feg(top, bot); Tab.EDIT -> edit(top, bot); Tab.LIB -> lib(top, bot); Tab.SONG -> song(top, bot); Tab.SOUND -> sound(top, bot) }
         bottom(); postInvalidate() }
@@ -139,6 +170,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private fun k(q: Prm, l: String? = null): (Float, Float, Float, Float) -> Wd = { x, y, w, h -> Knob(q, x, y, w, h, l) }
     private fun s(q: Prm, t: String, list: Boolean = true): (Float, Float, Float, Float) -> Wd = { x, y, w, h -> Sel(q, x, y, w, h, t, list) }
     private fun panel(top: Float, bot: Float) { val ph = (bot - top - 8) / 2
+        val vw = (W - 2 * L - 37) / 11 * 4 + 4
         row(top, ph, "VCO" to listOf(s(Params.wave1, "VCO 1"), s(Params.wave2, "VCO 2"), k(Params.bal), k(Params.fmDep)), "SYNC" to listOf(s(Params.sync, "MODE"), k(Params.syncPit, "PITCH")), "NOISE" to listOf(k(Params.noise, "LEVEL")), "FILTER" to listOf(s(Params.ftype, "TYPE"), k(Params.cutoff), k(Params.reso), k(Params.fegDep)))
         val eg = List(4) { i -> { x: Float, y: Float, w: Float, h: Float -> object : Wd(x, y, w, h) { val a = Knob(Params.feg[i], x, y, w, h); val b = Knob(Params.aeg[i], x, y, w, h)     // FEG, AEG or both at once
             fun m() = if (egSel == 1) b else a
@@ -150,7 +182,8 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
             override fun draw() { d.text("MODE", x + w / 2, y + 7, 9.5f, C.INK, 1); d.button(x + 7, y + 13, w - 14, 17f, "", false, down); for ((i, n) in arrayOf("POLY", "MONO", "LEGATO", "UNISON").withIndex()) { d.led(x + 12, y + 37 + i * 10.6f, v() == i, 2.3f); d.text(n, x + 19, y + 37 + i * 10.6f, 9.2f, if (v() == i) C.INK else C.GREY, b = v() == i, max = w - 21) } }
             override fun press(px: Float, py: Float) = touch(Params.key)
             override fun up(px: Float, py: Float, tap: Boolean) { if (tap) { val n = (v() + 1) % 4; byte(O.UNI, if (n == 3) 1 else 0); byte(el(0), if (n == 3) 1 else n) } } } as Wd }
-        row(top + ph + 8, ph, "ENVELOPE" to (listOf(egs) + eg), "LFO" to listOf(s(Params.lfoWave, "WAVE", false), k(Params.lfoSpd)), "KEYS" to listOf(ks, k(Params.porta)), "EFFECT" to listOf(s(Params.fx, "TYPE", false), k(Params.fxp), k(Params.wet, "WET")), "DIST" to listOf(s(Params.dist, "SWITCH"))) }
+        row(top + ph + 8, ph, "ENVELOPE" to (listOf(egs) + eg), "LFO" to listOf(s(Params.lfoWave, "WAVE", false), k(Params.lfoSpd)), "KEYS" to listOf(ks, k(Params.porta)), "EFFECT" to listOf(s(Params.fx, "TYPE", false), k(Params.fxp), k(Params.wet, "WET")), "DIST" to listOf(s(Params.dist, "SWITCH")))
+        wd += VoicePick(L + 44, top + 1.8f, vw - 48, 13f) }
 
     // ------------------------------------------------------------- steps
     private fun steps(top: Float, bot: Float) { val lx = L + 4; val lw = 78f; val gx = L + lw + 12; val rw = 82f; val cw = (W - L - gx - 8 - rw) / 16; val rx = W - L - rw - 3
@@ -217,14 +250,17 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
 
     // ------------------------------------------------------------- every parameter
     private var scroll = 0f
-    private fun edit(top: Float, bot: Float) { val g = Params.groups; link.follow(g[group].p[0].at); val lw = 176f; val rh = (bot - top) / ((g.size + 1) / 2)
-        g.forEachIndexed { i, x -> wd += Btn(L + (i % 2) * (lw / 2), top + (i / 2) * rh, lw / 2 - 5, rh - 5, x.name, { group == i }, 11f) { group = i; scroll = 0f; build(); link.follow(x.p[0].at) } }
+    private fun edit(top: Float, bot: Float) { val g = Params.groups; g[group].p.firstOrNull()?.let { link.follow(it.at) }; val lw = 176f; val rh = (bot - top) / ((g.size + 1) / 2)
+        g.forEachIndexed { i, x -> wd += Btn(L + (i % 2) * (lw / 2), top + (i / 2) * rh, lw / 2 - 5, rh - 5, x.name, { group == i }, 11f) { group = i; scroll = 0f; build() } }
         val gx = L + lw + 4; val gw = W - L - gx; wd += Sec(gx, top, gw, bot - top, g[group].name); val q = g[group].p; val cols = max(3, (gw / 80).toInt()).let { if (g[group].name == "MATRIX") it / 3 * 3 else it }; val cw = (gw - 6) / cols; val ch = (bot - top - 18) / 2
-        val rows = (q.size + cols - 1) / cols; val inner = ArrayList<Wd>(); q.forEachIndexed { i, a -> val x = gx + 3 + (i % cols) * cw; val y = top + 17 + (i / cols) * ch; inner += if (a.opts != null || a === Params.wave1) Win(a, x, y, cw, ch) else Knob(a, x, y, cw, ch) }
+        val util = if (g[group].name == "UTILITY") { val ch16 = List(16) { "${it + 1}" } + "OFF"; val s = link; fun st(i: Int) = s.status?.set(i) ?: 0
+            listOf(Triple("LEAD-IN", listOf("1 BAR", "2 BARS", "OFF"), SET_LEAD), Triple("ROLL", listOf("LO", "MID", "HI"), SET_ROLL), Triple("MEMORY PROTECT", listOf("OFF", "ON"), SET_PROT), Triple("CLOCK", listOf("AUTO", "INTERNAL"), SET_CLK), Triple("START AND STOP", listOf("ON", "OUT", "IN", "OFF"), SET_MCTL), Triple("KNOBS AS CC", listOf("NORM", "ALL"), SET_CC), Triple("NOTES OUT", listOf("ON", "OFF"), SET_NOTES))
+                .map { (n, o, i) -> { x: Float, y: Float, w: Float, h: Float -> Cho(x, y, w, h, n, o, { if (i == SET_LEAD) s.status?.metro ?: 0 else st(i) }) { v -> if (i == SET_LEAD) s.lead(v) else s.setup(i, v) } } } +
+                (0..3).map { t -> { x: Float, y: Float, w: Float, h: Float -> Cho(x, y, w, h, "${TRK[t]} CHANNEL", ch16, { st(SET_CH + t) - 1 }) { v -> s.setup(SET_CH + t, v + 1) } } } } else emptyList()
+        val rows = (q.size + util.size + cols - 1) / cols; val inner = ArrayList<Wd>(); q.forEachIndexed { i, a -> val x = gx + 3 + (i % cols) * cw; val y = top + 17 + (i / cols) * ch; inner += if (a.opts != null || a === Params.wave1) Win(a, x, y, cw, ch) else Knob(a, x, y, cw, ch) }; util.forEachIndexed { i, f -> inner += f(gx + 3 + (i % cols) * cw, top + 17 + (i / cols) * ch, cw, ch) }
         if (g[group].name == "PLAY") { val y = top + 17 + ch; var k = 5; fun cell(w: Int = 1, f: (Float, Float, Float) -> Wd) { val c = k % cols; inner += f(gx + 3 + c * cw + 4, top + 17 + (k / cols) * ch + ch / 2 - 17, cw * w - 8); k += w }
             if (cols < 8) k = cols
-            cell { a, b, w -> Btn(a, b, w, 34f, "HALF TIME") { link.half(false); say("THE NEXT BAR AT HALF THE SPEED") } }; cell { a, b, w -> Btn(a, b, w, 34f, "DOUBLE TIME") { link.half(true); say("THE NEXT BAR AT DOUBLE SPEED") } }
-            cell { a, b, w -> Btn(a, b, w, 34f, { "LEAD-IN " + arrayOf("1 BAR", "2 BARS", "OFF")[(link.status?.metro ?: 0).coerceIn(0, 2)] }) { link.lead(((link.status?.metro ?: 0) + 1) % 3) } } }
+            cell { a, b, w -> Btn(a, b, w, 34f, "HALF TIME") { link.half(false); say("THE NEXT BAR AT HALF THE SPEED") } }; cell { a, b, w -> Btn(a, b, w, 34f, "DOUBLE TIME") { link.half(true); say("THE NEXT BAR AT DOUBLE SPEED") } } }
         if (rows <= 2) wd += inner else wd += object : Wd(gx, top + 17, gw, bot - top - 18) { private var act: Wd? = null; private var mv = 0f; val mx = rows * ch - h     // more than fits: slides sideways to scroll, a knob turns up and down
             override fun draw() { d.c.save(); d.c.clipRect(x, y, x + w, y + h); d.c.translate(0f, -scroll); inner.forEach { if (it.y + it.h > y + scroll && it.y < y + h + scroll) it.draw() }; d.c.restore(); d.rect(x + w - 6, y + 2 + (h - 4) * scroll / (mx + h), 3f, (h - 4) * h / (mx + h), C.ORANGE2, 1.5f) }
             override fun press(px: Float, py: Float) { mv = 0f; act = inner.firstOrNull { it.has(px, py + scroll) && (it !is Knob || hypot(px - it.x - it.w / 2, py + scroll - it.y - it.h / 2 + 5) < 30) }; act?.let { it.down = true; it.press(px, py + scroll) } }
@@ -232,19 +268,21 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
             override fun up(px: Float, py: Float, tap: Boolean) { act?.let { it.down = false; it.up(px, py + scroll, tap && mv < 8) }; act = null } } }
 
     // ------------------------------------------------------------- patterns and files
-    private var libSc = 0f
-    private fun lib(top: Float, bot: Float) { val rw = 132f; val lw = W - 2 * L - rw - 8; wd += Sec(L, top, lw, bot - top, "PATTERNS ON THE FM-1: EACH HOLDS A VOICE, A MELODY AND A RHYTHM"); val tl = 62f; val bw = (lw - tl - 8) / 4
+    private var libSc = 0f; private var libUser = 0f; private fun toUser() = libSc < libUser - 14
+    private fun lib(top: Float, bot: Float) { val rw = 132f; val lw = W - 2 * L - rw - 8; wd += Sec(L, top, lw, bot - top, "PATTERNS ON THE FM-1: EACH HOLDS A VOICE, A MELODY AND A RHYTHM"); val tl = 62f; val bw = (lw - tl - 8) / 4.8f
+        wd += Btn(L + 4 + tl + 4 * bw, top + 19, bw * .8f - 3, 25f, { if (toUser()) "USER" else "PRESET" }, light = false, size = 11f) { libSc = if (toUser()) libUser else 0f }
         wd += object : Wd(L + 4, top + 18, tl, 26f) { override fun draw() { d.text("A TAP TAKES", x + 3, y + 13, 10f, C.INK, max = tl - 6) }; override fun has(px: Float, py: Float) = false }
         for (i in 0..3) wd += Btn(L + 4 + tl + i * bw, top + 19, bw - 5, 25f, WHAT[i], { takes == i }, 11f) { takes = i; say(arrayOf("ALL OF IT, WHEN THE BAR ENDS", "ONLY ITS SOUND: STEPS AND RHYTHM STAY", "ONLY ITS SYNTH STEPS: SOUND AND RHYTHM STAY", "ONLY ITS DRUMS: SYNTH STAYS")[i]) }
         wd += object : Wd(L + 4, top + 48, lw - 8, bot - top - 51) { val cols = max(3, (lw / 140).toInt()); val cw = w / cols; val rh = 28f; val rows = (link.npat + cols - 1) / cols; val mx = rows * rh - h; private var mv = 0f
+            init { libUser = min(mx, link.fact / cols * rh); libSc = libSc.coerceIn(0f, mx) }
             override fun draw() { val s = link.status; if (s != null && s.pat != tookPat) { tookPat = s.pat; took.fill(-1) }; d.c.save(); d.c.clipRect(x, y, x + w, y + h); for (i in 0 until link.npat) { val yy = y + (i / cols) * rh - libSc; if (yy < y - rh || yy > y + h) continue; val xx = x + (i % cols) * cw; val cur = s?.pat == i; val want = s?.want == i
                     d.rect(xx + 2, yy + 1.5f, cw - 4, rh - 4, if (cur) C.NAVY else if (want) C.ORANGE else 0xFFE9EDF3.toInt(), 3.5f); d.text(link.nameOf(i), xx + 8, yy + rh / 2 - .5f, 11.5f, if (cur) C.RED else 0xFFB02024.toInt()); val used = link.used[i]; d.text(if (used) link.names[i] ?: "" else "-", xx + 45, yy + rh / 2 - .5f, 11.5f, if (cur) C.WHITE else if (used) C.INK else C.SH, max = cw - 52 - 13 * (1..3).count { took[it] == i })
-                    var mx0 = xx + cw - 12; for (k in 3 downTo 1) if (took[k] == i) { d.rect(mx0 - 5.5f, yy + rh / 2 - 7.5f, 11f, 13f, C.RED, 2f); d.text("VSR"[k - 1].toString(), mx0, yy + rh / 2 - 1, 9.5f, C.WHITE, 1); mx0 -= 13 } }
+                    var mx0 = xx + cw - 12; if (s != null && !link.old) took[1] = s.voice; for (k in 3 downTo 1) if (took[k] == i) { d.rect(mx0 - 5.5f, yy + rh / 2 - 7.5f, 11f, 13f, C.RED, 2f); d.text("VSR"[k - 1].toString(), mx0, yy + rh / 2 - 1, 9.5f, C.WHITE, 1); mx0 -= 13 } }
                 d.c.restore(); d.rect(x + w - 3, y + h * libSc / (mx + h), 3f, h * h / (mx + h), C.ORANGE2, 1.5f) }
             override fun press(px: Float, py: Float) { mv = 0f }
             override fun drag(px: Float, py: Float, dx: Float, dy: Float) { mv += abs(dy); libSc = (libSc - dy).coerceIn(0f, mx) }
             override fun up(px: Float, py: Float, tap: Boolean) { if (mv > 8) return; val i = floor((py - y + libSc) / rh).toInt() * cols + ((px - x) / cw).toInt().coerceIn(0, cols - 1); if (i in 0 until link.npat) { if (!link.connected) say("CONNECT THE FM-1 FIRST") else if (takes == 0) link.select(i) else if (link.used[i]) take(i, takes) else say("NOTHING IS SAVED THERE") } } }
-        val b = listOf<Pair<String, () -> Unit>>("SAVE TO ..." to { saveTo() }, "RENAME" to { host.rename() }, "BACK TO SAVED" to { if (link.connected) link.reload() else synchronized(link) { link.orig.copyInto(p, 0, 0, O.SIZE) } }, "OPEN .SYX / .MID" to { if (items.isNotEmpty()) popup = Pop("SOUNDS FROM FILES", 2, -1, 2, { if (it == 0) "$fileName (${items.size})" else "ANOTHER FILE ..." }) { if (it == 0) showItems() else host.importFile() } else host.importFile() }, "EXPORT .SYX" to { host.exportFile() })
+        val b = listOf<Pair<String, () -> Unit>>("SAVE TO ..." to { saveTo() }, "RENAME" to { host.rename() }, "BACK TO SAVED" to { if (link.connected) link.reload() else synchronized(link) { link.orig.copyInto(p, 0, 0, O.SIZE) } }, "OPEN A FILE" to { if (items.isNotEmpty() || found.slots.isNotEmpty()) popup = Pop("SOUNDS FROM FILES", 2, -1, 2, { if (it == 0) fileName else "ANOTHER FILE ..." }, wide = 200f) { if (it == 0) showItems() else host.importFile() } else host.importFile() }, "EXPORT, BACKUP" to { export() })
         val bh = (bot - top + 5) / b.size; b.forEachIndexed { i, (n, f) -> wd += Btn(W - L - rw, top + i * bh, rw, bh - 6, n, { false }, 12f) { f() } } }
 
     // ------------------------------------------------------------- the Song: 256 measures
@@ -279,7 +317,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
                 else if (e == Song.BEAT || e == Song.WAY) put(if (v == 0) 1 else if (v > span) 0 else v + 1) else put(if (v == 0) Song.now(p, cur, e) else 0); host.buzz() } }
         val b = listOf<Triple<() -> String, () -> Boolean, () -> Unit>>(Triple({ "SONG ${(link.status?.songNo ?: 0) + 1} .." }, { false }, { popup = Pop("SONG", 10, link.status?.songNo ?: 0, 5, { "SONG ${it + 1}" }) { if (link.live) { link.songPick(it); cur = 0; songSc = 0f } else say("CONNECT THE FM-1 FIRST") } }),
             Triple({ "PLAY FROM 1" }, { link.status?.song == true && link.status?.loop != true }, { if (!link.live) say("CONNECT THE FM-1 FIRST") else if (Song.len(p) == 0) say("THIS SONG IS EMPTY") else link.songPlay(2) }), Triple({ "LOOP MEASURE" }, { link.status?.loop == true }, { link.status?.let { link.songLoop(!it.loop) } }),
-            Triple({ "INSERT" }, { false }, { synchronized(link) { Song.shift(p, cur, true) }; songTouched() }), Triple({ "DELETE" }, { false }, { synchronized(link) { Song.shift(p, cur, false) }; songTouched() }), Triple({ "CLEAR SONG" }, { false }, { popup = Pop("CLEAR THE WHOLE SONG?", 2, -1, 2, { if (it == 0) "YES, CLEAR IT" else "NO" }) { if (it == 0) { synchronized(link) { Song.clear(p) }; cur = 0; songSc = 0f } } }), Triple({ "SAVE SONG" }, { link.status?.songDirty == true }, { if (link.live) link.songSave() else say("CONNECT THE FM-1 TO SAVE") }))
+            Triple({ "INSERT" }, { false }, { synchronized(link) { Song.shift(p, cur, true) }; songTouched() }), Triple({ "DELETE" }, { false }, { synchronized(link) { Song.shift(p, cur, false) }; songTouched() }), Triple({ "CLEAR SONG" }, { false }, { popup = Pop("CLEAR THE WHOLE SONG?", 2, -1, 2, { if (it == 0) "YES, CLEAR IT" else "NO" }) { if (it == 0) { synchronized(link) { Song.clear(p) }; cur = 0; songSc = 0f } } }), Triple({ "SAVE SONG" }, { link.status?.songDirty == true }, { if (!link.live) say("CONNECT THE FM-1 TO SAVE") else if (!guarded()) link.songSave() }))
         val bh = (bot - top + 5) / b.size; b.forEachIndexed { i, t -> wd += Btn(W - L - rw, top + i * bh, rw, bh - 5, t.first, t.second, 11f) { t.third() } } }
     private var follow = -1; private var seenCur = -1; private var curAt = 0L
     private fun pickMeasure() { val k = cur; val f = link.fact; val c = Song.pat(p, k); val end = k >= Song.len(p)
@@ -307,7 +345,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         b(1.1f) { a, w -> Btn(a, by, w, bh, { arrayOf("STEPS", "KEYS", "SELECT", "TRANSP")[mode] }, { mode > 0 }) { if (mode == 3) link.transpose(0); mode = (mode + 1) % (if (link.old) 2 else 4); say(arrayOf("THE PADS ARE STEPS", "THE PADS PLAY NOTES", "PATTERN SELECT: EACH TAP ADDS A PATTERN; HOLD A PAD TO GIVE IT ANOTHER", "TRANSPOSE: THE PATTERN IN ANOTHER KEY AS IT PLAYS")[mode]) } }
         b(.72f) { a, w -> Btn(a, by, w, bh, { "OCT -" }, { oct < 0 }) { oct = max(-4, oct - 1); say("OCTAVE $oct") } }
         b(.72f) { a, w -> Btn(a, by, w, bh, { "OCT +" }, { oct > 0 }) { oct = min(4, oct + 1); say("OCTAVE $oct") } }
-        for ((i, n) in intArrayOf(1, 2, 4).withIndex()) b(.75f) { a, w -> Btn(a, by, w, bh, { "ROLL $n" }, { link.status?.roll == n }, 9.5f, dn = { link.roll(n) }, rel = { link.roll(0) }) }
+        for ((i, n) in intArrayOf(1, 2, 4).withIndex()) b(.75f) { a, w -> Btn(a, by, w, bh, { "ROLL " + arrayOf("LO", "MID", "HI")[i] }, { link.status?.roll.let { it == n || it == 3 && i == 1 } }, 9.5f, dn = { link.roll(n) }, rel = { link.roll(0) }) }
         // the Scene: from one sound to the other
         wd += object : Wd(W - L - sw, by - 2, sw, bh + 4) { private var loc = -1; private var side = 0
             override fun draw() { val v = if (loc >= 0) loc else u8(O.SCENE); val a = x + 30; val b = x + w - 30; val m = y + h / 2; d.button(x, y + 2, 24f, h - 4, "S1", v == 0, down && side == 1); d.button(x + w - 24, y + 2, 24f, h - 4, "S2", v == 127, down && side == 2)
@@ -355,7 +393,8 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
         invalidate(); return true }
     fun back(): Boolean { if (popup != null) { popup = null; invalidate(); return true }; if (tab != Tab.PANEL) { tab = Tab.PANEL; return true }; return false }
 
-    companion object { val TRK = arrayOf("SYNTH", "RHY 1", "RHY 2", "RHY 3"); val WHAT = arrayOf("WHOLE PATTERN", "VOICE", "SYNTH STEPS", "RHYTHM", "RHYTHM 1", "RHYTHM 2", "RHYTHM 3"); private val MASK = intArrayOf(0, 1, 2, 28, 4, 8, 16)
+    companion object { const val SET_LEAD = 3; const val SET_ROLL = 4; const val SET_PROT = 5; const val SET_CLK = 6; const val SET_MCTL = 7; const val SET_CC = 8; const val SET_NOTES = 9; const val SET_CH = 10
+        val TRK = arrayOf("SYNTH", "RHY 1", "RHY 2", "RHY 3"); val WHAT = arrayOf("WHOLE PATTERN", "VOICE", "SYNTH STEPS", "RHYTHM", "RHYTHM 1", "RHYTHM 2", "RHYTHM 3"); private val MASK = intArrayOf(0, 1, 2, 28, 4, 8, 16)
         /** the Free EG's own number for a panel parameter */
         val FEG_OF: Map<Int, Int> = mapOf(0x33 to 43, 0x34 to 44, 0x35 to 45, 0x14 to 14, 0x10 to 10, 0x2C to 36, 0x07 to 4, 0x3A to 49, 0x3B to 50, 0x3C to 51, 0x3D to 52, 0x2D to 37, 0x2E to 38, 0x2F to 39, 0x30 to 40, 0x76 to 57, 0x03 to 1, 0x04 to 2, 0x37 to 46, 0x40 to 55, 0x3F to 54, 0x0A to 6, 0x09 to 5, 0x0C to 7, 0x41 to 56, 0x39 to 48, 0x1E to 24, 0x27 to 32, 0x0D to 8, 0x77 to 58,
             0x17 to 17, 0x1A to 20, 0x1B to 21, 0x1C to 22, 0x18 to 18, 0x19 to 19, 0x1D to 23, 0x20 to 25, 0x23 to 28, 0x24 to 29, 0x25 to 30, 0x21 to 26, 0x22 to 27, 0x26 to 31, 0x0F to 9, 0x11 to 11, 0x12 to 12, 0x15 to 15, 0x16 to 16, 0x79 to 59, 0x29 to 33, 0x2A to 34, 0x2B to 35, 0x32 to 42, 0x31 to 41, 0x38 to 47, 0x3E to 53, 0x13 to 13).entries.associate { el(it.key) to it.value } + mapOf(O.BAL to 60, O.FXP to 61, O.PART + 2 to 62, O.PART + 1 to 63, O.PART to 64) }

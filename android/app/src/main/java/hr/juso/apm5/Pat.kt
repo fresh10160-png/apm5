@@ -95,7 +95,7 @@ object Params {
             Prm("LOW FREQ", O.EQ, 4, 0x28) { T.hz(it) }, Prm("LOW", O.EQ + 1, 0x34, 0x4C, 64), Prm("MID FREQ", O.EQ + 2, 0x0E, 0x36) { T.hz(it) }, Prm("MID", O.EQ + 3, 0x34, 0x4C, 64), Prm("MID Q", O.EQ + 4, 10, 120) { "${it / 10}.${it % 10}" }, Prm("HIGH FREQ", O.EQ + 5, 0x1C, 0x3A) { T.hz(it) }, Prm("HIGH", O.EQ + 6, 0x34, 0x4C, 64))),
         Group("EFFECT", listOf(fx, fxp, wet)),
         Group("TRACKS", (0..3).flatMap { t -> val n = if (t == 0) "SYNTH" else "RHYTHM $t"; PARTS[t].take(if (t == 0) 3 else 5).map { q -> Prm((if (t == 0) "SYN " else "R$t ") + q.name, q.at, q.lo, q.hi, q.mid, fmt = q.fmt) } }),
-        Group("PLAY", listOf(bpm, swing, beat, gate, rev)))
+        Group("PLAY", listOf(bpm, swing, beat, gate, rev)), Group("UTILITY", emptyList()))
     /** VCO 1's list of waves depends on SYNC. */
     fun opts(q: Prm, p: ByteArray): Array<String>? = if (q === wave1 && p[el(0x0F)].toInt() == 0) T.WAVE1 else q.opts
     fun text(q: Prm, p: ByteArray): String { val v = q.get(p); val o = opts(q, p); return if (o != null) o.getOrElse(v - q.lo) { "?" } else q.text(v) }

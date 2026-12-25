@@ -1,5 +1,9 @@
 # APM-5
 
+> **Version 0.4.0 is a test version.** It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet.
+> Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. Before it: [0.3.3](https://fresh10160-png.github.io/apm5/app/APM-5-0.3.3.apk), with [its firmware](https://fresh10160-png.github.io/apm5/firmware/apm-5-0.3.3.fwsc).
+> Please report what goes wrong in the [issues](https://github.com/fresh10160-png/apm5/issues).
+
 [![APM-5: the front panel on a phone, the FM-1's screen beside it. Watch the film, 27 seconds](site/img/film-play.jpg)](https://fresh10160-png.github.io/apm5/#watch)
 
 An analog-modelling groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound

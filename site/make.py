@@ -15,7 +15,7 @@ def once(s, a, b, n=1):
     return s.replace(a, b)
 subprocess.run([sys.executable, str(ROOT / "base/tools/make_site.py"), str(ROOT / "app"), str(ROOT / f"app/build/apm-5-{version}.fwsc"), version, str(out)], check=True)
 shutil.rmtree(out / "emu/o2", ignore_errors=True)
-(out / "app").mkdir(); name = f"APM-5-{version}.apk"; shutil.copy(apk, out / "app" / name); shutil.copy(demo, out / "app/demo.mp3"); shutil.copy(film, out / "app/apm-5.mp4"); shutil.copytree(HERE / "img", out / "img")
+(out / "app").mkdir(); name = apk.name; shutil.copy(apk, out / "app" / name); shutil.copy(demo, out / "app/demo.mp3"); shutil.copy(film, out / "app/apm-5.mp4"); shutil.copytree(HERE / "img", out / "img")
 val = {"TESTED": TESTED, "VERSION": version, "PKG": f"apm-5-{version}.fwsc", "APK": name, "APKSIZE": str(round(apk.stat().st_size / 1024)), "APKSHA": hashlib.sha256(apk.read_bytes()).hexdigest(), "REPO": "https://github.com/fresh10160-png/apm5", "SITE": "https://fresh10160-png.github.io/apm5/", "DEMO": json.dumps(json.loads(read("demo.json"))), "MARK": MARK}
 def fill(s):
     for k, v in val.items(): s = s.replace("{{" + k + "}}", v)

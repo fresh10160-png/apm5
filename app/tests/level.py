@@ -32,10 +32,10 @@ for n, b in M.PATS:
     lr, sr = loud(r), small(r)
     for _ in range(7 if bs else 3):
         if bs:                           # neither buried nor burying the melody
-            lb = loud(rend(b, 7)); d = max(min(.6 * (-2.2 - lows(b, rend(b, 0))), -16.5 - lb), -20 - lb); b[PV + 15] = min(127, max(20, round(b[PV + 15] * 10 ** (d / 40))))
+            lb = loud(rend(b, 7)); d = max(min(.6 * (-0.8 - lows(b, rend(b, 0))), -14.8 - lb), -18.5 - lb); b[PV + 15] = min(127, max(20, round(b[PV + 15] * 10 ** (d / 40))))
         x = rend(b, SM); ls, ss = loud(x), small(x)
         if lr < -30: g = -15.5 - ls              # hardly any rhythm: the synth is the pattern
-        else: g = lr + .3 - ls; g = max(min(g, sr + 3 - ss), g - 3); g = max(min(g, -14.5 - ls), -20 - ls)
+        else: g = lr + (-.2 if bs else .3) - ls; g = max(min(g, sr + 3 - ss), g - 3); g = max(min(g, -14.5 - ls), -20 - ls)
         g = min(g, -13.5 - heavy(x))
         if bs: g = max(g, -19.5 - loud(rend(b, 14)))
         if abs(g) < .3 and not bs: break

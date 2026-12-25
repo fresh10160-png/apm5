@@ -836,6 +836,7 @@ static struct {
 } fx;
 static inline int16_t f2s(float x) { return (int16_t)(int32_t)(fm_clampf(x, -1.0f, 1.0f) * 32767.0f); }
 
+#include "room.h"
 static void fx_delay(const float *il, const float *ir, float *ol, float *or_, uint32_t var)
 {
     /* kept at half the rate: 1.5 s in stereo, 3 s in mono; longer than that, half the time */
@@ -1090,7 +1091,7 @@ static struct {
 static void click(int first) { sq.cl_ph = 0.0f; sq.cl_a = first ? 0.5f : 0.3f; sq.cl_inc = (first ? 1760.0f : 1320.0f) / SR; }
 volatile uint32_t eng_mo[32], eng_mo_w; uint32_t eng_mo_r;
 static void mo(uint32_t t, uint32_t n, uint32_t v) { if (eng_mo_w - eng_mo_r < 32u) { eng_mo[eng_mo_w & 31u] = t << 16 | (n & 127u) << 8 | (v & 127u); eng_mo_w++; } }
-int32_t *eng_usb; float eng_usb_gain = 0.5f;
+int32_t *eng_usb; float eng_usb_gain = 0.5f; uint8_t eng_dry;
 #define TPS (SR / CT)                    /* ticks a second */
 void eng_play(int on) { if (on) sq.start = 1; else sq.stop = 1; }
 void eng_top(void) { sq.top = 1; }
@@ -1534,6 +1535,7 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
             sq.cl_ph += sq.cl_inc; if (sq.cl_ph >= 1.0f) sq.cl_ph -= 1.0f;
             sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
+        if (!eng_dry) { for (i = 0; i < CT; i++) syn[i] *= sl > sr_ ? sl : sr_; room_tick(syn, ol, or_, CT, 0.30f, L[E_DSW] ? 0.13f : 0.22f); }
         out_run(&out, ol, or_, CT, ROOM);
         for (i = 0; i < CT; i++) {
             SM(gm, gt, 0.004f);

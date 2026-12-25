@@ -89,6 +89,7 @@ void feg_param_set(pat_t *p, uint32_t id, int32_t v);
 extern volatile uint8_t eng_roll_n;      /* retrigger & roll: 0 off, else 1, 2 or 4 steps */
 extern volatile uint32_t eng_mo[32], eng_mo_w;   /* the notes the pattern plays: track << 16 | note << 8 | velocity (0: off) */
 extern uint32_t eng_mo_r;
+extern uint8_t eng_dry;                  /* 1: without the room and the spread (dsp/room.h) */
 extern int32_t *eng_usb; extern float eng_usb_gain;   /* the cable's own copy of the next render, at this level, its peaks left whole */
 extern volatile uint8_t eng_clock_out;   /* the render counted a clock tick to send: taken by the platform side */
 extern int16_t eng_scope[128];           /* the synth bus lately, for the screen */

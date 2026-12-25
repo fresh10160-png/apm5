@@ -12,15 +12,15 @@
 enum { K_NONE, K_EL, K_EL2, K_PAT, K_PART, K_FX, K_BPM, K_GATE, K_MTX, K_SET };
 enum { F_NUM, F_SGN, F_SG2, F_RES, F_WAVE1, F_WAVE2, F_LFO, F_SRC, F_FM2, F_PWS, F_SYNC, F_VSW, F_FT, F_KEY, F_ON, F_AMP, F_HZ,
        F_FXT, F_PAN, F_MS, F_MP, F_FEG, F_LEN, F_LOOP, F_TRIG, F_BPM, F_PCT, F_FMA, F_DW, F_GAIN, F_POR, F_EQG, F_OCT, F_Q, F_DIR,
-       F_ROLL, F_TRK, F_SPK, F_ASG, F_SW, F_MET, F_RTYP, F_CLK, F_MCT, F_CCIO, F_OFF, F_MCH, F_USB };
+       F_ROLL, F_TRK, F_SPK, F_ASG, F_SW, F_MET, F_RTYP, F_CLK, F_MCT, F_CCIO, F_OFF, F_MCH, F_USB, F_ROOM };
 typedef struct { const char *nm; uint8_t kind; uint16_t at; uint8_t lo; uint16_t hi; uint8_t fmt, feg; } prm_t;
 #define EL(n, a, lo, hi, f, g) {n, K_EL, a, lo, hi, f, g}
 #define E7(n, a, f, g) {n, K_EL, a, 0, 127, f, g}
 #define PO(m) ((uint16_t)__builtin_offsetof(pat_t, m))
 #define PT(n, m, lo, hi, f) {n, K_PAT, PO(m), lo, hi, f, 0}
 static struct { uint32_t magic; uint8_t speaker, vel, sync_out, metro, roll, protect, clk, mctl;   /* these twelve bytes as 0.1 kept them */
-                uint8_t ccio, notes, ch[4], usb, rsv[5]; } set;
-enum { SET_SPK, SET_VEL, SET_CLKO, SET_LEAD, SET_ROLL, SET_PROT, SET_CLK, SET_MCTL, SET_CC, SET_NOTES, SET_CH, SET_USB = SET_CH + 4 };
+                uint8_t ccio, notes, ch[4], usb, room, rsv[4]; } set;
+enum { SET_SPK, SET_VEL, SET_CLKO, SET_LEAD, SET_ROLL, SET_PROT, SET_CLK, SET_MCTL, SET_CC, SET_NOTES, SET_CH, SET_USB = SET_CH + 4, SET_ROOM };
 static uint8_t cur_trk;                  /* the track the panel is on: 0 the synth, 1..3 */
 
 static const prm_t PRM[] = {
@@ -60,7 +60,7 @@ static const prm_t PRM[] = {
     /* 112 global */
     {"BPM", K_BPM, 0, 0, 0, F_BPM, 0}, PT("SWING", swing, 50, 83, F_PCT), PT("BEAT", beat, 8, 16, F_NUM), {"GATE", K_GATE, 0, 1, 200, F_PCT, 0},
     PT("PLAY", reverse, 0, 1, F_DIR), {"CLK OUT", K_SET, 2, 0, 1, F_ON, 0}, {"SPEAKER", K_SET, 0, 0, 2, F_SPK, 0}, {"TOUCH", K_SET, 1, 0, 127, F_SW, 0},
-    {"CUT R1", K_PART, 1 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R2", K_PART, 2 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R3", K_PART, 3 * 8 + M_CUT, 0, 127, F_SGN, 0}, {0, 0, 0, 0, 0, 0, 0},
+    {"CUT R1", K_PART, 1 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R2", K_PART, 2 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R3", K_PART, 3 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"ROOM", K_SET, SET_ROOM, 0, 1, F_ROOM, 0},
     {"RES R1", K_PART, 1 * 8 + M_RES, 0, 127, F_SGN, 0}, {"RES R2", K_PART, 2 * 8 + M_RES, 0, 127, F_SGN, 0}, {"RES R3", K_PART, 3 * 8 + M_RES, 0, 127, F_SGN, 0}, {0, 0, 0, 0, 0, 0, 0},
     {"PAN R1", K_PART, 1 * 8 + M_PAN, 0, 127, F_PAN, 0}, {"PAN R2", K_PART, 2 * 8 + M_PAN, 0, 127, F_PAN, 0}, {"PAN R3", K_PART, 3 * 8 + M_PAN, 0, 127, F_PAN, 0}, {0, 0, 0, 0, 0, 0, 0},
     /* 132 Free EG */
@@ -553,6 +553,7 @@ static void prm_text(const prm_t *q, int32_t v, char *b)
     case F_MCT: PICK("ON", "OUT", "IN", "OFF"); break;
     case F_CCIO: PICK("NORM", "ALL"); break;
     case F_USB: PICK("FULL", "-6 DB"); break;
+    case F_ROOM: PICK("ON", "OFF"); break;
     case F_OFF: PICK("ON", "OFF"); break;
     case F_MCH: if (v > 16) cat(b, "OFF"); else itoa_(v, b); break;
     case F_MET: PICK("1 BAR", "2 BARS", "OFF"); break;
@@ -1186,7 +1187,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     host_t24 += n * 24000u / 441u * 10u;
 #endif
     midi_in();
-    eng_usb = cap; eng_usb_gain = set.usb == 1u ? 0.5f : 1.0f;
+    eng_usb = cap; eng_usb_gain = set.usb == 1u ? 0.5f : 1.0f; eng_dry = set.room;
     eng_render(lr, n, master_q12);
     eng_usb = 0;
     if ((EV.playing && !EV.lead) != was) {   /* told to whoever follows us */

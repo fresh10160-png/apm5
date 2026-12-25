@@ -63,6 +63,8 @@ button:disabled { opacity: .55; cursor: default; }
 [hidden] { display: none !important; }
 @media (max-width: 36rem) { .head { gap: 14px; } .led { padding: 9px 10px; } .filter canvas { max-width: 17rem; margin: 0 auto; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+/* a version not yet tried on the real thing says so first */
+.test { border: 2px solid currentColor; border-radius: 6px; padding: 12px 16px; margin: 0 0 24px; max-width: 60ch; }
 
 header .wrap { padding-top: 14px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
@@ -94,11 +96,12 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
 <header><div class="wrap">
   <div class="top"><a class="half" href="#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="https://github.com/fresh10160-png/apm5">Source</a></div>
   <div class="front">
-    <div class="head" role="img" aria-label="APM-5, version 0.3.3"><div class="led" id="led"></div><div class="name"><span id="nm">APM-5</span><small id="vs"><i>VERSION</i>0.3.3</small></div></div>
+    <div class="head" role="img" aria-label="APM-5, version 0.4.0"><div class="led" id="led"></div><div class="name"><span id="nm">APM-5</span><small id="vs"><i>VERSION</i>0.4.0</small></div></div>
     <div class="filter" aria-hidden="true"><b>FILTER</b><div><canvas id="k1"></canvas></div></div>
   </div>
   <h1>An analog-modelling groovebox in two halves</h1>
   <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. The version before it: <a href="app/APM-5-0.3.3.apk">app 0.3.3</a>, <a href="firmware/apm-5-0.3.3.fwsc">firmware 0.3.3</a>. Tell us what goes wrong: <a href="https://github.com/fresh10160-png/apm5/issues">issues</a>.</p>
   <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
   <img class="hero" src="img/apm-5.jpg" width="1600" height="1091" alt="APM-5, FM-1 plus phone: the front panel on a phone and the FM-1's screen beside it, lit in the dark">
 </div></header>
@@ -113,11 +116,14 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
   <section class="sec" id="watch"><h2 class="tag">Watch</h2>
     <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/apm-5.mp4"></video>
     <p class="small">Twenty-seven seconds. All of the music is APM-5. Both screens are its own, filmed in the simulator.</p>
+    <h3 style="margin:26px 0 10px;font-size:22px">Live Wire: acid techno, from an empty pattern</h3>
+    <video class="film" style="max-width:46rem" controls playsinline preload="none" poster="https://ungiftedkids.github.io/img/apm-5.jpg" width="1280" height="720" src="https://ungiftedkids.github.io/video/apm-5-tutorial.mp4"></video>
+    <p class="small">Seven steps in 70 seconds: drums, an acid line, its accents and slides, two Scenes, then the long rise and the drop.</p>
   </section>
   <section class="sec"><h2 class="tag">Put it together</h2>
     <div class="steps">
       <div><h3><span class="num" style="color:var(--orange)">1</span> Firmware</h3><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div>
-      <div><h3><span class="num" style="color:var(--orange)">2</span> App</h3><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.3.3.apk" download>Download the app</a></div>
+      <div><h3><span class="num" style="color:var(--orange)">2</span> App</h3><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.4.0.apk" download>Download the app</a></div>
       <div><h3><span class="num" style="color:var(--orange)">3</span> Cable</h3><p>Close the installer's tab, join the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div>
     </div>
   </section>
@@ -138,19 +144,21 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
     <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
     <dt>Estimated</dt><dd>The filter's exact curve and frequencies, the distortion and the sound of the effects. No AN200 was at hand.</dd>
     <dt>Not Yamaha's</dt><dd>None of its samples, patterns or code are in it. The bass drums and plucked basses are <a href="https://github.com/fresh10160-png/apm5/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 64 patterns its own.</dd>
-    <dt>Tested</dt><dd>In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Earlier versions have been played on a real FM-1 and phone; 0.3.3 has not been confirmed there yet.</dd>
+    <dt>Tested</dt><dd>In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Earlier versions have been played on a real FM-1 and phone; 0.4.0 has not been confirmed there yet.</dd>
   </dl></section>
   <section class="sec" id="halfbox"><h2 class="half big" style="padding-top:22px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</h2>
     <p>Old grooveboxes, rebuilt as two halves. The FM-1 is one half of the box: the sound, the keys, four knobs. The phone is the other: the whole front panel, as the original had it. Free, open, one box at a time.</p>
     <div class="boxes">
       <a href="#led"><b>APM-5</b><span class="small">After the Yamaha AN200 of 2001. You are here.</span></a>
       <a href="https://fresh10160-png.github.io/triode/"><b>TRIODE</b><span class="small">After the Korg EMX-1 of 2003</span></a>
+      <a href="https://fresh10160-png.github.io/next-8/"><b>NEXT-8</b><span class="small">After the Roland MC-303 of 1996. A test version.</span></a>
     </div>
+    <p style="margin-top:20px">They live in <a href="https://ungiftedkids.github.io/">fresh's playground for ungifted kids</a>, with a wavetable synth and a tape recorder.</p>
   </section>
 </main>
 <footer><div class="wrap">
-  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.3.3.fwsc">apm-5-0.3.3.fwsc</a></nav>
-  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, DX200, Korg, EMX-1, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.4.0.fwsc">apm-5-0.4.0.fwsc</a></nav>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, DX200, Korg, EMX-1, Roland, MC-303, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
 </div></footer>
 <script>
 /* the panel's parts: the LED window, two knobs with their orange arcs, the pads. SPDX-License-Identifier: MPL-2.0 */
@@ -179,9 +187,9 @@ function steps(el) { el.innerHTML = Array(4).fill("<div>" + '<i class="pad"></i>
 
 const $ = i => document.getElementById(i), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* the start, as on the FM-1: the segments' test, numbers running, the name letter by letter while the filter opens */
-const k1 = knobs($("k1"), "img/"); leds($("led"), "0.3.3"); k1(.72, .55);
+const k1 = knobs($("k1"), "img/"); leds($("led"), "0.4.0"); k1(.72, .55);
 if (!still) { const nm = $("nm"), vs = $("vs"); let n = 0; nm.textContent = "\u00a0"; vs.style.visibility = "hidden"; leds($("led"), "8.8.8.8."); k1(0, 0);
-  const t = setInterval(() => { n++; const u = Math.min(1, n / 18), e = 1 - (1 - u) ** 3; k1(.72 * e, .55 * e); nm.textContent = "APM-5".slice(0, Math.max(0, n >> 1) - 1) || "\u00a0"; if (n > 3 && n < 14) leds($("led"), String(1000 + n * 7919 % 9000)); if (n === 14) { leds($("led"), "0.3.3"); vs.style.visibility = ""; } if (n >= 18) clearInterval(t); }, 75); }
+  const t = setInterval(() => { n++; const u = Math.min(1, n / 18), e = 1 - (1 - u) ** 3; k1(.72 * e, .55 * e); nm.textContent = "APM-5".slice(0, Math.max(0, n >> 1) - 1) || "\u00a0"; if (n > 3 && n < 14) leds($("led"), String(1000 + n * 7919 % 9000)); if (n === 14) { leds($("led"), "0.4.0"); vs.style.visibility = ""; } if (n >= 18) clearInterval(t); }, 75); }
 /* twelve patterns, twelve pads; the knobs stand where the pattern's Scenes have them at that moment */
 const D = [["P.001", "ACID LOW", 124, 0, 8.435, 1.935, 0.37, 0.52, 0.754, 0.877], ["P.025", "OPEN ROAD", 138, 8.435, 7.616, 1.739, 0.677, 0.929, 0.193, 0.193], ["P.005", "DUSTY 88", 88, 16.051, 8.916, 2.727, 0.614, 0.661, 0.105, 0.105], ["P.042", "REESE", 174, 24.967, 6.159, 1.379, 0.488, 0.661, 0.263, 0.544], ["P.011", "IRON LINE", 132, 31.126, 8.005, 1.818, 0.52, 0.677, 0.526, 0.632], ["P.028", "PLUCK SIDE", 126, 39.131, 8.249, 1.905, 0.425, 0.677, 0.368, 0.368], ["P.039", "HORN SECT", 142, 47.38, 7.407, 1.69, 0.457, 0.661, 0.14, 0.14], ["P.019", "FEG RIDER", 126, 54.787, 8.249, 1.905, 0.236, 0.63, 0.649, 0.649], ["P.033", "GLASS STEP", 134, 63.036, 7.825, 1.791, 0.929, 0.929, 0.105, 0.105], ["P.045", "BLOCK ROCK", 112, 70.861, 9.271, 2.143, 0.614, 0.819, 0.333, 0.544], ["P.051", "DUB CHORD", 121, 80.132, 8.644, 1.983, 0.488, 0.677, 0.281, 0.491], ["P.064", "END TITLES", 100, 88.776, 7.802, 2.4, 0.567, 0.787, 0.246, 0.246]], a = $("audio"), pads = [], k2 = knobs($("k2"), "img/"); let cur = -1;
 const show = () => { const d = D[cur]; leds($("led2"), d ? d[0] : "----"); $("nm2").textContent = d ? d[1] : "PRESS A PAD"; $("bp2").innerHTML = d ? "<i>BPM</i>" + d[2] + ".0" : "TO HEAR IT"; $("now").setAttribute("aria-label", d ? "Playing " + d[1] : "No pattern playing"); if (!d) k2(.3, .3); pads.forEach((k, i) => { k.classList.toggle("on", i === cur); k.setAttribute("aria-pressed", i === cur); }); };

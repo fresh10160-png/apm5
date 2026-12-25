@@ -144,7 +144,7 @@ static void pat_name(int32_t n, char *b)
     itoa_(n, t); cat(b, t);
 }
 static int slot_ok(uint32_t at, uint32_t magic, uint32_t n);
-static int user_ok(uint32_t s) { return slot_ok(USER_AT(s), PAT_MAGIC, sizeof(pat_t)); }
+static int user_ok(uint32_t s) { return s < NUSER && slot_ok(USER_AT(s), PAT_MAGIC, sizeof(pat_t)); }
 static void pat_read(int32_t n, pat_t *p)
 {
     if (n < (int32_t)NFACT) {            /* a factory pattern: what differs from the default */
@@ -824,7 +824,7 @@ static void pat_sane(pat_t *p)           /* whatever came in, nothing outside it
 /* ----------------------------------------------------------------- the phone --- */
 /* The APM-5 app and the FM-1 as one instrument: F0 7D 41 50 cmd .. F7. The phone holds the same pattern, byte for byte
  * (pat_t); whatever changes it here, a knob, a Scene, a recording, the app sees, and the other way round. PROTOCOL.md */
-#define PH_VER 4u                        /* 4: U.001 .. U.050 lie elsewhere in the flash than before (app.h USER_AT) */
+#define PH_VER 4u                        /* 4: 36 user patterns, and what is saved lies elsewhere in the flash (app.h) */
 static uint32_t phone;                   /* the USB session the app said hello in */
 #define SONG_O ((uint32_t)sizeof(pat_t)) /* after the pattern, the Song in hand and Pattern Select's keys, in the same way */
 #define KEYS_O (SONG_O + NMEAS * W_N)
@@ -917,7 +917,8 @@ static void ph_run(uint32_t from, uint32_t n)   /* pattern bytes to the app: eac
     if (!ph_send(f, k)) for (i = 0; i < n; i++) told[from + i] = (uint8_t)~told[from + i];   /* next time */
 }
 static struct { uint32_t n, at, len; uint8_t on; } dump;   /* a saved pattern or Song on its way to the phone */
-static uint32_t slot_at(uint32_t n) { return n < NUSER ? USER_AT(n) : SONG_AT + (n - NUSER) * 2048u; }
+static int slot_is(uint32_t n) { return n < NUSER || n - SONG_1 < NSONG; }
+static uint32_t slot_at(uint32_t n) { return n < SONG_1 ? USER_AT(n) : SONG_AT + (n - SONG_1) * 2048u; }
 static void dump_tick(void)
 {
     uint8_t f[180];
@@ -936,7 +937,7 @@ static void dump_tick(void)
 static int slot_write(uint32_t n)        /* what was staged into a slot; a pattern put right first */
 {
     if (set.protect) return -2;
-    if (n >= NUSER) return slot_save(slot_at(n), SONG_MAGIC, bulk + 4, SONG_SZ);
+    if (n >= SONG_1) return slot_save(slot_at(n), SONG_MAGIC, bulk + 4, SONG_SZ);
     { uint32_t i; for (i = 0; i < sizeof tmpp; i++) ((uint8_t *)&tmpp)[i] = bulk[i]; }
     pat_sane(&tmpp);
     return slot_save(slot_at(n), PAT_MAGIC, (const uint8_t *)&tmpp + 4, sizeof tmpp);
@@ -1072,18 +1073,18 @@ static void phone_in(const uint8_t *p, uint32_t n)
     case 0x28: if (v < 3u) { set.metro = (uint8_t)v; plat_store_save(OBJ_SETTINGS, &set, sizeof set); } break;
     case 0x29: eng_half(v & 1u); break;
     case 0x2B:                           /* a saved slot as it is: 0..127 patterns, then the Songs */
-        if (n > 2u && v2 < NUSER + NSONG) { dump.n = v2; dump.at = 0; dump.len = v2 < NUSER ? (user_ok(v2) ? sizeof(pat_t) : 0u) : (slot_ok(slot_at(v2), SONG_MAGIC, SONG_SZ) ? SONG_SZ : 0u); dump.on = 1; }
+        if (n > 2u && slot_is(v2)) { dump.n = v2; dump.at = 0; dump.len = v2 < NUSER ? (user_ok(v2) ? sizeof(pat_t) : 0u) : (slot_ok(slot_at(v2), SONG_MAGIC, SONG_SZ) ? SONG_SZ : 0u); dump.on = 1; }
         break;
     case 0x2C:                           /* bytes for one, staged */
         for (i = 0; 3u + 2u * i + 1u < n; i++) if (v2 + i < 2044u) bulk[v2 + i] = (uint8_t)((p[3u + 2u * i] & 1u) << 7 | (p[4u + 2u * i] & 127u));
         break;
     case 0x2D:                           /* and into its place */
-        if (n > 2u && v2 < NUSER + NSONG) {
+        if (n > 2u && slot_is(v2)) {
             uint8_t o[10];
             uint32_t k = ph_head(o, 6);
             o[k++] = (uint8_t)(v2 >> 7); o[k++] = (uint8_t)(v2 & 127u); o[k++] = slot_write(v2) ? 0u : 1u; o[k++] = 0xF7;
             plat_sysex_send(o, k);
-            if (v2 == NUSER + sg.n && !sg.run) song_read(sg.n);
+            if (v2 == SONG_1 + sg.n && !sg.run) song_read(sg.n);
             app_say("RESTORED", v2 < NUSER ? "PATTERNS" : "SONGS");
         }
         break;

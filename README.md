@@ -14,7 +14,7 @@ It follows Yamaha's AN200 of 2001 as its manuals describe it.
 
 - Five analog-modelled voices, three rhythm tracks, sixteen steps, two Scenes to morph between, a four-track Free EG
 - What you touch on the phone is under the FM-1's four knobs, and what you turn there moves on the phone
-- 64 factory patterns, 128 of your own; the voice, steps or rhythm of any of them copied into yours
+- 64 factory patterns, 36 of your own on the FM-1 and as many as you like on the phone; the voice, steps or rhythm of any of them copied into yours
 - The synth's sound, or a rhythm track's, chosen by itself
 - Pattern Select from the pads, Roll, ten Songs of 256 measures
 - Thirteen effects, distortion, a three-band EQ
@@ -39,7 +39,7 @@ It follows Yamaha's AN200 of 2001 as its manuals describe it.
 In fm1-base's simulator and on [fm1-emu](https://github.com/joakimeriksson/fm1-emu)'s emulation of the chip at 360 MHz: 21 % load with five
 voices held over a playing pattern, no late blocks. The installer's page put it on an emulated FM-1 over SCAN-8, DCO-8 and an
 earlier APM-5, through the update loader's own code. The app runs its tests against this firmware in the simulator. Earlier
-versions have been played on a real FM-1 and phone; 0.3.3 has not been confirmed there yet, and none beside an AN200.
+versions have been played on a real FM-1 and phone; 0.4.0 has not been confirmed there yet, and none beside an AN200.
 
 - Measured: the rhythm sounds, on Legowelt's single hits of the DX200, which has the same ones ([archive.org](https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples)), and on P. J. Drongowski's recordings of an AN200 ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)).
 - Fitted to how 192 of Yamaha's AN1x voices are set: envelope times, LFO speeds, FM strength, resonance.

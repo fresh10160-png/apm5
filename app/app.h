@@ -16,12 +16,13 @@ int app_sysex(const uint8_t *p, uint32_t n);
 #define APP_USB_CAPTURE
 const int32_t *app_usb_capture(const int32_t *lr, uint32_t n);
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xFC000u, 0xDC000u}
-/* the 128 user patterns, 2 KB each: the sounds have the flash up to 0xB0000 (fm1.toml), so U.051 .. U.128 lie where they always did, 0xB0000 .. 0xD6FFF,
- * U.001 .. U.046 at 0xE5000 .. 0xFBFFF and U.047 .. U.050 at 0xDE000 .. 0xDFFFF */
-#define USER_AT(s) ((s) < 46u ? 0xE5000u + (s) * 2048u : (s) < 50u ? 0xDE000u + ((s) - 46u) * 2048u : 0x97000u + (s) * 2048u)
-#define NUSER 128u
-#define SONG_AT 0xD7000u                 /* the ten Songs, 2 KB each, to 0xDC000 */
+#define APP_STORE_MAP {0xFC000u, 0xDE000u}
+/* sound goes first: the program and its sounds have the flash up to 0xDE000 (fm1.toml). What is saved lies behind them, 2 KB each:
+ * the ten Songs from 0xE5000, the 36 user patterns from 0xEA000, to 0xFC000. More patterns than that live on the phone */
+#define NUSER 36u
+#define USER_AT(s) (0xEA000u + (s) * 2048u)
+#define SONG_AT 0xE5000u
+#define SONG_1 128u                      /* the first Song's number on the wire, behind room for 128 patterns, as ever */
 #define NSONG 10u
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

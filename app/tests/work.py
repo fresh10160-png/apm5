@@ -41,7 +41,7 @@ f.slots = []; p3 = slot(3, 1420); ok(f'a pattern read {len(p3)}', len(p3) == 142
 def put(n, d):
     for i in range(0, len(d), 80): f.tx(0x2C, i >> 7, i & 127, *[x for w in d[i:i + 80] for x in (w >> 7, w & 127)]); f.run(10)
     f.tx(0x2D, n >> 7, n & 127); f.run(300)
-q = bytearray(p3); q[4:14] = b'FROM FILE '; q[EL + 0x17] = 99; put(77, q); f.tx(0x18, (NF + 77) >> 7, (NF + 77) & 127, 1); f.run(80); b = slot(77, 1420); ok('a pattern written, put right', f.done[-1] == (77, 1) and f.names[NF + 77][1] == 'FROM FILE ' and b[EL + 0x17] < 7 and b[243:651] == p3[243:651])
+q = bytearray(p3); q[4:14] = b'FROM FILE '; q[EL + 0x17] = 99; put(27, q); f.tx(0x18, (NF + 27) >> 7, (NF + 27) & 127, 1); f.run(80); b = slot(27, 1420); ok('a pattern written, put right', f.done[-1] == (27, 1) and f.names[NF + 27][1] == 'FROM FILE ' and b[EL + 0x17] < 7 and b[243:651] == p3[243:651])
 g = bytearray(sg); g[4] = 9; put(137, g); f.tx(0x21, 9); f.run(400); ok('a Song written', f.done[-1] == (137, 1) and f.pat[1420] == 9)
-f.tx(0x2E, 5, 1); f.run(50); put(78, q); ok('not when protected', f.done[-1] == (78, 0)); f.tx(0x2E, 5, 0); f.run(50)
+f.tx(0x2E, 5, 1); f.run(50); put(28, q); ok('not when protected', f.done[-1] == (28, 0)); f.tx(0x2E, 5, 0); f.run(50)
 sys.exit(ok.bad)

@@ -30,7 +30,7 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     /** the pattern last seen, until the FM-1 is on the cable */
     @Synchronized fun seen(d: ByteArray) { if (d.size >= O.SIZE) { d.copyInto(pat, 0, 0, O.SIZE); orig = pat.copyOf() } }
     val names = arrayOfNulls<String>(NPAT); val used = BooleanArray(NPAT)
-    val fact get() = status?.fact ?: 64; val npat get() = minOf(fact + 128, NPAT); val old get() = status?.whole == false     // the FM-1 has an earlier APM-5
+    val fact get() = status?.fact ?: 64; val nuser get() = if ((status?.version ?: 4) < 4) 128 else 36; val npat get() = minOf(fact + nuser, NPAT); val old get() = status?.whole == false     // the FM-1 has an earlier APM-5
     private val mem get() = if (old) O.SIZE else O.MEM
     fun nameOf(n: Int) = Pattern.patName(n, fact)
     var connected = false; private set        // the FM-1 has answered
@@ -72,12 +72,12 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     fun transpose(n: Int) = cmd(0x2A, n + 64)
     fun setup(i: Int, v: Int) = cmd(0x2E, i, v)
 
-    // --- everything saved, out of the FM-1 and back into it: slots 0..127 the user's patterns, 128..137 the Songs
+    // --- everything saved, out of the FM-1 and back into it: slots 0.. the user's patterns (36; 128 before 0.4), 128..137 the Songs
     private class Job(val slots: List<Int>, val data: Map<Int, ByteArray>?, val end: (Map<Int, ByteArray>?) -> Unit) { var k = 0; var at = 0; var wait = 0L; var tries = 0; val got = LinkedHashMap<Int, ByteArray>(); var buf = ByteArray(0) }
     private var job: Job? = null
     /** how far, in percent; -1 nothing of the kind going on */
     val progress get() = job?.let { it.k * 100 / it.slots.size.coerceAtLeast(1) } ?: -1
-    @Synchronized fun readAll(end: (Map<Int, ByteArray>?) -> Unit) { if (job == null && live && !old) job = Job((0..127).filter { used[fact + it] } + (128..137), null, end) }
+    @Synchronized fun readAll(end: (Map<Int, ByteArray>?) -> Unit) { if (job == null && live && !old) job = Job((0 until nuser).filter { used[fact + it] } + (128..137), null, end) }
     /** the ones that got there come back; fewer than asked for when the FM-1 refuses */
     @Synchronized fun writeAll(m: Map<Int, ByteArray>, end: (Map<Int, ByteArray>?) -> Unit) { if (job == null && live && !old && m.isNotEmpty()) job = Job(m.keys.toList(), m, end) }
     private fun work(t: Long) { val j = job ?: return

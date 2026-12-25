@@ -22,7 +22,7 @@ own patterns; mute it, or put another sound on its steps. The 64 factory pattern
 1. Pick a pattern and press PLAY.
 2. Like the drums but not the synth? Change only its sound: the SOUND window over the VCOs on the phone, or HOME held and PRESETS turned on the FM-1. PATTERNS also takes only the steps or the rhythm out of another pattern. You hear it at once; the rest stays.
 3. Turn knobs, change steps, store two Scenes to slide between.
-4. Save it as one of the 128 user patterns.
+4. Save it as one of the 36 user patterns, or on the phone.
 5. Line patterns up live with Pattern Select, or write them into a Song.
 
 ## FM-1 and phone together
@@ -59,11 +59,21 @@ OPEN A FILE on the PATTERNS page reads what you have on the phone:
 - **MIDI files of patterns** with the synth on channel 1 and the rhythm tracks on 2 to 4, as an AN200 plays them out: notes, velocity, gate, drum pitch, tempo and swing go into the steps, one entry for each different bar. The sound in hand stays, as MIDI notes hold none.
 - **A zip** of any of these.
 
-Tap one entry to put it into the pattern in hand, or ALL INTO FREE USER PATTERNS to save them one after another. Such files
+Tap one entry to put it into the pattern in hand, or ALL INTO FREE PLACES to save them one after another, what finds no place on the FM-1 on the phone. Such files
 belong to those who made them; keep them for yourself unless they let you pass them on.
 
 EXPORT, BACKUP writes the pattern in hand as an AN200 dump, or everything you have saved, patterns, Songs and Pattern Select
 keys, into one .syx. Open that file later to put it all back, each in its place.
+
+## The phone's own patterns
+
+The FM-1 keeps 36 user patterns: the rest of its memory belongs to the sounds. The phone keeps as many as you like. SAVE TO,
+ON THE PHONE puts the pattern in hand there; they stand in yellow behind U.036. A tap takes one, or only its voice, steps or
+rhythm; hold one to delete it.
+
+**Coming from APM-5 0.3**, which had 128: install the new app first and connect the FM-1 once, until it says that your
+patterns are kept. Then install 0.4 on the FM-1 and open the app again. It puts back 36 patterns, those your Songs and keys
+play first, and the Songs and keys with them; the others are on the phone. Without this step they are lost.
 
 ## Pattern Select
 
@@ -127,7 +137,7 @@ In ARP, REC alone does the same.
 
 ### Scenes and saving
 
-Hold SAVE and press OCT- or OCT+ to store the sound as Scene 1 or 2. Tap SAVE, choose U.001 to U.128 with PRESETS, name
+Hold SAVE and press OCT- or OCT+ to store the sound as Scene 1 or 2. Tap SAVE, choose U.001 to U.036 with PRESETS, name
 it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing another pattern drops them. PROTECT on the UTILITY
 page guards patterns and Songs from being saved over.
 

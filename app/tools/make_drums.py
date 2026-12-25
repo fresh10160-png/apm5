@@ -252,8 +252,10 @@ for i, (n, r, g, lo, fl) in FREE.items():
 from free_samples import METAL
 import logq
 for i, (n, r, g) in METAL.items(): S[i] = (resample_poly(load(n), SR // gcd(r, SR), r // gcd(r, SR)), r, S[i][2] * g, 0)
-# where a sound is noise, four bits put sand under it (12 dB below): these get six, on a logarithmic scale, 27 dB and more below and led under the sound's own spectrum
-SIX = set(range(51, 75)) | {76, 80, 81, 82, 83, 89, 91, 92, 93, 96, 102, 103}
+# four bits are good for a kick (30 to 50 dB) and put sand under all that is noise (12 dB): that gets eight, on a logarithmic scale, 38 dB at every
+# level, down into the last of a tail; or six, 27 dB, led under the sound's own spectrum
+EIGHT = {51, 52, 53, 54, 55, 56, 57, 58, 60, 61, 62, 63, 64, 65, 66, 67, 69, 71, 73, 90, 91, 92, 93, 94, 95, 97, 99, 106, 115, 118, 119}
+SIX = {59, 68, 70, 72, 74, 76, 80, 81, 82, 83, 89, 96, 102, 103, 104, 116, 120}
 
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767]
 IDX = [-1, -1, -1, -1, 2, 4, 6, 8]
@@ -284,7 +286,7 @@ for i in range(121):
     if len(S[i]) == 4: x, rate = S[i][:2]; k = gcd(rate, SR); y = x if i in LOOP else resample_poly(x, rate // k, SR // k); Y[i] = y / max(1e-9, np.abs(y).max()) * 30500
 order = sorted(Y, key=lambda i: len(Y[i])); CODE = {}
 def pcm(y): y = np.round(y).astype('<i2'); return bytes([255]) + y.tobytes(), y.astype(float)    # a wave of a few periods goes round clean, in 16 bits: 255 where the step size would be
-CODE.update({i: pcm(Y[i]) for i in order if i in LOOP and len(Y[i]) <= 1500}); CODE.update({i: (lambda q: (bytes([254]) + bytes(q[0]), q[1] * 32768.))(logq.enc(Y[i] / 32768., 6)) for i in order if i in SIX and i not in LOOP}); order = [i for i in order if i not in CODE]
+CODE.update({i: pcm(Y[i]) for i in order if i in LOOP and len(Y[i]) <= 1500}); CODE.update({i: (lambda q: (bytes([253 if i in EIGHT else 254]) + bytes(q[0]), q[1] * 32768.))(logq.enc(Y[i] / 32768., 8 if i in EIGHT else 6)) for i in order if i in SIX | EIGHT and i not in LOOP}); order = [i for i in order if i not in CODE]
 for k in range(0, len(order), 22): g = order[k:k + 22]; CODE.update(zip(g, adpcm([Y[i] for i in g])))   # the short ones together
 for i in range(121):
     e = S[i]

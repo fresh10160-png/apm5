@@ -10,6 +10,8 @@ and plays alone too, the phone is the front panel. The first of the HALFBOX seri
 **[Listen, watch, read](https://fresh10160-png.github.io/apm5/)** ·
 **[Try the FM-1 half in the browser](https://fresh10160-png.github.io/apm5/emu/)**
 
+[![Watch APM-5 for 27 seconds: FM-1 + phone = $0 groovebox](site/img/film-play.jpg)](https://fresh10160-png.github.io/apm5/#watch)
+
 It follows Yamaha's AN200 of 2001 as its manuals describe it.
 
 - Five analog-modelled voices, three rhythm tracks, sixteen steps, two Scenes to morph between, a four-track Free EG

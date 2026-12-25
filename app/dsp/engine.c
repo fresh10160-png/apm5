@@ -2,6 +2,7 @@
 /* The sound: oscillators, filter, envelopes, distortion, effects, and the sequencer that plays them. See engine.h.
  * What Yamaha documents (structure, ranges, tables, the sequencer's rules) is followed; the curves it does not give
  * (envelope times, the cutoff in Hz, LFO speeds) are ours and gathered in "curves" below, to be tuned by ear. */
+#include "hb.h"
 #include "engine.h"
 #include "plat.h"
 #include "fastmath.h"
@@ -732,7 +733,7 @@ static void drums_tick(void)
 }
 
 /* ------------------------------------------------ the synth's distortion and EQ --- */
-static struct { float px, lp1, lp2, dc, dcx, pre; } ds;
+static struct { float lp1, lp2, dc, dcx, pre, u1[HB_UP], u2[HB_UP], d1[HB_DN], d2[HB_DN]; } ds;
 static inline float shape(float x, uint32_t amp)
 {
     switch (amp) {
@@ -752,20 +753,23 @@ static void dist_tick(float *b)
     dr = (float)P.drive * 0.01f;
     dr = 1.0f + 45.0f * dr * dr;
     lv = (float)P.dlevel * 0.0105f / (1.0f + 0.25f * fm_log2f(dr) * 0.5f);
-    c = P.dlpf >= 60u ? 1.0f : 1.0f - fm_expf(-6.2831853f * fm_minf(table2_hz(P.dlpf), 16000.0f) / SR);
+    c = P.dlpf >= 60u ? 1.0f : 1.0f - fm_expf(-6.2831853f * fm_minf(table2_hz(P.dlpf), 16000.0f) / (4.0f * SR));
     dg = fm_minf(2.0f * w, 1.0f) * lv;
     w = fm_minf(2.0f - 2.0f * w, 1.0f);     /* D63 dry, D=W both, W63 distorted only */
-    for (i = 0; i < CT; i++) {              /* the shaper at twice the rate: half a sample between, then averaged */
-        float x = b[i], hx, y;
-        ds.pre += 0.012f * (x - ds.pre);    /* the lowest bass kept out of the drive */
-        hx = (x - 0.6f * ds.pre) * dr;
-        y = 0.5f * shape(0.5f * (hx + ds.px), P.amp) + 0.5f * shape(hx, P.amp);
-        ds.px = hx;
-        ds.lp1 += c * (y - ds.lp1);
-        ds.lp2 += c * (ds.lp1 - ds.lp2);
-        ds.dc = ds.lp2 - ds.dcx + 0.9985f * ds.dc;
-        ds.dcx = ds.lp2;
-        b[i] = w * x + dg * ds.dc;
+    {                                       /* all of it at four times the rate, the dry sound too: so both stay together */
+        float a[2u * CT], u[4u * CT], t[HB_DN + 4u * CT];
+        hb_up(ds.u1, b, CT, a, t); hb_up(ds.u2, a, 2u * CT, u, t);
+        for (i = 0; i < 4u * CT; i++) {
+            float x = u[i], y;
+            ds.pre += 0.003f * (x - ds.pre);    /* the lowest bass kept out of the drive */
+            y = shape((x - 0.6f * ds.pre) * dr, P.amp);
+            ds.lp1 += c * (y - ds.lp1);
+            ds.lp2 += c * (ds.lp1 - ds.lp2);
+            ds.dc = ds.lp2 - ds.dcx + 0.999625f * ds.dc;
+            ds.dcx = ds.lp2;
+            u[i] = w * x + dg * ds.dc;
+        }
+        hb_down(ds.d2, u, 2u * CT, a, t); hb_down(ds.d1, a, CT, b, t);
     }
 }
 typedef struct { float b0, b1, b2, a1, a2, z1, z2; } bq_t;

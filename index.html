@@ -4,131 +4,190 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>APM-5: a groovebox from an FM-1 and a phone</title>
-<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one analog-modelling groovebox over a USB cable.">
-<meta name="theme-color" content="#193850">
+<title>APM-5: an analog-modelling groovebox from an FM-1 and a phone</title>
+<meta name="description" content="A firmware for the M-VAVE FM-1 and an Android app that work as one analog-modelling groovebox over a USB cable. Free and open source.">
+<meta name="theme-color" content="#27506d">
 <meta property="og:title" content="APM-5">
 <meta property="og:description" content="An FM-1 and an Android phone as one analog-modelling groovebox.">
-<meta property="og:image" content="https://fresh10160-png.github.io/apm5/manual/img/panel.webp">
+<meta property="og:url" content="https://fresh10160-png.github.io/apm5/">
+<meta property="og:image" content="https://fresh10160-png.github.io/apm5/img/film-wide.jpg">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
 <style>
-/* APM-5's pages: navy panel, orange section bars, silver body, black keys with a red light. SPDX-License-Identifier: MPL-2.0 */
+/* APM-5's pages: the instrument's own front. Navy metal, orange bands, an LED window, grey pads lit red. SPDX-License-Identifier: MPL-2.0 */
 @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/Barlow-400.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/Barlow-600.woff2) format("woff2"); }
 @font-face { font-family: BarlowSC; font-weight: 600; font-display: swap; src: url(fonts/BarlowSemiCondensed-600.woff2) format("woff2"); }
 @font-face { font-family: BarlowSC; font-weight: 700; font-display: swap; src: url(fonts/BarlowSemiCondensed-700.woff2) format("woff2"); }
-:root { --navy: #193850; --navy2: #122b40; --deep: #0b1e2e; --orange: #e8a238; --sil: #e3e7ee; --sil2: #c3cad7; --plate: #d9dee8; --ink: #12171d; --grey: #465364; --pale: #c4d5e4; --red: #ff282c; --bad: #b3161a;
-  color-scheme: light; }
+:root { --navy: #193850; --hi: #27506d; --lo: #10293b; --deep: #0b1e2e; --print: #f3f6fa; --soft: #c0d2e1; --orange: #eda63c; --ink: #12171d; --sil: #e3e7ee; --sil2: #cad1df; --red: #ff282c; --black: #0a0a0c; --amber: #ffd28a; color-scheme: dark; }
 * { box-sizing: border-box; }
-html { background: var(--sil2); }
-body { margin: 0; color: var(--ink); background: linear-gradient(var(--sil), var(--sil2)) fixed; font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
-main, .wrap { max-width: 60rem; margin: 0 auto; padding: 0 16px; }
-h1, h2, h3, .key, .bar { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; line-height: 1.15; text-wrap: balance; }
-p { margin: 0 0 1em; max-width: 62ch; }
+html { background: #081019; }
+body { margin: 0; color: var(--print); font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"), linear-gradient(var(--hi), var(--navy) 46rem, #142f44); }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3, .key, .tag, button, .name { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+p { margin: 0 0 1em; max-width: 60ch; }
 a { color: inherit; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
-.small { font-size: 15px; color: var(--grey); }
-/* the navy panel */
-.panel { background: linear-gradient(var(--navy), var(--navy2)); color: #fff; border: 2px solid #8e99aa; border-radius: 16px; padding: 22px; }
-.panel .small, .panel p { color: var(--pale); }
-/* a section: its orange bar, its plate */
-.sec { background: var(--orange); border-radius: 10px; margin: 0 0 18px; box-shadow: 0 0 0 2px var(--deep); }
-.sec > .bar { margin: 0; padding: 8px 16px 7px; font-size: 19px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; gap: 12px; }
-.sec > .plate { background: linear-gradient(var(--sil), var(--plate)); margin: 0 4px 4px; padding: 18px 16px; border-radius: 0 0 7px 7px; }
-.sec > .plate > :last-child { margin-bottom: 0; }
-.num { flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--red); background: #d4151a; color: #fff; display: grid; place-items: center; font-size: 17px; letter-spacing: 0; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.small { font-size: 15px; color: var(--soft); }
+/* a section: an orange line over it, its name in the band the panel uses */
+.sec { border-top: 2px solid var(--orange); padding: 0 0 26px; margin: 0; }
+.tag { display: inline-block; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 20px; padding: 3px 14px 4px; margin: 0 0 18px; }
+.num { color: #a3100f; margin-right: 6px; }
+/* the panel's head: the LED window, the name and the tempo beside it; and a section with its two knobs */
+.front { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.head { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.led { flex: none; align-self: stretch; display: flex; align-items: center; width: min(50%, 20rem); background: var(--black); border-radius: 8px; padding: 13px 14px 12px; box-shadow: 0 0 0 3px #8894a2, 0 0 0 4px #30404f, inset 0 3px 9px #000; }
+.led svg { display: block; width: 100%; height: auto; overflow: visible; }
+.name { min-width: 0; font-weight: 700; font-size: clamp(27px, 5.2vw, 46px); line-height: 1.08; } .name small { display: block; font-size: .56em; margin-top: .34em; letter-spacing: .01em; } .name small i { font-style: normal; color: var(--orange); margin-right: .38em; }
+.filter { background: var(--orange); border-radius: 9px; box-shadow: 0 0 0 3px var(--deep); padding: 0 4px 4px; display: flex; flex-direction: column; min-width: 0; }
+.filter b { font: 700 15px/1 BarlowSC, Arial, sans-serif; letter-spacing: .12em; color: var(--ink); padding: 7px 9px 6px; }
+.filter div { flex: 1; background: linear-gradient(var(--sil), var(--sil2)); border-radius: 0 0 6px 6px; padding: 4px 6px 2px; display: flex; align-items: center; } .filter canvas { display: block; width: 100%; aspect-ratio: 300 / 132; }
 /* a black key with its light */
-.key, button { font: 600 18px/1.2 BarlowSC, "Arial Narrow", Arial, sans-serif; letter-spacing: .03em; display: inline-block; position: relative; min-height: 52px; padding: 19px 24px 11px; border: 0; border-radius: 7px; cursor: pointer; text-align: center; text-decoration: none;
-  color: #fff; background: linear-gradient(#3a4046, #14171a); box-shadow: 0 2px 0 1px rgba(8, 14, 20, .55); }
-.key::before, button::before { content: ""; position: absolute; top: 5px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 2px; background: #4a0f12; }
-.key.on::before, button.on::before, button:not(:disabled):not(.plain):hover::before, .key:hover::before { background: var(--red); box-shadow: 0 0 9px var(--red); }
-.key:active, button:active { transform: translateY(1px); }
-button:disabled { opacity: .5; cursor: default; }
-button.plain { background: linear-gradient(#f3f5f9, #c9d0dc); color: var(--ink); }
-button.plain::before { background: #8c97a8; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.key, .plain, #go { font-weight: 700; font-size: 19px; line-height: 1.2; display: inline-block; position: relative; min-height: 58px; padding: 22px 24px 13px; border: 0; border-radius: 7px; cursor: pointer; text-align: center; text-decoration: none; color: #fff;
+  background: linear-gradient(#474d53, #24282c 48%, #15181b); box-shadow: 0 0 0 2px #06090c, inset 0 1px 0 rgba(255, 255, 255, .26), 0 5px 7px 1px rgba(0, 0, 0, .38); }
+.key::before, .plain::before, #go::before { content: ""; position: absolute; top: 5px; left: 50%; width: 40px; height: 6px; margin-left: -20px; border-radius: 2px; background: #4d1013; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5); }
+.key.on::before, #go.on::before, .key:hover::before, button:not(:disabled):hover::before { background: #ff4a48; box-shadow: 0 0 12px 1px var(--red), inset 0 0 2px #ffd0cc; }
+.key:active, button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: default; }
+/* the pads: the app's own, rendered; the number stands on the cap, over the lens */
+.pad { appearance: none; border: 0; padding: 0; background: url(img/pad-off.webp) center / 114% 118% no-repeat; aspect-ratio: 196 / 172; width: 100%; display: block; position: relative; cursor: pointer; }
+.pad span { position: absolute; left: 11%; top: 9%; color: #1c2229; font: italic 600 clamp(15px, 2.6vw, 25px)/1 Barlow, Arial, sans-serif; }
+.pad.on { background-image: url(img/pad-on.webp); } .pad.now { background-image: url(img/pad-now.webp); }
+.row16 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .row16 > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; border-bottom: 2px solid var(--orange); padding-bottom: 7px; } .row16 .pad { cursor: default; }
+/* the series' sign: a box, one half of it filled */
+.half { font-family: BarlowSC, Arial, sans-serif; font-weight: 700; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
+.half svg { width: 25px; height: 25px; flex: none; }
+[hidden] { display: none !important; }
+@media (max-width: 36rem) { .head { gap: 14px; } .led { padding: 9px 10px; } .filter canvas { max-width: 17rem; margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
-header.wrap { padding: 18px 16px 20px; }
-.top { display: grid; grid-template-columns: auto 1fr; gap: 8px 22px; align-items: center; }
-#led { background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 9px 12px; width: 168px; }
-#led svg { display: block; width: 100%; }
-h1 { font-size: clamp(44px, 11vw, 76px); letter-spacing: .01em; margin: 0; }
-.lede { grid-column: 1 / -1; font-size: 20px; color: #fff !important; margin: 6px 0 0; }
-.keys { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 20px; }
-.shot { display: block; width: 100%; height: auto; border-radius: 10px; }
-.steps { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0 0 18px; }
-.steps .sec { margin: 0; display: flex; flex-direction: column; }
-.steps .plate { flex: 1; display: flex; flex-direction: column; }
-.steps .key { margin-top: auto; }
-.two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
-.two figure { margin: 0; }
-figcaption { margin-top: 8px; }
-audio { width: 100%; margin: 4px 0 10px; }
-dl { margin: 0; display: grid; gap: 4px 18px; grid-template-columns: max-content 1fr; }
-dt { font-weight: 600; }
-dd { margin: 0 0 8px; max-width: 58ch; }
-@media (max-width: 34rem) { dl { display: block; } }
-footer.wrap { padding: 4px 16px 40px; }
-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 14px; font-weight: 600; }
-nav a { padding: 6px 0; }
+header .wrap { padding-top: 14px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
+h1 { font-size: clamp(33px, 7.4vw, 58px); font-weight: 700; margin: 26px 0 10px; max-width: 20ch; }
+.lede { font-size: 20px; max-width: 46ch; margin: 0 0 24px; }
+.keys { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 34px; }
+.hero { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #070b0f; margin: 0 0 34px; background: #000; }
+.film { display: block; width: 100%; max-width: 22rem; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #070b0f; margin: 0 0 14px; background: #000; }
+.steps { display: grid; gap: 26px; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+.steps h3, .two h3 { font-size: 22px; margin: 0 0 6px; }
+.demo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 20px 0 14px; }
+.shots { display: grid; grid-template-columns: minmax(0, 2.22fr) minmax(0, 1fr); gap: 16px; align-items: start; margin: 0 0 20px; }
+.shots img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 3px #070b0f; }
+.shots .px { image-rendering: pixelated; }
+.two { display: grid; gap: 8px 34px; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.two p { margin-bottom: 1.1em; }
+dl { margin: 0; display: grid; gap: 12px 24px; grid-template-columns: max-content 1fr; }
+dt { font-weight: 600; } dd { margin: 0; max-width: 60ch; }
+.boxes { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.boxes a { display: block; text-decoration: none; background: var(--deep); border-radius: 8px; padding: 16px 18px; box-shadow: 0 0 0 2px var(--orange); }
+.boxes b { font: 700 27px/1.1 BarlowSC, Arial, sans-serif; display: block; }
+.big { font-size: 32px; margin: 0 0 12px; } .big svg { width: 38px; height: 38px; }
+footer { border-top: 2px solid var(--orange); padding: 18px 0 40px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weight: 600; } nav a { padding: 6px 0; }
+@media (max-width: 36rem) { .front { grid-template-columns: 1fr; } .shots { grid-template-columns: 1fr; } .shots .px { width: 62%; } .demo { grid-template-columns: repeat(4, 1fr); } dl { display: block; } dd { margin: 0 0 14px; } }
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="panel">
-    <div class="top">
-      <div id="led" role="img" aria-label="Version 0.3.2"></div>
-      <h1>APM-5</h1>
-      <p class="lede">Your FM-1 and your Android phone as one groovebox. The FM-1 makes the sound, the phone is the panel, one USB cable joins them.</p>
+<header><div class="wrap">
+  <div class="top"><a class="half" href="#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="https://github.com/fresh10160-png/apm5">Source</a></div>
+  <div class="front">
+    <div class="head" role="img" aria-label="APM-5, version 0.3.3"><div class="led" id="led"></div><div class="name"><span id="nm">APM-5</span><small id="vs"><i>VERSION</i>0.3.3</small></div></div>
+    <div class="filter" aria-hidden="true"><b>FILTER</b><div><canvas id="k1"></canvas></div></div>
+  </div>
+  <h1>An analog-modelling groovebox in two halves</h1>
+  <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
+  <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
+  <img class="hero" src="img/apm-5.jpg" width="1600" height="1091" alt="FM-1 plus phone: APM-5, a free groovebox. The front panel on a phone, with the FM-1's screen lying over its corner">
+</div></header>
+<main class="wrap">
+  <section class="sec"><h2 class="tag">Listen</h2>
+    <div class="front"><div class="head" id="now" role="status" aria-label="No pattern playing"><div class="led" id="led2"></div><div class="name"><span id="nm2"></span><small id="bp2"></small></div></div>
+    <div class="filter" aria-hidden="true"><b>FILTER</b><div><canvas id="k2"></canvas></div></div></div>
+    <div class="demo" id="demo"></div>
+    <audio id="audio" preload="none" src="app/demo.mp3"></audio>
+    <p class="small">Twelve of the 64 factory patterns, rendered by the firmware's own code. A pad plays one, the same pad stops it. Each moves from Scene 1 to Scene 2 as it plays, and the knobs show it.</p>
+  </section>
+  <section class="sec" id="watch"><h2 class="tag">Watch</h2>
+    <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/apm-5.mp4"></video>
+    <p class="small">Twenty-seven seconds. All of the music is APM-5. Both screens are its own, filmed in the simulator.</p>
+  </section>
+  <section class="sec"><h2 class="tag">Put it together</h2>
+    <div class="steps">
+      <div><h3><span class="num" style="color:var(--orange)">1</span> Firmware</h3><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div>
+      <div><h3><span class="num" style="color:var(--orange)">2</span> App</h3><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.3.3.apk" download>Download the app</a></div>
+      <div><h3><span class="num" style="color:var(--orange)">3</span> Cable</h3><p>Close the installer's tab, join the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div>
     </div>
-    <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
-    <img class="shot" src="manual/img/panel.webp" width="1600" height="720" alt="The app's panel: oscillators, sync, filter, envelopes, LFO, effect, sixteen step keys and the Scene slider, in navy, orange and silver">
-  </div>
-</header>
-<main>
-  <div class="steps">
-    <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware</h2><div class="plate"><p>Put APM-5 on the FM-1 from Chrome or Edge, on the phone itself or on a computer.</p><a class="key" href="install/">Open the installer</a></div></section>
-    <section class="sec"><h2 class="bar"><span class="num">2</span>App</h2><div class="plate"><p>Android 8 or newer. Android asks you to allow installs from the browser.</p><a class="key" href="app/APM-5-0.3.2.apk" download>Download the app</a></div></section>
-    <section class="sec"><h2 class="bar"><span class="num">3</span>Cable</h2><div class="plate"><p>Close the installer's tab, connect the two with USB-C and open the app. FM-1 CONNECTED lights up.</p><a class="key" href="manual/">Read the manual</a></div></section>
-  </div>
-  <section class="sec"><h2 class="bar">Listen</h2><div class="plate">
-    <audio controls preload="none" src="app/demo.mp3"></audio>
-    <p class="small">Twelve of the 64 factory patterns, each morphing from Scene 1 to Scene 2: Acid Low, Open Road, Dusty 88, Reese, Iron Line, Pluck Side, Horn Sect, FEG Rider, Glass Step, Block Rock, Dub Chord, End Titles. Rendered by the firmware's own code.</p>
-  </div></section>
-  <section class="sec"><h2 class="bar">Two halves, one pattern</h2><div class="plate">
-    <p>Turn a knob on either and it moves on the other. Touch a section on the phone and the FM-1's four knobs go there.</p>
-    <p>Every pattern is also a preset, and the synth's sound can be chosen by itself. Take only the voice, the synth's steps or the rhythm out of any of the 64, and hear it at once in yours. Then line patterns up from the keys, or write a Song of up to 256 measures.</p>
-    <p>The app opens AN200 dumps, AN1x voices and MIDI files of patterns you have, and saves a backup of everything on the FM-1.</p>
+  </section>
+  <section class="sec"><h2 class="tag">One instrument</h2>
+    <div class="shots"><img src="manual/img/panel.webp" width="1600" height="720" loading="lazy" alt="The front panel on the phone: oscillators, sync, filter, envelopes, LFO, effect, sixteen pads and the Scene slider"><img class="px" src="manual/img/fm1.png" width="240" height="240" loading="lazy" alt="The FM-1's screen: the same LED window, a scope, four knobs and the steps"></div>
     <div class="two">
-      <figure><img class="shot" loading="lazy" src="manual/img/patterns.webp" width="1600" height="720" alt="PATTERNS: a list of patterns, with buttons for what a tap takes"><figcaption class="small">PATTERNS: a tap takes all of it, or only the voice, steps or rhythm</figcaption></figure>
-      <figure><img class="shot" loading="lazy" src="manual/img/song.webp" width="1600" height="720" alt="SONG: measures in rows of sixteen, the settings of one below"><figcaption class="small">SONG: patterns in a row, and what each measure sets</figcaption></figure>
-      <figure><img class="shot" loading="lazy" src="manual/img/steps.webp" width="1600" height="720" alt="STEPS: four tracks of sixteen steps, the synth's notes below"><figcaption class="small">STEPS: four tracks at once, notes and velocity drawn by finger</figcaption></figure>
-      <figure><img class="shot" loading="lazy" src="manual/img/freeeg.webp" width="1600" height="720" alt="FREE EG: two curves over four bars"><figcaption class="small">FREE EG: four curves that move any parameter</figcaption></figure>
+      <div><h3>Touch one, the other follows</h3><p>Touch a section on the phone and it is under the FM-1's four knobs. Turn them there and the panel moves.</p></div>
+      <div><h3>Five voices, three rhythm tracks</h3><p>Two oscillators with sync, FM and ring, a filter of six types and two envelopes a voice; 88 rhythm sounds, basses among them.</p></div>
+      <div><h3>Sixteen steps that move</h3><p>Two Scenes with a slider between them, and a Free EG: four curves, drawn or recorded, over up to eight bars.</p></div>
+      <div><h3>64 patterns to start from</h3><p>Take only the voice, the synth's steps or the rhythm out of any of them, and hear it at once in yours.</p></div>
+      <div><h3>From pattern to song</h3><p>Line patterns up from the pads as they play, or write ten Songs of up to 256 measures.</p></div>
+      <div><h3>Your old patterns</h3><p>Opens AN200 dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved.</p></div>
     </div>
-  </div></section>
-  <section class="sec"><h2 class="bar">How close to an AN200</h2><div class="plate"><dl>
+  </section>
+  <section class="sec"><h2 class="tag">How close to an AN200</h2><dl>
     <dt>Documented</dt><dd>The voice, every parameter and its range, the control matrix, the sequencer and Free EG follow Yamaha's published manuals.</dd>
     <dt>Measured</dt><dd>The rhythm sounds, on <a href="https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples">Legowelt's single hits</a> of the DX200, which has the same ones, and on <a href="https://sandsoftwaresound.net/yamaha-an-200-crate-digging/">P. J. Drongowski's recordings</a> of an AN200.</dd>
     <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
     <dt>Estimated</dt><dd>The filter's exact curve and frequencies, the distortion and the sound of the effects. No AN200 was at hand.</dd>
-    <dt>Not Yamaha's</dt><dd>None of its samples or patterns are in it. The bass drums and plucked basses are <a href="https://github.com/fresh10160-png/apm5/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 64 patterns its own.</dd>
-    <dt>Tested</dt><dd>In a simulator and on an emulation of the FM-1's chip, and the app against the same firmware. Not yet on a real FM-1.</dd>
-  </dl></div></section>
+    <dt>Not Yamaha's</dt><dd>None of its samples, patterns or code are in it. The bass drums and plucked basses are <a href="https://github.com/fresh10160-png/apm5/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 64 patterns its own.</dd>
+    <dt>Tested</dt><dd>In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Earlier versions have been played on a real FM-1 and phone; 0.3.3 has not been confirmed there yet.</dd>
+  </dl></section>
+  <section class="sec" id="halfbox"><h2 class="half big" style="padding-top:22px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</h2>
+    <p>Old grooveboxes, rebuilt as two halves. The FM-1 is one half of the box: the sound, the keys, four knobs. The phone is the other: the whole front panel, as the original had it. Free, open, one box at a time.</p>
+    <div class="boxes">
+      <a href="#led"><b>APM-5</b><span class="small">After the Yamaha AN200 of 2001. You are here.</span></a>
+      <a href="https://fresh10160-png.github.io/triode/"><b>TRIODE</b><span class="small">After the Korg EMX-1 of 2003</span></a>
+    </div>
+  </section>
 </main>
-<footer class="wrap">
-  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.3.2.fwsc">apm-5-0.3.2.fwsc</a></nav>
-  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
-</footer>
+<footer><div class="wrap">
+  <nav aria-label="Pages"><a href="install/">Install</a><a href="emu/">Emulator</a><a href="manual/">Manual</a><a href="https://github.com/fresh10160-png/apm5">Source</a><a href="firmware/apm-5-0.3.3.fwsc">apm-5-0.3.3.fwsc</a></nav>
+  <p class="small">You install it at your own risk; the installer can put M-VAVE's own firmware back. MPL-2.0. Built on fm1-base by Charles Vestal and felucca-bsp by Leo Kuroshita. Yamaha, AN200, AN1x, DX200, Korg, EMX-1, M-VAVE and FM-1 are names of their owners. APM-5 is not affiliated with any of them.</p>
+</div></footer>
 <script>
-/* the LED window: seven segments a digit, the dark ones just visible. SPDX-License-Identifier: MPL-2.0 */
-function leds(el, text) {
+/* the panel's parts: the LED window, two knobs with their orange arcs, the pads. SPDX-License-Identifier: MPL-2.0 */
+function leds(el, text) {           /* seven segments a digit, the dark ones just visible; four digits */
   const S = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111, "-": 64, P: 115, A: 119, O: 63, F: 113, E: 121, r: 80, d: 94, n: 84, o: 92, " ": 0 };
   const seg = ["M3 2H15L13 4.4H5Z", "M16 3V14.4L14.7 15.6 13.6 14.4V5.2Z", "M16 17.6V29L13.6 26.8V17.6L14.7 16.4Z", "M3 30H15L13 27.6H5Z", "M2 17.6 3.3 16.4 4.4 17.6V26.8L2 29Z", "M2 3 4.4 5.2V14.4L3.3 15.6 2 14.4Z", "M4 16 5.2 14.8H12.8L14 16 12.8 17.2H5.2Z"];
-  const cells = [];
-  for (const c of text) { if (c === "." && cells.length) cells[cells.length - 1].dot = true; else cells.push({ c, dot: false }); }
-  el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => `<path d="${d}" fill="${(S[x.c] || 0) >> k & 1 ? "#ff282c" : "#2c0a0c"}"/>`).join("") + `<circle cx="19" cy="29" r="1.6" fill="${x.dot ? "#ff282c" : "transparent"}"/></g>`).join("") + "</g></svg>";
+  const cells = []; for (const c of text) { if (c === "." && cells.length) cells[cells.length - 1].dot = true; else cells.push({ c, dot: false }); } while (cells.length < 4) cells.push({ c: " " });
+  el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => { const on = (S[x.c] || 0) >> k & 1; return `<path d="${d}" fill="${on ? "#ff3034" : "#2c0a0c"}"${on ? ' style="filter:drop-shadow(0 0 1.1px #ff282c)"' : ""}/>`; }).join("") + `<circle cx="19" cy="29" r="1.7" fill="${x.dot ? "#ff3034" : "transparent"}"/></g>`).join("") + "</g></svg>";
 }
+function knobs(cv, img) {           /* CUTOFF and RESONANCE as the app draws them: arc, ticks, the rendered knob, its pointer; returns set(a, b), 0 to 1 */
+  const K = new Image(), Q = new Image(); let v = [0, 0], ready = 0;
+  const draw = () => {
+    const w = cv.clientWidth, d = Math.min(3, devicePixelRatio || 1); if (!w) return; cv.width = w * d; cv.height = w * 132 / 300 * d; const g = cv.getContext("2d"), s = w * d / 300; g.setTransform(s, 0, 0, s, 0, 0);
+    [["CUTOFF", 78], ["RESONANCE", 222]].forEach(([t, x], i) => {
+      const y = 59, r = 32, ro = r * 1.36, th = r * .19, a0 = Math.PI * .75, a = v[i]; g.lineWidth = th; g.strokeStyle = "#a6b0c0"; g.beginPath(); g.arc(x, y, ro, a0, a0 + Math.PI * 1.5); g.stroke();
+      if (a > 0) { g.strokeStyle = "#eda63c"; g.beginPath(); g.arc(x, y, ro, a0, a0 + Math.PI * 1.5 * a); g.stroke(); }
+      g.strokeStyle = "rgba(20,25,31,.7)"; g.lineWidth = 1.2; for (let k = 0; k <= 10; k++) { const an = a0 + Math.PI * .15 * k; g.beginPath(); g.moveTo(x + Math.cos(an) * (ro - th * .5), y + Math.sin(an) * (ro - th * .5)); g.lineTo(x + Math.cos(an) * (ro + th * .62), y + Math.sin(an) * (ro + th * .62)); g.stroke(); }
+      if (ready === 2) { const rot = -135 + 270 * a, k = r / 20, z = K.height / 3, f = -rot / 22.5, n = Math.floor((f - Math.floor(f)) * 12); g.drawImage(K, n % 4 * z, (n >> 2) * z, z, z, x - 32 * k, y - 32 * k, 64 * k, 64 * k); g.save(); g.translate(x, y); g.rotate(rot * Math.PI / 180); g.drawImage(Q, -9 * k, -32 * k, 18 * k, 34 * k); g.restore(); }
+      g.fillStyle = "#12171d"; g.font = "700 14px BarlowSC, Arial Narrow, Arial, sans-serif"; g.textAlign = "center"; g.fillText(t, x, 124);
+    });
+  };
+  K.onload = Q.onload = () => { ready++; draw(); }; K.src = img + "knob.webp"; Q.src = img + "pointer.webp"; addEventListener("resize", draw); document.fonts && document.fonts.ready.then(draw);
+  return (a, b) => { a = Math.round(a * 500) / 500; b = Math.round(b * 500) / 500; if (a !== v[0] || b !== v[1]) { v = [a, b]; draw(); } };
+}
+function steps(el) { el.innerHTML = Array(4).fill("<div>" + '<i class="pad"></i>'.repeat(4) + "</div>").join(""); const k = [...el.querySelectorAll("i")]; return (n, now = -1) => k.forEach((e, i) => { e.className = "pad" + (i === now ? " now" : i < n ? " on" : ""); }); }
 
-leds(document.getElementById("led"), "0.3.2");
+const $ = i => document.getElementById(i), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* the start, as on the FM-1: the segments' test, numbers running, the name letter by letter while the filter opens */
+const k1 = knobs($("k1"), "img/"); leds($("led"), "0.3.3"); k1(.72, .55);
+if (!still) { const nm = $("nm"), vs = $("vs"); let n = 0; nm.textContent = "\u00a0"; vs.style.visibility = "hidden"; leds($("led"), "8.8.8.8."); k1(0, 0);
+  const t = setInterval(() => { n++; const u = Math.min(1, n / 18), e = 1 - (1 - u) ** 3; k1(.72 * e, .55 * e); nm.textContent = "APM-5".slice(0, Math.max(0, n >> 1) - 1) || "\u00a0"; if (n > 3 && n < 14) leds($("led"), String(1000 + n * 7919 % 9000)); if (n === 14) { leds($("led"), "0.3.3"); vs.style.visibility = ""; } if (n >= 18) clearInterval(t); }, 75); }
+/* twelve patterns, twelve pads; the knobs stand where the pattern's Scenes have them at that moment */
+const D = [["P.001", "ACID LOW", 124, 0, 8.435, 1.935, 0.37, 0.52, 0.754, 0.877], ["P.025", "OPEN ROAD", 138, 8.435, 7.616, 1.739, 0.677, 0.929, 0.193, 0.193], ["P.005", "DUSTY 88", 88, 16.051, 8.916, 2.727, 0.614, 0.661, 0.105, 0.105], ["P.042", "REESE", 174, 24.967, 6.159, 1.379, 0.488, 0.661, 0.263, 0.544], ["P.011", "IRON LINE", 132, 31.126, 8.005, 1.818, 0.52, 0.677, 0.526, 0.632], ["P.028", "PLUCK SIDE", 126, 39.131, 8.249, 1.905, 0.425, 0.677, 0.368, 0.368], ["P.039", "HORN SECT", 142, 47.38, 7.407, 1.69, 0.457, 0.661, 0.14, 0.14], ["P.019", "FEG RIDER", 126, 54.787, 8.249, 1.905, 0.236, 0.63, 0.649, 0.649], ["P.033", "GLASS STEP", 134, 63.036, 7.825, 1.791, 0.929, 0.929, 0.105, 0.105], ["P.045", "BLOCK ROCK", 112, 70.861, 9.271, 2.143, 0.614, 0.819, 0.333, 0.544], ["P.051", "DUB CHORD", 121, 80.132, 8.644, 1.983, 0.488, 0.677, 0.281, 0.491], ["P.064", "END TITLES", 100, 88.776, 7.802, 2.4, 0.567, 0.787, 0.246, 0.246]], a = $("audio"), pads = [], k2 = knobs($("k2"), "img/"); let cur = -1;
+const show = () => { const d = D[cur]; leds($("led2"), d ? d[0] : "----"); $("nm2").textContent = d ? d[1] : "PRESS A PAD"; $("bp2").innerHTML = d ? "<i>BPM</i>" + d[2] + ".0" : "TO HEAR IT"; $("now").setAttribute("aria-label", d ? "Playing " + d[1] : "No pattern playing"); if (!d) k2(.3, .3); pads.forEach((k, i) => { k.classList.toggle("on", i === cur); k.setAttribute("aria-pressed", i === cur); }); };
+const turn = () => { if (cur < 0) return; const d = D[cur], s = Math.floor((a.currentTime - d[3] - d[5]) / ((d[4] - .7 - d[5]) / 27)) * 5, x = Math.min(127, Math.max(0, s)) / 127; k2(d[6] + (d[7] - d[6]) * x, d[8] + (d[9] - d[8]) * x); requestAnimationFrame(turn); };
+D.forEach((d, i) => { const k = document.createElement("button"); k.type = "button"; k.className = "pad"; k.innerHTML = "<span>" + (i + 1) + "</span>"; k.setAttribute("aria-label", "Play " + d[1]); k.onclick = () => { if (cur === i) { a.pause(); cur = -1; } else { const was = cur; cur = i; const go = () => { a.currentTime = d[3] + .03; a.play(); }; a.readyState ? go() : (a.addEventListener("loadedmetadata", go, { once: true }), a.load()); if (was < 0) requestAnimationFrame(turn); } show(); }; pads.push(k); $("demo").append(k); });
+a.addEventListener("timeupdate", () => { if (cur >= 0 && !a.seeking) { const t = a.currentTime + .02, i = D.findIndex(d => t >= d[3] && t < d[3] + d[4]); if (i >= 0 && i !== cur) { cur = i; show(); } } }); a.addEventListener("ended", () => { cur = -1; show(); }); show();
 </script>
 </body>
 </html>

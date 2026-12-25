@@ -5,82 +5,95 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install APM-5</title>
-<meta name="theme-color" content="#193850">
+<meta name="theme-color" content="#27506d">
 <style>
-/* APM-5's pages: navy panel, orange section bars, silver body, black keys with a red light. SPDX-License-Identifier: MPL-2.0 */
+/* APM-5's pages: the instrument's own front. Navy metal, orange bands, an LED window, grey pads lit red. SPDX-License-Identifier: MPL-2.0 */
 @font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(../fonts/Barlow-400.woff2) format("woff2"); }
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(../fonts/Barlow-600.woff2) format("woff2"); }
 @font-face { font-family: BarlowSC; font-weight: 600; font-display: swap; src: url(../fonts/BarlowSemiCondensed-600.woff2) format("woff2"); }
 @font-face { font-family: BarlowSC; font-weight: 700; font-display: swap; src: url(../fonts/BarlowSemiCondensed-700.woff2) format("woff2"); }
-:root { --navy: #193850; --navy2: #122b40; --deep: #0b1e2e; --orange: #e8a238; --sil: #e3e7ee; --sil2: #c3cad7; --plate: #d9dee8; --ink: #12171d; --grey: #465364; --pale: #c4d5e4; --red: #ff282c; --bad: #b3161a;
-  color-scheme: light; }
+:root { --navy: #193850; --hi: #27506d; --lo: #10293b; --deep: #0b1e2e; --print: #f3f6fa; --soft: #c0d2e1; --orange: #eda63c; --ink: #12171d; --sil: #e3e7ee; --sil2: #cad1df; --red: #ff282c; --black: #0a0a0c; --amber: #ffd28a; color-scheme: dark; }
 * { box-sizing: border-box; }
-html { background: var(--sil2); }
-body { margin: 0; color: var(--ink); background: linear-gradient(var(--sil), var(--sil2)) fixed; font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%; }
-main, .wrap { max-width: 60rem; margin: 0 auto; padding: 0 16px; }
-h1, h2, h3, .key, .bar { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; line-height: 1.15; text-wrap: balance; }
-p { margin: 0 0 1em; max-width: 62ch; }
+html { background: #081019; }
+body { margin: 0; color: var(--print); font: 17px/1.55 Barlow, "Helvetica Neue", Arial, sans-serif; -webkit-text-size-adjust: 100%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E"), linear-gradient(var(--hi), var(--navy) 46rem, #142f44); }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 0 16px; }
+h1, h2, h3, .key, .tag, button, .name { font-family: BarlowSC, "Arial Narrow", Arial, sans-serif; }
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; margin: 0; }
+p { margin: 0 0 1em; max-width: 60ch; }
 a { color: inherit; text-decoration-color: var(--orange); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 4px; }
-.small { font-size: 15px; color: var(--grey); }
-/* the navy panel */
-.panel { background: linear-gradient(var(--navy), var(--navy2)); color: #fff; border: 2px solid #8e99aa; border-radius: 16px; padding: 22px; }
-.panel .small, .panel p { color: var(--pale); }
-/* a section: its orange bar, its plate */
-.sec { background: var(--orange); border-radius: 10px; margin: 0 0 18px; box-shadow: 0 0 0 2px var(--deep); }
-.sec > .bar { margin: 0; padding: 8px 16px 7px; font-size: 19px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); display: flex; align-items: center; gap: 12px; }
-.sec > .plate { background: linear-gradient(var(--sil), var(--plate)); margin: 0 4px 4px; padding: 18px 16px; border-radius: 0 0 7px 7px; }
-.sec > .plate > :last-child { margin-bottom: 0; }
-.num { flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--red); background: #d4151a; color: #fff; display: grid; place-items: center; font-size: 17px; letter-spacing: 0; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+.small { font-size: 15px; color: var(--soft); }
+/* a section: an orange line over it, its name in the band the panel uses */
+.sec { border-top: 2px solid var(--orange); padding: 0 0 26px; margin: 0; }
+.tag { display: inline-block; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 20px; padding: 3px 14px 4px; margin: 0 0 18px; }
+.num { color: #a3100f; margin-right: 6px; }
+/* the panel's head: the LED window, the name and the tempo beside it; and a section with its two knobs */
+.front { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.head { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.led { flex: none; align-self: stretch; display: flex; align-items: center; width: min(50%, 20rem); background: var(--black); border-radius: 8px; padding: 13px 14px 12px; box-shadow: 0 0 0 3px #8894a2, 0 0 0 4px #30404f, inset 0 3px 9px #000; }
+.led svg { display: block; width: 100%; height: auto; overflow: visible; }
+.name { min-width: 0; font-weight: 700; font-size: clamp(27px, 5.2vw, 46px); line-height: 1.08; } .name small { display: block; font-size: .56em; margin-top: .34em; letter-spacing: .01em; } .name small i { font-style: normal; color: var(--orange); margin-right: .38em; }
+.filter { background: var(--orange); border-radius: 9px; box-shadow: 0 0 0 3px var(--deep); padding: 0 4px 4px; display: flex; flex-direction: column; min-width: 0; }
+.filter b { font: 700 15px/1 BarlowSC, Arial, sans-serif; letter-spacing: .12em; color: var(--ink); padding: 7px 9px 6px; }
+.filter div { flex: 1; background: linear-gradient(var(--sil), var(--sil2)); border-radius: 0 0 6px 6px; padding: 4px 6px 2px; display: flex; align-items: center; } .filter canvas { display: block; width: 100%; aspect-ratio: 300 / 132; }
 /* a black key with its light */
-.key, button { font: 600 18px/1.2 BarlowSC, "Arial Narrow", Arial, sans-serif; letter-spacing: .03em; display: inline-block; position: relative; min-height: 52px; padding: 19px 24px 11px; border: 0; border-radius: 7px; cursor: pointer; text-align: center; text-decoration: none;
-  color: #fff; background: linear-gradient(#3a4046, #14171a); box-shadow: 0 2px 0 1px rgba(8, 14, 20, .55); }
-.key::before, button::before { content: ""; position: absolute; top: 5px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 2px; background: #4a0f12; }
-.key.on::before, button.on::before, button:not(:disabled):not(.plain):hover::before, .key:hover::before { background: var(--red); box-shadow: 0 0 9px var(--red); }
-.key:active, button:active { transform: translateY(1px); }
-button:disabled { opacity: .5; cursor: default; }
-button.plain { background: linear-gradient(#f3f5f9, #c9d0dc); color: var(--ink); }
-button.plain::before { background: #8c97a8; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.key, .plain, #go { font-weight: 700; font-size: 19px; line-height: 1.2; display: inline-block; position: relative; min-height: 58px; padding: 22px 24px 13px; border: 0; border-radius: 7px; cursor: pointer; text-align: center; text-decoration: none; color: #fff;
+  background: linear-gradient(#474d53, #24282c 48%, #15181b); box-shadow: 0 0 0 2px #06090c, inset 0 1px 0 rgba(255, 255, 255, .26), 0 5px 7px 1px rgba(0, 0, 0, .38); }
+.key::before, .plain::before, #go::before { content: ""; position: absolute; top: 5px; left: 50%; width: 40px; height: 6px; margin-left: -20px; border-radius: 2px; background: #4d1013; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .5); }
+.key.on::before, #go.on::before, .key:hover::before, button:not(:disabled):hover::before { background: #ff4a48; box-shadow: 0 0 12px 1px var(--red), inset 0 0 2px #ffd0cc; }
+.key:active, button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: default; }
+/* the pads: the app's own, rendered; the number stands on the cap, over the lens */
+.pad { appearance: none; border: 0; padding: 0; background: url(../img/pad-off.webp) center / 114% 118% no-repeat; aspect-ratio: 196 / 172; width: 100%; display: block; position: relative; cursor: pointer; }
+.pad span { position: absolute; left: 11%; top: 9%; color: #1c2229; font: italic 600 clamp(15px, 2.6vw, 25px)/1 Barlow, Arial, sans-serif; }
+.pad.on { background-image: url(../img/pad-on.webp); } .pad.now { background-image: url(../img/pad-now.webp); }
+.row16 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } .row16 > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; border-bottom: 2px solid var(--orange); padding-bottom: 7px; } .row16 .pad { cursor: default; }
+/* the series' sign: a box, one half of it filled */
+.half { font-family: BarlowSC, Arial, sans-serif; font-weight: 700; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 9px; text-decoration: none; }
+.half svg { width: 25px; height: 25px; flex: none; }
 [hidden] { display: none !important; }
-header.wrap { padding: 16px 16px 18px; }
-.row { display: flex; gap: 20px; align-items: center; padding: 16px 20px; }
-#led { flex: none; background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 8px 10px; width: 128px; }
-#led svg { display: block; width: 100%; }
-.home { font: 600 18px BarlowSC, Arial, sans-serif; letter-spacing: .06em; color: var(--orange); text-decoration: none; }
-h1 { font-size: 38px; margin: 0; }
-h3 { font-size: 19px; margin: 18px 0 6px; }
-ol { margin: 0 0 1em; padding-left: 1.3em; } li { margin: 0 0 .35em; max-width: 60ch; }
-.go { margin: 0 0 14px; } .go button, .go .key { min-width: 13rem; font-size: 21px; min-height: 60px; padding-top: 22px; }
-.steps { background: #0a0a0c; border: 2px solid #8894a2; border-radius: 6px; padding: 6px 4px 6px 7px; }   /* the FM-1's own update screen: sixteen steps that fill */
-progress { appearance: none; width: 100%; height: 34px; border: 0; background: #1e242b; display: block; -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(6.25% - 3px), transparent calc(6.25% - 3px) 6.25%); mask: repeating-linear-gradient(90deg, #000 0 calc(6.25% - 3px), transparent calc(6.25% - 3px) 6.25%); }
-progress::-webkit-progress-bar { background: #1e242b; } progress::-webkit-progress-value { background: #ff282c; } progress::-moz-progress-bar { background: #ff282c; }
+@media (max-width: 36rem) { .head { gap: 14px; } .led { padding: 9px 10px; } .filter canvas { max-width: 17rem; margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+header .wrap { padding-top: 14px; padding-bottom: 8px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; } .top a { font-weight: 600; }
+h1 { font-size: 40px; margin: 0 0 16px; }
+/* the FM-1's own update screen, larger */
+.front { margin: 0 0 18px; } #strip { margin: 0 0 26px; }
+h3 { font-size: 20px; margin: 20px 0 6px; }
+ol { margin: 0 0 1.2em; padding-left: 1.3em; } li { margin: 0 0 .4em; max-width: 60ch; } li::marker { color: var(--amber); font-weight: 600; }
+.go { margin: 0 0 16px; } .go #go, .go .key { min-width: 14rem; font-size: 23px; min-height: 66px; padding-top: 25px; }
+progress { position: absolute; width: 1px; height: 1px; opacity: 0; }
 #status { margin: 10px 0 0; min-height: 1.6em; font-weight: 600; }
-#alert { color: var(--bad); font-weight: 600; margin: 0; } #alert:empty { display: none; }
-#log { max-height: 11em; overflow-y: auto; overscroll-behavior: contain; font-size: 12px; white-space: pre-wrap; color: var(--pale); background: var(--deep); border-radius: 6px; padding: 10px 12px; margin: 12px 0 0; } #log:empty { display: none; }
-#portlist { list-style: none; padding: 0; } #portlist li { display: flex; gap: 12px; align-items: center; } #portlist button { min-height: 44px; padding: 14px 16px 8px; font-size: 16px; }
-details { margin-top: 14px; } summary { cursor: pointer; font-weight: 600; padding: 10px 0; } details[open] > summary { margin-bottom: 4px; }
-.more { background: var(--plate); border: 1px solid var(--sil2); border-radius: 10px; padding: 4px 16px; margin: 0 0 12px; } .more > :last-child { margin-bottom: 14px; }
-.opt { display: flex; gap: 12px; align-items: flex-start; } .opt input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: #d4151a; }
+#alert { color: #ffd0c8; font-weight: 600; margin: 0; border-left: 4px solid var(--red); padding-left: 12px; } #alert:empty { display: none; }
+#log { max-height: 11em; overflow-y: auto; overscroll-behavior: contain; font-size: 12px; white-space: pre-wrap; color: var(--soft); background: var(--black); box-shadow: 0 0 0 2px #56687a; border-radius: 6px; padding: 10px 12px; margin: 14px 0 0; } #log:empty { display: none; }
+#portlist { list-style: none; padding: 0; } #portlist li { display: flex; gap: 14px; align-items: center; } #portlist button { min-height: 48px; padding: 18px 16px 9px; font-size: 16px; font-family: BarlowSC, Arial, sans-serif; font-weight: 700; }
+details { margin-top: 14px; } summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.more { background: var(--deep); border-radius: 8px; box-shadow: 0 0 0 2px #56809c; padding: 4px 16px; margin: 0 0 16px; } .more > :last-child { margin-bottom: 14px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; } .opt input { flex: none; width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--orange); }
 .sum { overflow-wrap: anywhere; } code { font-size: 13px; }
-textarea { width: 100%; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 1px solid var(--grey); border-radius: 6px; padding: 8px; }
+textarea { width: 100%; font: 12px/1.4 ui-monospace, Menlo, monospace; border: 2px solid #56687a; border-radius: 6px; padding: 8px; background: var(--black); color: var(--soft); }
 input[type=file] { font: inherit; font-size: 15px; max-width: 100%; padding: 8px 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-dialog { max-width: 30rem; width: calc(100% - 32px); border: 3px solid var(--orange); border-radius: 12px; padding: 22px; background: var(--sil); color: var(--ink); box-shadow: 0 10px 50px rgba(0, 0, 0, .5); }
-dialog::backdrop { background: rgba(8, 16, 24, .7); } dialog h2 { margin: 0 0 12px; font-size: 25px; } .actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px; }
-footer.wrap { padding: 10px 16px 40px; }
+dialog { max-width: 30rem; width: calc(100% - 32px); border: 0; border-radius: 10px; padding: 22px; background: linear-gradient(var(--hi), var(--navy)); color: var(--print); box-shadow: 0 0 0 3px var(--orange), 0 14px 60px rgba(0, 0, 0, .7); }
+dialog::backdrop { background: rgba(4, 8, 16, .75); } dialog h2 { margin: 0 0 12px; font-size: 26px; } .actions { display: flex; flex-wrap: wrap; gap: 16px; justify-content: flex-end; margin-top: 22px; }
+footer { border-top: 2px solid var(--orange); padding: 18px 0 40px; }
+@media (max-width: 36rem) { .front { grid-template-columns: 1fr; } .filter { display: none; } }
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="panel row">
-    <div id="led" role="presentation"></div>
-    <div><a class="home" href="../">APM-5</a><h1>Install</h1></div>
+<header><div class="wrap">
+  <div class="top"><a class="half" href="../#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="../">APM-5</a></div>
+  <h1>Install APM-5</h1>
+  <div class="front" aria-hidden="true">
+    <div class="head"><div class="led" id="led"></div><div class="name"><span id="nm"></span><small id="vs"></small></div></div>
+    <div class="filter"><b>FILTER</b><div><canvas id="k1"></canvas></div></div>
   </div>
-</header>
-<main>
+  <div class="row16" id="strip" aria-hidden="true"></div>
+</div></header>
+<main class="wrap">
   <button type="button" id="lang" hidden></button>
-  <section class="sec"><h2 class="bar"><span class="num">1</span>Firmware, on the FM-1</h2><div class="plate">
+  <section class="sec"><h2 class="tag"><span class="num">1</span>Firmware, on the FM-1</h2>
     <ol>
       <li>Switch the FM-1 on, at least half charged, whatever firmware it runs.</li>
       <li>Connect it by USB to this phone or computer, with a cable that carries data.</li>
@@ -88,7 +101,7 @@ footer.wrap { padding: 10px 16px 40px; }
     </ol>
     <p class="go"><button type="button" id="go" disabled data-t="install">Install</button></p>
     <label class="sr" for="bar" data-t="progress">Progress</label>
-    <div class="steps"><progress id="bar" max="100" value="0"></progress></div>
+    <progress id="bar" max="100" value="0"></progress>
     <p id="status" role="status"></p>
     <p id="alert" role="alert"></p>
     <div id="portpick" hidden>
@@ -102,16 +115,16 @@ footer.wrap { padding: 10px 16px 40px; }
       <p class="opt"><input type="checkbox" id="mboot"><label for="mboot" data-t="mboot"></label></p>
       <p class="small"><span data-t="mbootwhy"></span> <a href="https://github.com/jvitkauskas/m-bootloader" target="_blank" rel="noopener">github.com/jvitkauskas/m-bootloader</a></p>
     </details>
-  </div></section>
-  <section class="sec"><h2 class="bar"><span class="num">2</span>App, on the Android phone</h2><div class="plate">
+  </section>
+  <section class="sec"><h2 class="tag"><span class="num">2</span>App, on the Android phone</h2>
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
-    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.3.2.apk" download>Download the app</a></p>
-    <p class="small sum">Version 0.3.2, 363 KB. SHA-256: <code>d497020e2463852ef64d7530cea7c4b86b7417a22f5649cbb3d3a66378639a63</code></p>
-  </div></section>
-  <section class="sec"><h2 class="bar"><span class="num">3</span>Join them</h2><div class="plate">
+    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.3.3.apk" download>Download the app</a></p>
+    <p class="small sum">Version 0.3.3, 363 KB. SHA-256: <code>175cb048fd358df9fc3c33266a6fe8c4973dd9b84a706eb8c1c32b8e8c031a3d</code></p>
+  </section>
+  <section class="sec"><h2 class="tag"><span class="num">3</span>Join them</h2>
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app. FM-1 CONNECTED lights up and the loaded pattern appears.</p>
     <p>If the app says the FM-1 is in use, a browser tab still has it: close it, and the app connects by itself.</p>
-  </div></section>
+  </section>
   <details class="more"><summary data-t="stockh">Back to the stock firmware</summary>
     <p class="small" data-t="stockwhy"></p>
     <ol class="small">
@@ -120,7 +133,7 @@ footer.wrap { padding: 10px 16px 40px; }
       <li data-t="stock3"></li>
     </ol>
     <p><button type="button" class="plain" id="stockgo" disabled data-t="stockinstall">Install the stock firmware</button></p>
-    <p class="small">The progress is shown in step 1. <span data-t="back"></span> <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">www.m-vave.com/download</a></p>
+    <p class="small">The progress is shown at the top. <span data-t="back"></span> <a href="https://www.m-vave.com/download" target="_blank" rel="noopener">www.m-vave.com/download</a></p>
   </details>
   <details class="more"><summary>The FM-1 does not start, or crashed</summary>
     <p class="small"><span data-t="brick"></span> <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools" data-t="bricklink">recovering an FM-1 that won't start</a></p>
@@ -140,10 +153,10 @@ footer.wrap { padding: 10px 16px 40px; }
   <p id="confirmboot" data-t="confirmboot"></p>
   <div class="actions"><button type="submit" class="plain" value="cancel" data-t="confirmcancel"></button><button type="submit" id="confirmgo" value="go" disabled data-t="confirmgo"></button></div>
 </form></dialog>
-<footer class="wrap">
+<footer><div class="wrap">
   <p class="small">APM-5 is built on fm1-base by Charles Vestal and felucca-bsp, from Felucca by Leo Kuroshita (@kurogedelic), <a href="https://hugelton.com" target="_blank" rel="noopener">Hügelton Instruments</a>. Fonts: Barlow (SIL OFL 1.1). Yamaha, AN200, M-VAVE and FM-1 are names of their owners; APM-5 is not affiliated with any of them.<br>
   <span data-t="license"></span> <a href="https://github.com/fresh10160-png/apm5">https://github.com/fresh10160-png/apm5</a></p>
-</footer>
+</div></footer>
 <script type="module">
 // SPDX-License-Identifier: MPL-2.0
 // Copyright (C) 2026 Charles Vestal
@@ -1137,7 +1150,7 @@ const log = (t) => {
   if (atEnd) el.scrollTop = el.scrollHeight;
 };
 let image = null, boot = null, res = null;
-const meta = {"version": "0.3.2", "product": "FM-1_57000302", "pkg": "../firmware/apm-5-0.3.2.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
+const meta = {"version": "0.3.3", "product": "FM-1_57000303", "pkg": "../firmware/apm-5-0.3.3.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
 /* the firmware's own steps around an install (its site's install_app script, or none): before(midi, ui) runs before
    anything is written, may ask (ui.ask) and returns its state, or false to stop there; after(midi, ui, state) once
    the new firmware has started (it waits for it itself). A failure in after is said, the install stays done */
@@ -1428,25 +1441,40 @@ $("reportcopy").addEventListener("click", async () => {
 });
 </script>
 <script>
-/* the LED window: seven segments a digit, the dark ones just visible. SPDX-License-Identifier: MPL-2.0 */
-function leds(el, text) {
+/* the panel's parts: the LED window, two knobs with their orange arcs, the pads. SPDX-License-Identifier: MPL-2.0 */
+function leds(el, text) {           /* seven segments a digit, the dark ones just visible; four digits */
   const S = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111, "-": 64, P: 115, A: 119, O: 63, F: 113, E: 121, r: 80, d: 94, n: 84, o: 92, " ": 0 };
   const seg = ["M3 2H15L13 4.4H5Z", "M16 3V14.4L14.7 15.6 13.6 14.4V5.2Z", "M16 17.6V29L13.6 26.8V17.6L14.7 16.4Z", "M3 30H15L13 27.6H5Z", "M2 17.6 3.3 16.4 4.4 17.6V26.8L2 29Z", "M2 3 4.4 5.2V14.4L3.3 15.6 2 14.4Z", "M4 16 5.2 14.8H12.8L14 16 12.8 17.2H5.2Z"];
-  const cells = [];
-  for (const c of text) { if (c === "." && cells.length) cells[cells.length - 1].dot = true; else cells.push({ c, dot: false }); }
-  el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => `<path d="${d}" fill="${(S[x.c] || 0) >> k & 1 ? "#ff282c" : "#2c0a0c"}"/>`).join("") + `<circle cx="19" cy="29" r="1.6" fill="${x.dot ? "#ff282c" : "transparent"}"/></g>`).join("") + "</g></svg>";
+  const cells = []; for (const c of text) { if (c === "." && cells.length) cells[cells.length - 1].dot = true; else cells.push({ c, dot: false }); } while (cells.length < 4) cells.push({ c: " " });
+  el.innerHTML = `<svg viewBox="0 0 ${cells.length * 21 + 4} 34" aria-hidden="true"><g transform="skewX(-6) translate(4 1)">` + cells.map((x, i) => `<g transform="translate(${i * 21} 0)">` + seg.map((d, k) => { const on = (S[x.c] || 0) >> k & 1; return `<path d="${d}" fill="${on ? "#ff3034" : "#2c0a0c"}"${on ? ' style="filter:drop-shadow(0 0 1.1px #ff282c)"' : ""}/>`; }).join("") + `<circle cx="19" cy="29" r="1.7" fill="${x.dot ? "#ff3034" : "transparent"}"/></g>`).join("") + "</g></svg>";
 }
-/* the LEDs count the install; once it is done the light goes to step 2 */
-(() => {
-  const bar = document.getElementById("bar"), st = document.getElementById("status"), al = document.getElementById("alert"), el = document.getElementById("led");
-  let was = "";
-  const show = () => {
-    const done = /^Done/.test(st.textContent), v = bar.value, t = al.textContent ? " Err" : done ? "donE" : v > 0 ? String(Math.floor(v)).padStart(4) : "----";
-    document.getElementById("appkey").classList.toggle("on", done);
-    document.getElementById("go").classList.toggle("on", !done && !document.getElementById("go").disabled);
-    if (t !== was) { was = t; leds(el, t); }
+function knobs(cv, img) {           /* CUTOFF and RESONANCE as the app draws them: arc, ticks, the rendered knob, its pointer; returns set(a, b), 0 to 1 */
+  const K = new Image(), Q = new Image(); let v = [0, 0], ready = 0;
+  const draw = () => {
+    const w = cv.clientWidth, d = Math.min(3, devicePixelRatio || 1); if (!w) return; cv.width = w * d; cv.height = w * 132 / 300 * d; const g = cv.getContext("2d"), s = w * d / 300; g.setTransform(s, 0, 0, s, 0, 0);
+    [["CUTOFF", 78], ["RESONANCE", 222]].forEach(([t, x], i) => {
+      const y = 59, r = 32, ro = r * 1.36, th = r * .19, a0 = Math.PI * .75, a = v[i]; g.lineWidth = th; g.strokeStyle = "#a6b0c0"; g.beginPath(); g.arc(x, y, ro, a0, a0 + Math.PI * 1.5); g.stroke();
+      if (a > 0) { g.strokeStyle = "#eda63c"; g.beginPath(); g.arc(x, y, ro, a0, a0 + Math.PI * 1.5 * a); g.stroke(); }
+      g.strokeStyle = "rgba(20,25,31,.7)"; g.lineWidth = 1.2; for (let k = 0; k <= 10; k++) { const an = a0 + Math.PI * .15 * k; g.beginPath(); g.moveTo(x + Math.cos(an) * (ro - th * .5), y + Math.sin(an) * (ro - th * .5)); g.lineTo(x + Math.cos(an) * (ro + th * .62), y + Math.sin(an) * (ro + th * .62)); g.stroke(); }
+      if (ready === 2) { const rot = -135 + 270 * a, k = r / 20, z = K.height / 3, f = -rot / 22.5, n = Math.floor((f - Math.floor(f)) * 12); g.drawImage(K, n % 4 * z, (n >> 2) * z, z, z, x - 32 * k, y - 32 * k, 64 * k, 64 * k); g.save(); g.translate(x, y); g.rotate(rot * Math.PI / 180); g.drawImage(Q, -9 * k, -32 * k, 18 * k, 34 * k); g.restore(); }
+      g.fillStyle = "#12171d"; g.font = "700 14px BarlowSC, Arial Narrow, Arial, sans-serif"; g.textAlign = "center"; g.fillText(t, x, 124);
+    });
   };
-  show(); setInterval(show, 250);
+  K.onload = Q.onload = () => { ready++; draw(); }; K.src = img + "knob.webp"; Q.src = img + "pointer.webp"; addEventListener("resize", draw); document.fonts && document.fonts.ready.then(draw);
+  return (a, b) => { a = Math.round(a * 500) / 500; b = Math.round(b * 500) / 500; if (a !== v[0] || b !== v[1]) { v = [a, b]; draw(); } };
+}
+function steps(el) { el.innerHTML = Array(4).fill("<div>" + '<i class="pad"></i>'.repeat(4) + "</div>").join(""); const k = [...el.querySelectorAll("i")]; return (n, now = -1) => k.forEach((e, i) => { e.className = "pad" + (i === now ? " now" : i < n ? " on" : ""); }); }
+/* the top of the page is the FM-1's update screen: the LEDs count, sixteen steps fill, the filter opens; then the light goes to step 2 */
+(() => {
+  const $ = i => document.getElementById(i), bar = $("bar"), st = $("status"), al = $("alert"), set = steps($("strip")), turn = knobs($("k1"), "../img/"); let was = "", sweep = -1;
+  const show = () => {
+    const done = /^Done/.test(st.textContent), v = done ? 100 : Math.floor(bar.value), bad = !!al.textContent, busy = v > 0 && !done, wait = !busy && !done && !bad;
+    const a = bad ? "STOPPED" : done ? "DONE" : busy ? "UPDATING" : "READY", b = done ? "NOW STEP 2" : busy ? "NEW FIRMWARE" : bad ? "SEE BELOW" : "CONNECT THE FM-1", k = a + b + v;
+    $("appkey").classList.toggle("on", done); $("go").classList.toggle("on", !done && !$("go").disabled);
+    if (k !== was) { was = k; leds($("led"), bad ? " Err" : v > 0 ? String(v).padStart(4) : "----"); $("nm").textContent = a; $("vs").textContent = b; turn(v / 100, .2 + .5 * v / 100); }
+    const n = Math.floor(v * 16 / 100); if (wait) sweep = (sweep + 1) % 16; set(n, busy ? n : wait && !matchMedia("(prefers-reduced-motion: reduce)").matches ? sweep : -1);
+  };
+  show(); setInterval(show, 200);
 })();
 </script>
 </body>

@@ -55,6 +55,8 @@ SEMI = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 def note(s): m = re.match(r'([A-G])([#b]?)(-?\d)', s); return SEMI[m[1]] + (m[2] == '#') - (m[2] == 'b') + 12 * (int(m[3]) + 2)   # C3 = 60
 D = dict(k=36, d=37, j=40, h=41, g=42, t=43, x=44, o=45, T=48, K=50, D=49, s=53, a=54, i=55, l=56, H=57, J=58, b=61, S=63, q=64, r=65, R=66, c=69, O=70, p=67, P=68, e=71, E=72, y=73, Y=74, m=83, z=81, C=80, v=90, w=91, u=92, L=93, n=84, N=85, f=87, F=88, B=107, Z=99, M=77, V=94, G=95)
 PATS = []
+# dB off the synth: where the filter whistles, as loud as measured is louder than it sounds
+SOFTER = {'ACID LOW': 3, 'ACID RAIN': 2.5, 'HARD ACID': 3, 'FEG RIDER': 2.5, 'WOBBLE': 2.5, 'SUB SLIDE': 2, 'REESE': 2, 'WIRE TAP': 2, 'SPEED CORE': 1.5, 'BLOCK ROCK': 1.5, 'LAST TRAIN': 1.5, 'IRON LINE': 1, 'BROKEN 2': 1, 'CLAV ALLEY': 1}
 BVOL = {}                                # how loud the bass on track 3 is, measured too
 KICK = {}                                # the same for bass drums that would drown the rest
 LEVEL = {}                               # the synth's volume and, where that is not enough, the voice's: measured, so that all sit together (tests/level.py)
@@ -124,6 +126,7 @@ def pat(name, bpm, syn, mel, dr, sc2=None, fx=None, parts=None, feg=None, **g):
     mtx = syn.pop('mtx', []); setp(b, syn)
     for i, (s, p, d) in enumerate(mtx): b[O['el'] + 0x44 + 3 * i:O['el'] + 0x47 + 3 * i] = bytes([s, p, d + 64])
     if name in LEVEL: b[O['part']], b[O['el'] + E['VOL']] = LEVEL[name]
+    b[O['part']] = round(b[O['part']] * 10 ** (-SOFTER.get(name, 0) / 40))
     if fx: b[O['fxt']], b[O['fxv']] = FXT[fx[0]]; b[O['fxp']] = fx[1]; b[O['part'] + 2] = fx[2]
     for k, v in g.items():
         if k != '_': b[O[k]] = v

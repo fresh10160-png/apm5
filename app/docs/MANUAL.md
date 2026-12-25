@@ -143,7 +143,7 @@ page guards patterns and Songs from being saved over.
 
 ## With other gear
 
-- One USB cable carries the sound and MIDI. The sound goes out with room to spare: peaks near -7 dB, whatever MASTER is at. GLO, page MIDI IN AND OUT, USB OUT (in the app EDIT, UTILITY, USB LEVEL) sets 6 dB less, or the full level. With SPEAKER on AUTO the FM-1's own speaker rests while a phone or computer records.
+- One USB cable carries the sound and MIDI. The sound goes out with room to spare: peaks a few dB under full, whatever MASTER is at. GLO, page MIDI IN AND OUT, USB OUT (in the app EDIT, UTILITY, USB LEVEL) sets 6 dB less. With SPEAKER on AUTO the FM-1's own speaker rests while a phone or computer records.
 - MIDI channel 1 is the synth, 2 to 4 the rhythm tracks; GLO, page MIDI CHANNELS, gives each another or none.
 - With no phone on it, the FM-1 also sends what the pattern plays, on the same channels, and its knobs as controllers. Page MIDI IN AND OUT: START whether start and stop go out, come in, both or neither; KNOBS which controllers, NORM or ALL of the AN200's table; NOTES on or off.
 - An outside MIDI clock leads by itself; CLOCK on INT ignores it.

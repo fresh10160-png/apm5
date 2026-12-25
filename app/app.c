@@ -70,7 +70,7 @@ static const prm_t PRM[] = {
     /* 144 the AN200's Utility and MIDI setup */
     {"LEAD-IN", K_SET, SET_LEAD, 0, 2, F_MET, 0}, {"ROLL", K_SET, SET_ROLL, 0, 2, F_RTYP, 0}, {"PROTECT", K_SET, SET_PROT, 0, 1, F_ON, 0}, {"CLOCK", K_SET, SET_CLK, 0, 1, F_CLK, 0},
     {"SYNTH", K_SET, SET_CH, 1, 17, F_MCH, 0}, {"RHY 1", K_SET, SET_CH + 1, 1, 17, F_MCH, 0}, {"RHY 2", K_SET, SET_CH + 2, 1, 17, F_MCH, 0}, {"RHY 3", K_SET, SET_CH + 3, 1, 17, F_MCH, 0},
-    {"START", K_SET, SET_MCTL, 0, 3, F_MCT, 0}, {"KNOBS", K_SET, SET_CC, 0, 1, F_CCIO, 0}, {"NOTES", K_SET, SET_NOTES, 0, 1, F_OFF, 0}, {"USB OUT", K_SET, SET_USB, 0, 2, F_USB, 0},
+    {"START", K_SET, SET_MCTL, 0, 3, F_MCT, 0}, {"KNOBS", K_SET, SET_CC, 0, 1, F_CCIO, 0}, {"NOTES", K_SET, SET_NOTES, 0, 1, F_OFF, 0}, {"USB OUT", K_SET, SET_USB, 0, 1, F_USB, 0},
 };
 enum { G_SCOPE, G_AEG, G_FEG, G_VCF, G_LFO, G_FREE, G_NONE };
 typedef struct { const char *nm; uint8_t p, g; } page_t;
@@ -552,7 +552,7 @@ static void prm_text(const prm_t *q, int32_t v, char *b)
     case F_CLK: PICK("AUTO", "INT"); break;
     case F_MCT: PICK("ON", "OUT", "IN", "OFF"); break;
     case F_CCIO: PICK("NORM", "ALL"); break;
-    case F_USB: PICK("-6 DB", "-12 DB", "FULL"); break;
+    case F_USB: PICK("FULL", "-6 DB"); break;
     case F_OFF: PICK("ON", "OFF"); break;
     case F_MCH: if (v > 16) cat(b, "OFF"); else itoa_(v, b); break;
     case F_MET: PICK("1 BAR", "2 BARS", "OFF"); break;
@@ -1186,7 +1186,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     host_t24 += n * 24000u / 441u * 10u;
 #endif
     midi_in();
-    eng_usb = cap; eng_usb_gain = set.usb == 0u ? 0.5f : set.usb == 1u ? 0.25f : 1.0f;
+    eng_usb = cap; eng_usb_gain = set.usb == 1u ? 0.5f : 1.0f;
     eng_render(lr, n, master_q12);
     eng_usb = 0;
     if ((EV.playing && !EV.lead) != was) {   /* told to whoever follows us */
@@ -2006,7 +2006,7 @@ void app_init(void)
         for (i = 0; i < 4u; i++) if (!set.ch[i] || set.ch[i] > 17u) set.ch[i] = (uint8_t)(i + 1u);
         if (set.metro > 2u) set.metro = 0;
         if (set.roll > 2u) set.roll = 0;
-        if (set.usb > 2u) set.usb = 0;
+        if (set.usb > 1u) set.usb = 0;
     }
     eng_init();
     if (plat_cpu2_set(1) == 0) { eng_cpu2_run = cpu2_go; eng_cpu2_wait = plat_cpu2_wait; }

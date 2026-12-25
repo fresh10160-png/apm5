@@ -4,6 +4,7 @@
  * (envelope times, the cutoff in Hz, LFO speeds) are ours and gathered in "curves" below, to be tuned by ear. */
 #include "hb.h"
 #include "engine.h"
+#include "out.h"
 #include "plat.h"
 #include "fastmath.h"
 #include "drums.h"
@@ -645,6 +646,10 @@ static float drum_next(drum_t *d)
     }
     return ima(d);
 }
+/* where each stands before the track's own PAN: bass drums and snares in the middle, the metal and the hands around them, as a kit is set up */
+static const int8_t KIT_PAN[121] = {[59] = -8, [65] = 14, [66] = -18, [67] = 26, [68] = 26, [69] = 30, [70] = 30, [71] = 24, [72] = 24, [73] = 28, [74] = 28,
+    [75] = -30, [76] = -12, [77] = 14, [78] = 32, [79] = -34, [80] = -30, [81] = 38, [82] = -36, [83] = -42, [84] = -28, [85] = 22, [86] = 40, [87] = -24, [88] = 24,
+    [89] = -34, [90] = 38, [91] = -44, [92] = 44, [93] = -14};
 static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
 {
     drum_t *d = D;
@@ -665,6 +670,7 @@ static void drum_on(uint32_t trk, uint32_t inst, float vel, int32_t pitch)
     d->env = 1.0f; d->off = 0; d->rel = 1.0f;
     d->trk = (uint8_t)trk;
     pan = P.part[trk][M_PAN] ? ((float)P.part[trk][M_PAN] - 64.0f) * (1.0f / 63.0f) : (float)(int32_t)rnd(&seed) * TOF * 0.8f;
+    pan = fm_clampf(pan + (float)KIT_PAN[inst] * 0.01f, -1.0f, 1.0f);
     d->l = fm_minf(1.0f - pan, 1.0f);
     d->r = fm_minf(1.0f + pan, 1.0f);
 }
@@ -1085,13 +1091,6 @@ static void click(int first) { sq.cl_ph = 0.0f; sq.cl_a = first ? 0.5f : 0.3f; s
 volatile uint32_t eng_mo[32], eng_mo_w; uint32_t eng_mo_r;
 static void mo(uint32_t t, uint32_t n, uint32_t v) { if (eng_mo_w - eng_mo_r < 32u) { eng_mo[eng_mo_w & 31u] = t << 16 | (n & 127u) << 8 | (v & 127u); eng_mo_w++; } }
 int32_t *eng_usb; float eng_usb_gain = 0.5f;
-static inline float knee(float a)        /* clean to -3 dB, rounded off above */
-{
-    float q = fm_fabsf(a);
-    if (q <= 0.7f) return a;
-    q = 0.7f + 0.3f * (1.0f - 1.0f / (1.0f + (q - 0.7f) * (1.0f / 0.3f)));
-    return a < 0.0f ? -q : q;
-}
 #define TPS (SR / CT)                    /* ticks a second */
 void eng_play(int on) { if (on) sq.start = 1; else sq.stop = 1; }
 void eng_top(void) { sq.top = 1; }
@@ -1447,10 +1446,13 @@ static void live_read(void)              /* the pattern's voice, once a tick, be
 }
 static inline float lv7(float v) { v *= 1.0f / 127.0f; return v * v; }
 
+#define ROOM 0.50f                       /* room for the drums' heads: recordings have 14 dB of it. What goes over all the same, the limiter turns down (out.h) */
 static uint32_t scw;
 void eng_render(int32_t *lr, uint32_t n, uint32_t master)
 {
     static float gm, sl, sr_, wetg[4];
+    static out_t out;
+    const float gu = 8388607.0f;
     uint32_t f, i, t;
     float gt = (float)master * (8388607.0f / 4096.0f);
     for (f = 0; f < n; f += CT) {
@@ -1532,12 +1534,12 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
             sq.cl_ph += sq.cl_inc; if (sq.cl_ph >= 1.0f) sq.cl_ph -= 1.0f;
             sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
+        out_run(&out, ol, or_, CT, ROOM);
         for (i = 0; i < CT; i++) {
-            float a = ol[i] * 0.84f, b = or_[i] * 0.84f;      /* room for the drums' heads: recordings have 14 dB of it */
             SM(gm, gt, 0.004f);
-            if (eng_usb) { *eng_usb++ = (int32_t)(knee(a * eng_usb_gain) * gm); *eng_usb++ = (int32_t)(knee(b * eng_usb_gain) * gm); }
-            *lr++ = (int32_t)(knee(a) * gm);
-            *lr++ = (int32_t)(knee(b) * gm);
+            if (eng_usb) { *eng_usb++ = (int32_t)(ol[i] * eng_usb_gain * gu); *eng_usb++ = (int32_t)(or_[i] * eng_usb_gain * gu); }
+            *lr++ = (int32_t)(ol[i] * gm);
+            *lr++ = (int32_t)(or_[i] * gm);
         }
     }
 }

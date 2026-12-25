@@ -60,7 +60,7 @@ static const prm_t PRM[] = {
     /* 112 global */
     {"BPM", K_BPM, 0, 0, 0, F_BPM, 0}, PT("SWING", swing, 50, 83, F_PCT), PT("BEAT", beat, 8, 16, F_NUM), {"GATE", K_GATE, 0, 1, 200, F_PCT, 0},
     PT("PLAY", reverse, 0, 1, F_DIR), {"CLK OUT", K_SET, 2, 0, 1, F_ON, 0}, {"SPEAKER", K_SET, 0, 0, 2, F_SPK, 0}, {"TOUCH", K_SET, 1, 0, 127, F_SW, 0},
-    {"CUT R1", K_PART, 1 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R2", K_PART, 2 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R3", K_PART, 3 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"ROOM", K_SET, SET_ROOM, 0, 1, F_ROOM, 0},
+    {"CUT R1", K_PART, 1 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R2", K_PART, 2 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"CUT R3", K_PART, 3 * 8 + M_CUT, 0, 127, F_SGN, 0}, {"FINISH", K_SET, SET_ROOM, 0, 1, F_ROOM, 0},
     {"RES R1", K_PART, 1 * 8 + M_RES, 0, 127, F_SGN, 0}, {"RES R2", K_PART, 2 * 8 + M_RES, 0, 127, F_SGN, 0}, {"RES R3", K_PART, 3 * 8 + M_RES, 0, 127, F_SGN, 0}, {0, 0, 0, 0, 0, 0, 0},
     {"PAN R1", K_PART, 1 * 8 + M_PAN, 0, 127, F_PAN, 0}, {"PAN R2", K_PART, 2 * 8 + M_PAN, 0, 127, F_PAN, 0}, {"PAN R3", K_PART, 3 * 8 + M_PAN, 0, 127, F_PAN, 0}, {0, 0, 0, 0, 0, 0, 0},
     /* 132 Free EG */

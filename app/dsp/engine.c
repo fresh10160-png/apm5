@@ -837,6 +837,8 @@ static struct {
 static inline int16_t f2s(float x) { return (int16_t)(int32_t)(fm_clampf(x, -1.0f, 1.0f) * 32767.0f); }
 
 #include "room.h"
+#include "warm.h"
+#define WARM 2.3f
 static void fx_delay(const float *il, const float *ir, float *ol, float *or_, uint32_t var)
 {
     /* kept at half the rate: 1.5 s in stereo, 3 s in mono; longer than that, half the time */
@@ -1452,7 +1454,7 @@ static uint32_t scw;
 void eng_render(int32_t *lr, uint32_t n, uint32_t master)
 {
     static float gm, sl, sr_, wetg[4];
-    static out_t out;
+    static out_t out; static warm_t warm;
     const float gu = 8388607.0f;
     uint32_t f, i, t;
     float gt = (float)master * (8388607.0f / 4096.0f);
@@ -1535,7 +1537,7 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
             sq.cl_ph += sq.cl_inc; if (sq.cl_ph >= 1.0f) sq.cl_ph -= 1.0f;
             sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
-        if (!eng_dry) { for (i = 0; i < CT; i++) syn[i] *= sl > sr_ ? sl : sr_; room_tick(syn, ol, or_, CT, 0.30f, L[E_DSW] ? 0.13f : 0.22f); }
+        if (!eng_dry) { for (i = 0; i < CT; i++) syn[i] *= sl > sr_ ? sl : sr_; room_tick(syn, ol, or_, CT, 0.30f, L[E_DSW] ? 0.13f : 0.22f); warm_run(&warm, ol, or_, CT, WARM); }
         out_run(&out, ol, or_, CT, ROOM);
         for (i = 0; i < CT; i++) {
             SM(gm, gt, 0.004f);

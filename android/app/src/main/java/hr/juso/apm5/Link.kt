@@ -40,6 +40,7 @@ class Link(private val send: (ByteArray) -> Unit, private val now: () -> Long) {
     private val out = ArrayDeque<ByteArray>()  // commands waiting their turn
     private var sent = 0; private var acked = 0; private var ackAt = 0L; private var nameAt = NPAT; private var nameAsked = 0L
     val live get() = connected && synced
+    val named get() = nameAt >= npat          // it has said which user patterns are in use
 
     @Synchronized fun open() { drop(); connected = false; synced = false; status = null; out.clear(); sent = 0; acked = 0; hello() }
     @Synchronized fun close() { drop(); connected = false; synced = false; status = null; out.clear() }

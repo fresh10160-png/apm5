@@ -2,8 +2,7 @@ package hr.juso.apm5
 import java.io.*
 
 /** The real firmware, built for this computer (fm1-base's simulator), on the other end of the app's link. */
-class Sim {
-    private val home = System.getenv("APM5_HOST") ?: "../../app/build/host/apm-5_host"
+class Sim(private val home: String = System.getenv("APM5_HOST") ?: "../../app/build/host/apm-5_host") {
     private val pr = ProcessBuilder("stdbuf", "-oL", home, "/dev/stdin", "/tmp").redirectErrorStream(true).start(); private val o = pr.outputStream.bufferedWriter(); private val i = pr.inputStream.bufferedReader()
     var t = 0L; val out = ArrayList<ByteArray>(); val bad = ArrayList<String>(); var frames = 0; var bytesIn = 0
     val link = Link({ out += it }) { t }

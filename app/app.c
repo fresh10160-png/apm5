@@ -144,7 +144,7 @@ static void pat_name(int32_t n, char *b)
     itoa_(n, t); cat(b, t);
 }
 static int slot_ok(uint32_t at, uint32_t magic, uint32_t n);
-static int user_ok(uint32_t s) { return slot_ok(USER_AT + s * 2048u, PAT_MAGIC, sizeof(pat_t)); }
+static int user_ok(uint32_t s) { return slot_ok(USER_AT(s), PAT_MAGIC, sizeof(pat_t)); }
 static void pat_read(int32_t n, pat_t *p)
 {
     if (n < (int32_t)NFACT) {            /* a factory pattern: what differs from the default */
@@ -176,7 +176,7 @@ static void pat_read(int32_t n, pat_t *p)
             if (j < 16u) for (k = 0; k < 5u; k++) q[A[k] + i] = q[A[k] + ((i - j) & 15u)];
         }
     } else if (user_ok((uint32_t)n - NFACT)) {
-        const uint8_t *d = plat_data(USER_AT + ((uint32_t)n - NFACT) * 2048u);
+        const uint8_t *d = plat_data(USER_AT((uint32_t)n - NFACT));
         uint32_t i;
         for (i = 0; i < sizeof *p; i++) ((uint8_t *)p)[i] = d[i];
     } else pat_default(p);
@@ -214,7 +214,7 @@ static int slot_save(uint32_t where, uint32_t magic, const uint8_t *b, uint32_t 
     for (i = 0; i < 4096u; i += 256u) if (plat_data_write(sec + i, secbuf + i, 256u)) return -1;
     return slot_ok(where, magic, n) ? 0 : -1;
 }
-static int pat_save(uint32_t s) { return set.protect ? -2 : slot_save(USER_AT + s * 2048u, PAT_MAGIC, (const uint8_t *)&P + 4, sizeof P); }
+static int pat_save(uint32_t s) { return set.protect ? -2 : slot_save(USER_AT(s), PAT_MAGIC, (const uint8_t *)&P + 4, sizeof P); }
 static pat_t tmpp;                       /* another pattern, read to look at or to take from */
 enum { T_VOICE = 1, T_SYN = 2, T_R1 = 4, T_R2 = 8, T_R3 = 16, T_CLR = 32 };
 static void take(int32_t n, uint32_t what)   /* Copy Voice, Copy Sequence, a rhythm: from pattern n into this one, heard at once */
@@ -824,7 +824,7 @@ static void pat_sane(pat_t *p)           /* whatever came in, nothing outside it
 /* ----------------------------------------------------------------- the phone --- */
 /* The APM-5 app and the FM-1 as one instrument: F0 7D 41 50 cmd .. F7. The phone holds the same pattern, byte for byte
  * (pat_t); whatever changes it here, a knob, a Scene, a recording, the app sees, and the other way round. PROTOCOL.md */
-#define PH_VER 3u
+#define PH_VER 4u                        /* 4: U.001 .. U.050 lie elsewhere in the flash than before (app.h USER_AT) */
 static uint32_t phone;                   /* the USB session the app said hello in */
 #define SONG_O ((uint32_t)sizeof(pat_t)) /* after the pattern, the Song in hand and Pattern Select's keys, in the same way */
 #define KEYS_O (SONG_O + NMEAS * W_N)
@@ -917,7 +917,7 @@ static void ph_run(uint32_t from, uint32_t n)   /* pattern bytes to the app: eac
     if (!ph_send(f, k)) for (i = 0; i < n; i++) told[from + i] = (uint8_t)~told[from + i];   /* next time */
 }
 static struct { uint32_t n, at, len; uint8_t on; } dump;   /* a saved pattern or Song on its way to the phone */
-static uint32_t slot_at(uint32_t n) { return n < NUSER ? USER_AT + n * 2048u : SONG_AT + (n - NUSER) * 2048u; }
+static uint32_t slot_at(uint32_t n) { return n < NUSER ? USER_AT(n) : SONG_AT + (n - NUSER) * 2048u; }
 static void dump_tick(void)
 {
     uint8_t f[180];

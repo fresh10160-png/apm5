@@ -5,6 +5,7 @@ usb_product = "APM-5 FM-1"
 o2 = ["dsp/engine.c"]
 words = "words.tsv"
 ble = false
+app_end = 0xB0000
 cpu2 = true
 cpu2_fallback = true
 midi_stamp = true

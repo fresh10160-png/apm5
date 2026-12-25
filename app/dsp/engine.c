@@ -580,7 +580,7 @@ static void voice_tick(voice_t *v, float *out)
 /* ------------------------------------------------------------ rhythm sounds --- */
 #define ND 8
 typedef struct {
-    const uint8_t *p;                    /* 4-bit ADPCM, or 16-bit samples: idx 255 */
+    const uint8_t *p;                    /* 4-bit ADPCM, or 16-bit samples: idx 255, or six bits on a logarithmic scale: 254 */
     uint32_t n, at, age, loop;           /* loop: where a held sound goes on from; 0 it plays out */
     float fr, step, sm, s0, s1, s2, a, l, r, env, rel;   /* four points round where it is */
     int32_t pred, idx, lp, li;           /* the decoder's state at the loop's start */
@@ -594,11 +594,18 @@ static const int16_t IMA_STEP[89] = {
     1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132,
     7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767};
 static const int8_t IMA_IDX[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
+static const float LG6[32] = {0.000000f, 0.001605f, 0.003468f, 0.005630f, 0.008139f, 0.011051f, 0.014431f, 0.018352f, 0.022904f, 0.028186f, 0.034315f, 0.041429f, 0.049685f, 0.059266f, 0.070385f, 0.083290f, 0.098265f, 0.115645f, 0.135814f, 0.159221f, 0.186386f, 0.217911f, 0.254498f, 0.296957f, 0.346232f, 0.403417f, 0.469782f, 0.546800f, 0.636182f, 0.739912f, 0.860294f, 1.000000f};     /* (101^(k/31) - 1) / 100 */
 static inline float ima(drum_t *d)
 {
     uint32_t c;
     int32_t st, df;
     if (d->idx == 255) { const uint8_t *q = d->p + 2u * d->at++; return (float)(int16_t)(q[0] | q[1] << 8) * (1.0f / 32768.0f); }
+    if (d->idx == 254) {
+        const uint8_t *q = d->p + (d->at >> 2) * 3u;
+        uint32_t b = (d->at++ & 3u) * 6u;
+        c = ((uint32_t)q[b >> 3] | (uint32_t)(b < 18u ? q[(b >> 3) + 1u] : 0u) << 8) >> (b & 7u) & 63u;
+        return c & 32u ? -LG6[c & 31u] : LG6[c];
+    }
     c = d->p[d->at >> 1];
     st = IMA_STEP[d->idx]; df = st >> 3;
     c = d->at & 1u ? c >> 4 : c & 15u;

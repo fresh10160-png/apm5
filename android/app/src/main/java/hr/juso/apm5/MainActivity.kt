@@ -12,11 +12,11 @@ import android.view.*
 import android.widget.EditText
 
 class MainActivity : Activity(), Host {
-    private lateinit var usb: Usb; private lateinit var link: Link; private lateinit var panel: Panel; private lateinit var sound: Sound; private var after: (() -> Unit)? = null; private var backAt = -9999L
+    private lateinit var usb: Usb; private lateinit var link: Link; private lateinit var panel: Panel; private lateinit var sound: Sound; private lateinit var moves: Moves; private var after: (() -> Unit)? = null; private var backAt = -9999L
     override fun onCreate(b: Bundle?) { super.onCreate(b)
         usb = Usb(this) { link }; link = Link({ usb.send(it) }) { SystemClock.elapsedRealtime() }
         getSharedPreferences("app", MODE_PRIVATE).getString("pattern", null)?.let { link.seen(android.util.Base64.decode(it, 0)) }     // last seen, until the FM-1 is on the cable
-        panel = Panel(this, link, this); link.onChange = { panel.postInvalidateOnAnimation() }; sound = Sound(this) { panel }
+        panel = Panel(this, link, this); moves = Moves(link, filesDir) { t -> panel.post { panel.say(t) } }; link.onChange = { panel.postInvalidateOnAnimation(); panel.post { moves.look() } }; sound = Sound(this) { panel }
         setContentView(panel); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); usb.start(); sound.start(); hide(); intent?.data?.let { open(it) } }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); i.data?.let { open(it) } }
     override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f) hide() }

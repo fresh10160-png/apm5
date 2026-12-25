@@ -17,7 +17,9 @@ int app_sysex(const uint8_t *p, uint32_t n);
 const int32_t *app_usb_capture(const int32_t *lr, uint32_t n);
 enum { OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
-#define USER_AT 0x97000u                 /* the 128 user patterns, 2 KB each, to 0xD7000 */
+/* the 128 user patterns, 2 KB each: the sounds have the flash up to 0xB0000 (fm1.toml), so U.051 .. U.128 lie where they always did, 0xB0000 .. 0xD6FFF,
+ * U.001 .. U.046 at 0xE5000 .. 0xFBFFF and U.047 .. U.050 at 0xDE000 .. 0xDFFFF */
+#define USER_AT(s) ((s) < 46u ? 0xE5000u + (s) * 2048u : (s) < 50u ? 0xDE000u + ((s) - 46u) * 2048u : 0x97000u + (s) * 2048u)
 #define NUSER 128u
 #define SONG_AT 0xD7000u                 /* the ten Songs, 2 KB each, to 0xDC000 */
 #define NSONG 10u

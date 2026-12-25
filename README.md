@@ -1,6 +1,6 @@
 # APM-5
 
-![APM-5: the front panel on a phone, the FM-1's screen over its corner](site/img/apm-5.jpg)
+[![APM-5: the front panel on a phone, the FM-1's screen beside it. Watch the film, 27 seconds](site/img/film-play.jpg)](https://fresh10160-png.github.io/apm5/#watch)
 
 An analog-modelling groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound
 and plays alone too, the phone is the front panel. The first of the HALFBOX series, before
@@ -9,8 +9,6 @@ and plays alone too, the phone is the front panel. The first of the HALFBOX seri
 **[Install](https://fresh10160-png.github.io/apm5/install/)** the firmware and the app from one page ·
 **[Listen, watch, read](https://fresh10160-png.github.io/apm5/)** ·
 **[Try the FM-1 half in the browser](https://fresh10160-png.github.io/apm5/emu/)**
-
-[![Watch APM-5 for 27 seconds: FM-1 + phone = $0 groovebox](site/img/film-play.jpg)](https://fresh10160-png.github.io/apm5/#watch)
 
 It follows Yamaha's AN200 of 2001 as its manuals describe it.
 

@@ -4,7 +4,7 @@
 
 An analog-modelling groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound
 and plays alone too, the phone is the front panel. The first of the HALFBOX series, before
-[TRIODE](https://github.com/fresh10160-png/triode): old grooveboxes rebuilt as two halves.
+[TRIODE](https://github.com/fresh10160-png/triode) and [NEXT-8](https://github.com/fresh10160-png/next-8): old grooveboxes rebuilt as two halves.
 
 **[Install](https://fresh10160-png.github.io/apm5/install/)** the firmware and the app from one page ·
 **[Listen, watch, read](https://fresh10160-png.github.io/apm5/)** ·

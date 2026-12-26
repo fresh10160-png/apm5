@@ -1670,7 +1670,7 @@ static void draw_head(void)
         for (i = 0; t[i]; i++) if (!((t[i] >= '0' && t[i] <= '9') || t[i] == '-' || t[i] == '+' || t[i] == '.' || t[i] == '%')) break;
         if (t[i]) itoa_(v - led.q->lo, t);
         else { for (i = 0; t[i]; i++) if (t[i] == '+' || t[i] == '%') t[i] = ' '; if (i && t[i - 1u] == ' ') t[i - 1u] = 0; }
-    } else pat_name(ui.want, t);
+    } else pat_name(sg.run ? ui.pat : ui.want, t);
     led_text(4, 4, t);
     if (ui.msg_until && plat_ms() < ui.msg_until) {
         cv_text(94, 3, &FONT_XS, ui.msg[0], COL_OR);

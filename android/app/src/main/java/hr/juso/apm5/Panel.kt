@@ -167,7 +167,7 @@ class Panel(ctx: Context, val link: Link, private val host: Host) : View(ctx) {
     private val L = 12f
     private fun build() { wd.clear(); val R = W - L; val top = 66f; val bot = 288f
         // header: the LED window, the name, tempo, the pages
-        wd += object : Wd(L, 11f, 128f, 47f) { override fun draw() { val s = link.status; val q = shown; val t = if (q != null && link0() - shownAt < 1500) { val v = q.get(p); val tx = Params.text(q, p); if (tx.all { it.isDigit() || it == '-' || it == '+' || it == '.' || it == '%' }) tx.replace("+", "").replace("%", "") else "${v - q.lo}" } else if (s == null) "----" else if (s.lead > 0) "-${s.lead}" else link.nameOf(s.want); d.leds(t, x, y, w, h) }
+        wd += object : Wd(L, 11f, 128f, 47f) { override fun draw() { val s = link.status; val q = shown; val t = if (q != null && link0() - shownAt < 1500) { val v = q.get(p); val tx = Params.text(q, p); if (tx.all { it.isDigit() || it == '-' || it == '+' || it == '.' || it == '%' }) tx.replace("+", "").replace("%", "") else "${v - q.lo}" } else if (s == null) "----" else if (s.lead > 0) "-${s.lead}" else link.nameOf(if (s.song) s.pat else s.want); d.leds(t, x, y, w, h) }
             override fun up(px: Float, py: Float, tap: Boolean) { if (tap) this@Panel.tab = Tab.LIB } }
         wd += object : Wd(L + 134, 11f, 150f, 47f) { private var acc = 0f
             override fun draw() { val s = link.status; val q = shown; val t = link0()

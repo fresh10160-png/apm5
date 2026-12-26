@@ -51,7 +51,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
   </div>
   <h1>An analog-modelling groovebox in two halves</h1>
   <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
-  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. The version before it: <a href="app/APM-5-0.3.3.apk">app 0.3.3</a>, <a href="firmware/apm-5-0.3.3.fwsc">firmware 0.3.3</a>. Tell us what goes wrong: <a href="{{REPO}}/issues">issues</a>.</p>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. The version before it: <a href="app/APM-5-0.3.3.apk">app 0.3.3</a>, <a href="firmware/apm-5-0.3.3.fwsc">firmware 0.3.3</a>. New in 0.5.0: a cleaner, warmer mix, 36 patterns in place of 64, and a tune to make yourself, Back Room. Tell us what goes wrong: <a href="{{REPO}}/issues">issues</a>.</p>
   <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
   <img class="hero" src="img/apm-5.jpg" width="1600" height="1091" alt="APM-5, FM-1 plus phone: the front panel on a phone and the FM-1's screen beside it, lit in the dark">
 </div></header>
@@ -64,11 +64,9 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
     <p class="small">Twelve of the 36 factory patterns, rendered by the firmware's own code. A pad plays one, the same pad stops it. Each moves from Scene 1 to Scene 2 as it plays, and the knobs show it.</p>
   </section>
   <section class="sec" id="watch"><h2 class="tag">Watch</h2>
-    <video class="film" controls playsinline preload="none" poster="img/film.jpg" width="1080" height="1920" src="app/apm-5.mp4"></video>
-    <p class="small">Twenty-seven seconds. All of the music is APM-5. Both screens are its own, filmed in the simulator.</p>
-    <h3 style="margin:26px 0 10px;font-size:22px">Live Wire: acid techno, from an empty pattern</h3>
-    <video class="film" style="max-width:46rem" controls playsinline preload="none" poster="https://ungiftedkids.github.io/img/apm-5.jpg" width="1280" height="720" src="https://ungiftedkids.github.io/video/apm-5-tutorial.mp4"></video>
-    <p class="small">Seven steps in 70 seconds: drums, an acid line, its accents and slides, two Scenes, then the long rise and the drop.</p>
+    <h3 style="margin:0 0 10px;font-size:22px">Back Room: one bar, from an empty pattern</h3>
+    <video class="film" style="max-width:46rem" controls playsinline preload="none" poster="img/film.jpg" width="1280" height="720" src="app/apm-5.mp4"></video>
+    <p class="small">Two and a half minutes. Follow it and the bar is yours: every sound, step and note is said and shown, and the whole recipe stands at the end. All of the music is APM-5; both screens are its own, filmed in the simulator.</p>
   </section>
   <section class="sec"><h2 class="tag">Put it together</h2>
     <div class="steps">
@@ -93,7 +91,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
     <dt>Measured</dt><dd>The rhythm sounds, on <a href="https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples">Legowelt's single hits</a> of the DX200, which has the same ones, and on <a href="https://sandsoftwaresound.net/yamaha-an-200-crate-digging/">P. J. Drongowski's recordings</a> of an AN200.</dd>
     <dt>Fitted</dt><dd>Envelope times, LFO speeds and FM strength, to how 192 of Yamaha's AN1x voices are set.</dd>
     <dt>Estimated</dt><dd>The filter's exact curve and frequencies, the distortion and the sound of the effects. No AN200 was at hand.</dd>
-    <dt>Not Yamaha's</dt><dd>None of its samples, patterns or code are in it. The bass drums and plucked basses are <a href="{{REPO}}/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 64 patterns its own.</dd>
+    <dt>Not Yamaha's</dt><dd>None of its samples, patterns or code are in it. The bass drums and plucked basses are <a href="{{REPO}}/blob/main/app/samples/README.md">public domain recordings</a>, the other rhythm sounds synthesised, the 36 patterns its own.</dd>
     <dt>Tested</dt><dd>{{TESTED}}</dd>
   </dl></section>
   <section class="sec" id="halfbox"><h2 class="half big" style="padding-top:22px">{{MARK}}HALFBOX</h2>

@@ -72,8 +72,11 @@ ON THE PHONE puts the pattern in hand there; they stand in yellow behind U.036. 
 rhythm; hold one to delete it.
 
 **Coming from APM-5 0.3**, which had 128: install the new app first and connect the FM-1 once, until it says that your
-patterns are kept. Then install 0.4 on the FM-1 and open the app again. It puts back 36 patterns, those your Songs and keys
+patterns are kept. Then install the new firmware on the FM-1 and open the app again. It puts back 36 patterns, those your Songs and keys
 play first, and the Songs and keys with them; the others are on the phone. Without this step they are lost.
+
+**Coming from 0.4 or earlier:** there are 36 factory patterns now, not 64. Your own patterns and Songs stay as they are. A Song of
+yours that plays a factory pattern plays the one that has that number now; from 37 on, P.001.
 
 ## Pattern Select
 

@@ -8,7 +8,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent; sys.path.insert(0, str(HERE.parent / "app/tools"))
 with contextlib.redirect_stdout(io.StringIO()): import make_patterns as M
 N = [n for n, _ in M.PATS]; out = []; js = []; fs = 44100; t0 = 0
-for n in ("ACID LOW", "OPEN ROAD", "DUSTY 88", "REESE", "IRON LINE", "PLUCK SIDE", "HORN SECT", "FEG RIDER", "GLASS STEP", "BLOCK ROCK", "DUB CHORD", "END TITLES"):
+for n in ("BACKROOM 1", "OPEN ROAD", "RAIN CITY", "LIQUID", "SLOW JAM", "MOTOR TOWN", "END TITLES", "NIGHT BUS", "WEST GLIDE", "HORIZON", "BRASS HALL", "DUSTY 88"):
     b = bytes(M.PATS[N.index(n)][1]); bpm = int.from_bytes(b[20:22], "little") / 10; bar = 240 / bpm; bars = 4 if bar < 2.2 else 3; Path("/tmp/p.bin").write_bytes(b)
     s = f"init pat /tmp/p.bin play run {int(bar * 1000)} " + "".join(f"scene {min(127, k * 5)} run {int((bars - 1) * bar * 1000 / 27)} " for k in range(27)) + "stop run 700\n"
     x = np.frombuffer(subprocess.run(["/tmp/render"], input=s.encode(), capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).copy(); k = int(.45 * fs); x[-k:] *= np.linspace(1, 0, k)[:, None] ** 2

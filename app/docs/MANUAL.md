@@ -147,6 +147,10 @@ A small room round all that is not bass, the synth spread a little to both sides
 tape: so the mix leaves the FM-1. An AN200 has none of it. GLO, FINISH on OFF gives you the plain sound. What is added on the left is
 taken away on the right, so one loudspeaker has the plain middle back in any case.
 
+With nothing in the headphone jack, the FM-1's own small loudspeaker is spared what it cannot play: what lies under 165 Hz is taken out and
+heard by its overtones instead, so the cone does not rattle. GLO, VOICED: AUTO does that by itself, SPKR always, FLAT never. Headphones and
+the cable get everything.
+
 ## With other gear
 
 - One USB cable carries the sound and MIDI. The sound goes out with room to spare: peaks a few dB under full, whatever MASTER is at. GLO, page MIDI IN AND OUT, USB OUT (in the app EDIT, UTILITY, USB LEVEL) sets 6 dB less. With SPEAKER on AUTO the FM-1's own speaker rests while a phone or computer records.

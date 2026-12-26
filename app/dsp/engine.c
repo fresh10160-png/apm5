@@ -5,6 +5,7 @@
 #include "hb.h"
 #include "engine.h"
 #include "out.h"
+#include "spk.h"
 #include "plat.h"
 #include "fastmath.h"
 #include "drums.h"
@@ -1093,7 +1094,7 @@ static struct {
 static void click(int first) { sq.cl_ph = 0.0f; sq.cl_a = first ? 0.5f : 0.3f; sq.cl_inc = (first ? 1760.0f : 1320.0f) / SR; }
 volatile uint32_t eng_mo[32], eng_mo_w; uint32_t eng_mo_r;
 static void mo(uint32_t t, uint32_t n, uint32_t v) { if (eng_mo_w - eng_mo_r < 32u) { eng_mo[eng_mo_w & 31u] = t << 16 | (n & 127u) << 8 | (v & 127u); eng_mo_w++; } }
-int32_t *eng_usb; float eng_usb_gain = 0.5f; uint8_t eng_dry;
+int32_t *eng_usb; float eng_usb_gain = 0.5f; uint8_t eng_dry, eng_voiced;
 #define TPS (SR / CT)                    /* ticks a second */
 void eng_play(int on) { if (on) sq.start = 1; else sq.stop = 1; }
 void eng_top(void) { sq.top = 1; }
@@ -1539,9 +1540,10 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
         }
         if (!eng_dry) { for (i = 0; i < CT; i++) syn[i] *= sl > sr_ ? sl : sr_; room_tick(syn, ol, or_, CT, 0.30f, L[E_DSW] ? 0.13f : 0.22f); warm_run(&warm, ol, or_, CT, WARM); }
         out_run(&out, ol, or_, CT, ROOM);
+        if (eng_usb) for (i = 0; i < CT; i++) { *eng_usb++ = (int32_t)(ol[i] * eng_usb_gain * gu); *eng_usb++ = (int32_t)(or_[i] * eng_usb_gain * gu); }      /* the cable never has the loudspeaker's voicing */
+        spk_run(ol, or_, CT, eng_voiced);
         for (i = 0; i < CT; i++) {
             SM(gm, gt, 0.004f);
-            if (eng_usb) { *eng_usb++ = (int32_t)(ol[i] * eng_usb_gain * gu); *eng_usb++ = (int32_t)(or_[i] * eng_usb_gain * gu); }
             *lr++ = (int32_t)(ol[i] * gm);
             *lr++ = (int32_t)(or_[i] * gm);
         }

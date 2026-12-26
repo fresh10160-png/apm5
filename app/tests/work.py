@@ -27,7 +27,7 @@ f.tx(0x2E, 5, 1); f.run(60); f.tx(0x13, 0, 3); f.run(200); f.tx(0x18, NF >> 7, N
 f.do('midi USB B0 4A 21', 'midi USB B0 52 63'); f.run(100); ok('cutoff yes, FEG attack no', f.pat[EL + 0x33] == 0x21 and f.pat[EL + 0x2D] != 0x63)
 f.tx(0x2E, 8, 1); f.run(60); f.do('midi USB B0 52 63', 'midi USB B0 23 50', 'midi USB B0 03 7F'); f.run(150); ok('ALL: Scene, FEG attack, FM depth', f.pat[47] == 127)
 f.do('midi USB B0 52 63', 'midi USB B0 32 7F', 'midi USB B2 07 11'); f.run(150); ok(f'nonsense put right {f.pat[EL + 0x17]}', f.pat[EL + 0x2D] == 0x63 and f.pat[EL + 0x17] < 7 and f.pat[53 + 10] == 0x11)
-f.tx(0x2E, 10, 7); f.run(50); f.do('midi USB 90 3C 64'); f.run(50); a = f.st[11]; f.do('midi USB 96 3C 64'); f.run(50); ok('the synth on channel 7', a == 0 and f.st[11] != 0); f.do('midi USB 86 3C 00'); f.tx(0x2E, 10, 1); f.tx(0x2E, 8, 0); f.run(100)
+f.tx(0x2E, 10, 7); f.run(6000); f.do('midi USB 90 3C 64'); f.run(50); a = f.st[11]; f.do('midi USB 96 3C 64'); f.run(50); ok('the synth on channel 7', a == 0 and f.st[11] != 0); f.do('midi USB 86 3C 00'); f.tx(0x2E, 10, 1); f.tx(0x2E, 8, 0); f.run(100)
 ok('settings in the status ' + f.st[43:53].hex(), f.st[43:54] == bytes([2, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0]))
 # everything saved, out and back in again
 def slot(n, len_):
@@ -37,7 +37,7 @@ def slot(n, len_):
         if f.slots and (len(f.slots[-1][2]) == 0 or f.slots[-1][1] + len(f.slots[-1][2]) >= len_): break
     for _, at, b in f.slots: out[at:at + len(b)] = b
     f.slots = []; return bytes(out)
-f.slots = []; p3 = slot(3, 1420); ok(f'a pattern read {len(p3)}', len(p3) == 1420 and p3[:4] == b'AMP5' and p3[4:12] == b'ACID LOW'); ok('an empty one', slot(4, 1420) == b''); f.tx(0x23); f.run(300); sg = slot(128, 1796); ok(f'a Song {len(sg)}', len(sg) == 1796 and sg[:4] == b'SNG5')
+f.slots = []; p3 = slot(3, 1420); ok(f'a pattern read {len(p3)}', len(p3) == 1420 and p3[:4] == b'AMP5' and p3[4:14] == M.PATS[0][0].ljust(10).encode()); ok('an empty one', slot(4, 1420) == b''); f.tx(0x23); f.run(300); sg = slot(128, 1796); ok(f'a Song {len(sg)}', len(sg) == 1796 and sg[:4] == b'SNG5')
 def put(n, d):
     for i in range(0, len(d), 80): f.tx(0x2C, i >> 7, i & 127, *[x for w in d[i:i + 80] for x in (w >> 7, w & 127)]); f.run(10)
     f.tx(0x2D, n >> 7, n & 127); f.run(300)

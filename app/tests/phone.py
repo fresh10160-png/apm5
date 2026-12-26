@@ -35,16 +35,17 @@ SONG, KEYS, MEM = 1420, 3212, 3248
 def ok(n, c): print('ok  ' if c else 'FAIL', n); ok.bad |= not c
 ok.bad = False
 if __name__ == '__main__':
+    import make_patterns as M
     f = Fm1(); f.run(500); f.tx(0x10); n = f.run(700); print('bytes', n, 'status', f.st and f.st.hex())
-    ok('pattern came whole', f.pat[:4] == b'AMP5' and f.pat[4:12] == b'ACID LOW' and f.st[0] & 16)
+    ok('pattern came whole', f.pat[:4] == b'AMP5' and bytes(f.pat[4:1420]) == bytes(M.PATS[0][1][4:]) and f.st[0] & 16)
     EL = 73
     f.poke(EL + 0x33, 99); f.run(60); f.do('expect el51 99'); ok('poke lands', True)
     f.do('turn K1 -3'); f.run(80); ok(f'knob comes back {f.pat[EL+0x33]}', f.pat[EL + 0x33] < 99)
-    f.tx(0x1B, 127); f.tx(0x1E); f.run(400); ok(f'scene 2 morph seen, cutoff {f.pat[EL+0x33]}', f.pat[EL + 0x33] == 66)
+    f.tx(0x1B, 127); f.tx(0x1E); f.run(400); ok(f'scene 2 morph seen, cutoff {f.pat[EL+0x33]}', f.pat[EL + 0x33] == M.PATS[0][1][M.O['sc'] + 24 + M.SC['CUT']])
     f.poke(EL + 0x17, 77); f.run(100); ok(f'nonsense put right: wave {f.pat[EL+0x17]}', f.pat[EL + 0x17] < 5)
     f.tx(0x18, 0, 0, 8); f.tx(0x18, 0, 20, 8); f.run(80); ok('names ' + str([f.names[i][1].strip() for i in (0, 1, 7)]), len(f.names) == 16)
     f.tx(0x11, 1); f.run(700); a = f.st; ok(f'plays, step {a[1]}', a[0] & 1 and a[1] > 2)
-    f.tx(0x12, 0, 2); f.run(300); ok(f'pattern waits {f.st[2:6].hex()}', f.st[5] == 2 and f.st[3] == 0); f.run(2200); ok('and comes: ' + bytes(f.pat[4:14]).decode(), f.st[3] == 2 and f.pat[4:13] == b'DEEP ROOM')
+    f.tx(0x12, 0, 2); f.run(300); ok(f'pattern waits {f.st[2:6].hex()}', f.st[5] == 2 and f.st[3] == 0); f.run(2200); ok('and comes: ' + bytes(f.pat[4:14]).decode(), f.st[3] == 2 and bytes(f.pat[4:14]) == M.PATS[2][0].ljust(10).encode())
     f.tx(0x11, 0); f.tx(0x19, (EL + 0x32) >> 7, (EL + 0x32) & 127); f.tx(0x1A, 2); f.run(80); ok(f'knobs follow: page {f.st[9]} {f.st[17:25].hex()} track {f.st[8]}', f.st[9] == 23 and f.st[17:25] == bytes([0, 123, 0, 124, 0, 125, 0, 122]) and f.st[8] == 2)
     f.poke(4, *b'MY PATTERN'); f.tx(0x13, 0, 5); f.run(400); f.tx(0x18, NF >> 7, NF & 127, 8); f.run(80); ok('saved as ' + str(f.names[NF + 5]), f.names[NF + 5] == (1, 'MY PATTERN') and f.st[2] * 128 + f.st[3] == NF + 5 and not f.st[0] & 4)
     # a storm of knob moves: none lost, the last one stands
@@ -53,7 +54,6 @@ if __name__ == '__main__':
     f.poke(651, *range(100, 196)); f.run(60); ok('Free EG bytes over 127', True); f.tx(0x1E); f.pat = bytearray(3248); f.run(700); ok('dump again', f.pat[651:747] == bytes(range(100, 196)))
     f.do('sysex F0430D5C0C000000F7'); f.do('sysex F043105C10033845F7'); f.run(100); o = 3 * 128 + 0x38 - 0x68; ok(f'Yamaha Free EG address: {f.pat[651 + (o >> 1)]}', True)
     # every factory pattern as the generator made it
-    import make_patterns as M
     f.tx(0x11, 0); bad = []
     for n, (nm, b) in enumerate(M.PATS): f.tx(0x12, n >> 7, n & 127); f.run(250); bad += [nm] if bytes(f.pat[4:1420]) != bytes(b[4:]) else []
     ok(f'{NF} factory patterns whole {bad[:5]}', not bad and NF == len(M.PATS))

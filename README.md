@@ -18,7 +18,7 @@ It follows Yamaha's AN200 of 2001 as its manuals describe it.
 
 - Five analog-modelled voices, three rhythm tracks, sixteen steps, two Scenes to morph between, a four-track Free EG
 - What you touch on the phone is under the FM-1's four knobs, and what you turn there moves on the phone
-- 34 factory patterns, 36 of your own on the FM-1 and as many as you like on the phone; the voice, steps or rhythm of any of them copied into yours
+- 36 factory patterns, 36 of your own on the FM-1 and as many as you like on the phone; the voice, steps or rhythm of any of them copied into yours
 - The synth's sound, or a rhythm track's, chosen by itself
 - Pattern Select from the pads, Roll, ten Songs of 256 measures
 - Thirteen effects, distortion, a three-band EQ

@@ -1455,7 +1455,7 @@ static uint32_t scw;
 void eng_render(int32_t *lr, uint32_t n, uint32_t master)
 {
     static float gm, sl, sr_, wetg[4];
-    static out_t out; static warm_t warm;
+    static out_t out; static warm_t warm; static float dcl, dcr;
     const float gu = 8388607.0f;
     uint32_t f, i, t;
     float gt = (float)master * (8388607.0f / 4096.0f);
@@ -1539,6 +1539,8 @@ void eng_render(int32_t *lr, uint32_t n, uint32_t master)
             sq.cl_a *= 0.9982f; ol[i] += c; or_[i] += c;
         }
         if (!eng_dry) { for (i = 0; i < CT; i++) syn[i] *= sl > sr_ ? sl : sr_; room_tick(syn, ol, or_, CT, 0.30f, L[E_DSW] ? 0.13f : 0.22f); warm_run(&warm, ol, or_, CT, WARM); }
+        for (i = 0; i < CT; i++) { dcl += (ol[i] - dcl) * 0.00057f; ol[i] -= dcl; dcr += (or_[i] - dcr) * 0.00057f; or_[i] -= dcr; }    /* no offset (4 Hz): narrow pulses have one, and it ticked at every start and stop */
+        dcl = fm_flush(dcl); dcr = fm_flush(dcr);
         out_run(&out, ol, or_, CT, ROOM);
         if (eng_usb) for (i = 0; i < CT; i++) { *eng_usb++ = (int32_t)(ol[i] * eng_usb_gain * gu); *eng_usb++ = (int32_t)(or_[i] * eng_usb_gain * gu); }      /* the cable never has the loudspeaker's voicing */
         spk_run(ol, or_, CT, eng_voiced);

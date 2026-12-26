@@ -5,7 +5,7 @@
 static const float SPK_C[5][5] = {{0.96975076f, -1.93950153f, 0.96975076f, -1.95694826f, 0.95748914f}, {1.00000000f, -2.00000000f, 1.00000000f, -1.98162171f, 0.98216941f},       /* high-pass, 24 dB at 165 Hz */
     {0.00014419f, 0.00028837f, 0.00014419f, -1.96574975f, 0.96632649f}, {0.98104035f, -1.96208070f, 0.98104035f, -1.96172120f, 0.96244020f}, {0.00551890f, 0.01103779f, 0.00551890f, -1.77913052f, 0.80120610f}};                      /* the bass itself; its overtones, 190 .. 1100 Hz */
 #define SPK_D 32u
-static struct { float z[5][2], dl[SPK_D], pk[2], g, mix; uint32_t at; } spk;      /* the limiter looks 32 samples ahead: it is down before a peak comes, nothing is cut off */
+static struct { float z[5][2], dl[SPK_D], pk[2], g, mix; uint32_t at, hold; } spk;      /* the limiter looks 32 samples ahead: it is down before a peak comes, nothing is cut off */
 static inline float spk_bq(float x, const float *c, float *z) { float y = c[0] * x + z[0]; z[0] = c[1] * x - c[3] * y + z[1]; z[1] = c[2] * x - c[4] * y; return y; }
 static void spk_run(float *l, float *r, uint32_t n, int on)      /* one loudspeaker: both sides get the same */
 {
@@ -22,7 +22,8 @@ static void spk_run(float *l, float *r, uint32_t n, int on)      /* one loudspea
         if (a > spk.pk[0]) spk.pk[0] = a;
         g = spk.pk[0] > spk.pk[1] ? spk.pk[0] : spk.pk[1];                /* the highest of the last 32 .. 64 */
         g = g > 0.80f ? 0.80f / g : 1.0f;
-        spk.g += (g - spk.g) * (g < spk.g ? 0.12f : 0.00018f);
+        if (g < spk.g * 1.06f) spk.hold = 1540u;                          /* 35 ms at one level, as in out.h */
+        if (g < spk.g) spk.g += (g - spk.g) * 0.12f; else if (spk.hold) spk.hold--; else spk.g += (g - spk.g) * 0.00018f;
         a = spk.dl[spk.at] * spk.g; spk.dl[spk.at] = x;
         if (++spk.at == SPK_D) { spk.at = 0; spk.pk[1] = spk.pk[0]; spk.pk[0] = 0.0f; }
         a = a > 0.86f ? 0.86f : a < -0.86f ? -0.86f : a;

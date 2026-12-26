@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """The factory patterns, all our own. Writes patterns.h: for each one, what differs from the default pattern."""
-import math, os, re
+import json, math, os, re
 NAMES = "KEYMODE PBUP PBDN PEGD PEGDEP PEGSW PMODE PORTA LRST L1W L1S L1S_ L1D L2S L2S_ SYNC SPIT SDEP SSRC SSW FMD FM1 FM2 W1 C1 F1 E1 PW1 PWMD1 PWMS1 PMD1 PMD1_ W2 C2 F2 E2 PW2 PWMD2 PWMS2 PMD2 PMD2_ LV1 LV2 RING NOISE FA FD FS FR HPF FT CUT RES FEGD FEGD_ FVEL KTRK FMOD AA AD AS AR FB VOL AVEL AMD DWET DSW".split()
 E = {n: i for i, n in enumerate(NAMES)}; E.update(OCT=0x75, PEGA=0x76, L2W=0x77, ASG=0x78, ALGO=0x79)
 TWO = ('L1S', 'L2S', 'PMD1', 'PMD2', 'FEGD'); SG64 = ('PEGDEP', 'SPIT', 'SDEP', 'FMD', 'C1', 'F1', 'PWMD1', 'C2', 'F2', 'PWMD2', 'FVEL', 'KTRK', 'FMOD', 'AVEL', 'AMD', 'OCT')
@@ -60,10 +60,11 @@ SOFTER = {'ACID LOW': 3, 'ACID RAIN': 2.5, 'HARD ACID': 3, 'FEG RIDER': 2.5, 'WO
 BVOL = {}                                # how loud the bass on track 3 is, measured too
 KICK = {}                                # the same for bass drums that would drown the rest
 LEVEL = {}                               # the synth's volume and, where that is not enough, the voice's: measured, so that all sit together (tests/level.py)
+TF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tuned.json'); TUNED = json.load(open(TF)) if os.path.exists(TF) else {}     # what was turned after a pattern was written: its voice, step by step, while a measuring ear listened
 #LEVEL#
-LEVEL.update({'DIRTY FUNK': (73, 112), 'DIRTY FUN2': (70, 112), 'NITE DRIVE': (70, 104), 'NITE DRV 2': (66, 104), 'HORIZON': (102, 106), 'MONO CLUB': (78, 114), 'TAPE KEYS': (89, 114), 'BRICK 808': (76, 122), 'DISCO BALL': (91, 112), 'MOTOR TOWN': (86, 104), 'WEST GLIDE': (113, 108), 'ANTHEM': (89, 100), 'RAIN CITY': (65, 104), 'NIGHT BUS': (117, 102), 'LIQUID': (110, 102), 'BLOCK ROCK': (55, 112), 'SLOW JAM': (107, 106), 'OPEN ROAD': (97, 100), 'SLOW BOWS': (81, 100), 'WOBBLE': (58, 110), 'DISCO WIRE': (98, 110), 'HOOVER 91': (107, 100), 'BRICK LANE': (127, 127), 'GATED SKY': (126, 106), 'FILTERLOOP': (113, 104), 'REESE': (97, 112), 'GHOST LEAD': (111, 104), 'DUSTY 88': (111, 110), 'BIG FLOOR': (103, 104), 'BRASS HALL': (88, 106), 'FROST PAD': (100, 100), 'HORN SECT': (98, 108), 'CLAV ALLEY': (127, 127), 'NEON 12': (113, 112), 'COLD KEYS': (127, 125), 'IRON WORKS': (68, 112), 'DEEP DIVE': (92, 108), 'VINYL BASS': (120, 118), 'MACHINE': (127, 127), 'WHISTLER': (102, 106), 'ACID RAIN': (109, 112), 'END TITLES': (86, 108), 'RUST DRONE': (80, 104), 'SPEED CORE': (88, 96)})
+LEVEL.update({'NITE DRIVE': (85, 104), 'NITE DRV 2': (81, 104), 'NITE DRV 3': (75, 104), 'NITE DRV 4': (76, 104), 'RAIN CITY': (66, 104), 'LIQUID': (108, 102), 'OPEN ROAD': (88, 100), 'SLOW BOWS': (77, 100), 'DEEP DIVE': (82, 108), 'FROST PAD': (84, 100), 'MOTOR TOWN': (93, 104), 'NEON 12': (127, 113), 'NIGHT BUS': (117, 102), 'SLOW JAM': (110, 106), 'BRICK LANE': (127, 127), 'ANTHEM': (91, 100), 'COLD KEYS': (127, 127), 'HOOVER 91': (109, 100), 'GHOST LEAD': (127, 115), 'WEST GLIDE': (127, 116), 'DISCO WIRE': (103, 110), 'END TITLES': (82, 108), 'HORN SECT': (110, 108), 'CLAV ALLEY': (127, 127), 'SPEED CORE': (89, 96), 'BRASS HALL': (114, 106), 'WOBBLE': (63, 110), 'DUSTY 88': (127, 115), 'DIRTY FUNK': (74, 112), 'DIRTY FUN2': (71, 112), 'HORIZON': (107, 106), 'BIG FLOOR': (106, 104), 'REESE': (89, 112), 'RUST DRONE': (92, 104)})
 KICK.update({'SLOW JAM': 100, 'GHOST LEAD': 97})
-BVOL.update({'DIRTY FUNK': 127, 'DIRTY FUN2': 127, 'NITE DRIVE': 127, 'NITE DRV 2': 120, 'HORIZON': 127, 'TAPE KEYS': 127, 'MOTOR TOWN': 127, 'WEST GLIDE': 127, 'ANTHEM': 127, 'RAIN CITY': 127, 'NIGHT BUS': 127, 'LIQUID': 127, 'SLOW JAM': 127, 'OPEN ROAD': 127, 'SLOW BOWS': 127, 'DISCO WIRE': 127, 'BRICK LANE': 127, 'GATED SKY': 127, 'FILTERLOOP': 127, 'GHOST LEAD': 127, 'DUSTY 88': 127, 'BIG FLOOR': 127, 'BRASS HALL': 127, 'FROST PAD': 127, 'HORN SECT': 127, 'COLD KEYS': 127, 'IRON WORKS': 127, 'WHISTLER': 127, 'END TITLES': 127})
+BVOL.update({'NITE DRIVE': 127, 'NITE DRV 2': 124, 'NITE DRV 3': 127, 'NITE DRV 4': 127, 'RAIN CITY': 127, 'LIQUID': 127, 'OPEN ROAD': 127, 'SLOW BOWS': 127, 'FROST PAD': 127, 'MOTOR TOWN': 127, 'NIGHT BUS': 127, 'SLOW JAM': 127, 'BRICK LANE': 127, 'ANTHEM': 127, 'COLD KEYS': 127, 'GHOST LEAD': 127, 'WEST GLIDE': 127, 'DISCO WIRE': 127, 'END TITLES': 127, 'HORN SECT': 127, 'BRASS HALL': 127, 'DUSTY 88': 127, 'DIRTY FUNK': 127, 'DIRTY FUN2': 127, 'HORIZON': 127, 'BIG FLOOR': 127})
 # The bass, for the patterns whose synth stays above it. In nine of 22 patterns of the instrument's own the bass is on a rhythm track, mostly one all to
 # itself, 4 to 10 notes a bar and often with the bass drum; these do the same: the sound, the line. C1 = the sound as it is.
 BSND = dict(pulse=0, sine=12, pick=24, slow=108, finger=109)
@@ -72,10 +73,11 @@ BASS = {
     'DIRTY FUN2': ('pulse', 'F1!:180 . . F1:70 . . C1:120 . D1!:180 . . D1:70 A0!:120 . C1:90 .'),
     'NITE DRIVE': ('pulse', 'A1!:90 . A1:90 . A1!:90 . A1:90 . F1!:90 . F1:90 . F1!:90 . G1:90 .'),
     'NITE DRV 2': ('pulse', 'D1!:90 . D1:90 . D1!:90 . D1:90 . G1!:90 . G1:90 . G1!:90 . E1:90 .'),
+    'NITE DRV 3': ('pulse', 'A1!:90 A1:50 A1:90 . A1!:90 . A1:90 A1:50 F1!:90 F1:50 F1:90 . F1!:90 . G1:90 G1:50'),
+    'NITE DRV 4': ('pulse', 'D1!:90 D1:50 D1:90 . D1!:90 . D1:90 D1:50 G1!:90 G1:50 G1:90 . G1!:90 . E1:90 E1:50'),
     'HORIZON': ('sine', '. . C1!:150 . . . C1:150 . . . Ab1!:150 . . . Ab1:150 .'),
     'MOTOR TOWN': ('sine', 'B0!:90 . B0:60 B0:60 . B0:60 A0!:90 . . A0:60 B0:90 . D1!:90 . B0:60 B0:60'),
     'WEST GLIDE': ('finger', 'G1!:260 . . . G1:120 . F1:180 . C1!:260 . . . D1:180 . F1:120 .'),
-    'TAPE KEYS': ('finger', 'D1!:330 . . . . D1:120 A1:180 . G1!:330 . . . . G1:120 D1:180 .'),
     'ANTHEM': ('pulse', '. . A1!:120 . . . F1:120 . . . C1!:120 . . . G1:120 .'),
     'RAIN CITY': ('slow', 'A1!:780 . . . . . . . F1:780 . . . . . . .'),
     'NIGHT BUS': ('sine', 'C1!:150 . . C1:80 . . Eb1:80 . . . C1:80 . Bb1!:150 . G1:80 .'),
@@ -84,16 +86,12 @@ BASS = {
     'GHOST LEAD': ('sine', 'G1!:650 . . . . . . G1:280 . . D1:280 . . F1:280 . .'),
     'FROST PAD': ('slow', 'A1!:780 . . . . . . . F1:780 . . . . . . .'),
     'OPEN ROAD': ('pulse', '. A1 A1! A1 . A1 A1! A1 . F1 F1! F1 . G1 G1! G1'),
-    'GATED SKY': ('pulse', '. . A1!:130 . . . A1:130 . . . F1!:130 . . . G1:130 .'),
     'BIG FLOOR': ('pulse', '. . F1!:120 . . . F1:120 . . . F1!:120 . . . Ab1:120 .'),
     'DISCO WIRE': ('pick', 'D1!:90 . . D1:60 . . D1:60 . F1!:90 . . F1:60 G1!:90 . C1:90 .'),
-    'FILTERLOOP': ('pick', 'D1!:120 . . D1:60 . C1:80 . . F1!:120 . . F1:60 . A1:90 . C1:60'),
-    'WHISTLER': ('pulse', 'E1!:250 . . . . E1:60 G1:90 . A1!:150 . . B1:90 . . D1:80 .'),
     'BRICK LANE': ('pick', 'C1!:280 . . C1:200 . . . . . G1:60 G1!:180 . . . Bb1:120 .'),
     'HORN SECT': ('sine', 'D1!:650 . . . . . . D1:280 . . A1:380 . . . C1:180 .'),
     'SLOW JAM': ('finger', 'Eb1!:580 . . . . . G1:380 . . . C1!:380 . . . Bb1:180 .'),
     'LIQUID': ('sine', 'F1!:650 . . . . . . F1:280 . . Ab1!:380 . . . C1:180 .'),
-    'IRON WORKS': ('pulse', '. . C1!:60 C1:40 . . C1!:60 C1:40 . . C1!:60 C1:40 . . C#1!:60 C#1:40'),
     'SLOW BOWS': ('finger', 'A1!:580 . . . . . A1:380 . . . C1!:580 . . . . .'),
     'BRASS HALL': ('pulse', 'G1!:250 . . G1:200 . . . C1!:300 . . . . F1:150 . D1:150 .'),
     'END TITLES': ('finger', 'A1!:580 . . . . . A1:180 . F1!:380 . . . G1!:380 . . .'),
@@ -125,6 +123,10 @@ def pat(name, bpm, syn, mel, dr, sc2=None, fx=None, parts=None, feg=None, **g):
     if fx: b[O['fxt']], b[O['fxv']] = FXT[fx[0]]; b[O['fxp']] = fx[1]; b[O['part'] + 2] = fx[2]
     for k, v in g.items():
         if k != '_': b[O[k]] = v
+    for k, v in TUNED.get(name, {}).items():
+        if k == 'fx': b[O['fxt']], b[O['fxv']] = FXT[v]
+        elif k == 'det': b[O['det']] = v
+        else: setp(b, {k: v})
     parts = {t: {**dict(vol=(121, 86, 98)[t - 1]), **(parts or {}).get(t, {})} for t in (1, 2, 3)}
     if len(PATS) < 24: parts[1]['vol'] = min(123, parts[1]['vol'] + 6); parts[2]['vol'] = min(98, parts[2]['vol'] + 12); parts[3]['vol'] = min(110, parts[3]['vol'] + 10)
     parts[2]['vol'] = min(120, round(parts[2]['vol'] * 1.06)); parts[3]['vol'] = min(127, round(parts[3]['vol'] * 1.18))   # snares, claps and hats beside the kick as in recordings of the instrument
@@ -166,14 +168,10 @@ pat('NIGHT BUS', 122, dict(W1=4, PW1=100, PWMD1=-28, W2=0, C2=-12, LV2=92, E1=11
     ['K...K...K...K...', 'y.yYy.yYy.yYy.yY|5.375.375.375.37', '....L.......L...'], dict(CUT=88, RES=34, FEGD=20, AR=88), ('delay2', 48, 66), {1: dict(vol=114), 2: dict(vol=72), 3: dict(vol=90)}, swing=56)
 pat('DUSTY 88', 88, dict(W1=5, W2=4, C2=12, LV2=66, CUT=78, RES=0, FEGD=26, FD=70, FS=30, AA=6, AD=88, AS=60, AR=62, KEYMODE=0, VOL=110, L1S=88, PMD1=22, PMD2=22, L1D=60, FMD=9, FM2=0), 'A2!:180 . . C3:90 . . E3!:200 . . . G3:120 . E3:90 . D3:90 .',
     ['h..h....h.h.....|9..5....8.6.....', 'p.p.p.pPp.p.p.p.|6.4.6.476.4.6.4.', '....l.......l..l|....9.......9..3'], dict(CUT=84, FEGD=50, AR=96), ('reverb', 40, 52), {1: dict(vol=118), 2: dict(vol=62), 3: dict(vol=100, send=14)}, swing=62)
-pat('VINYL BASS', 90, dict(W1=4, PW1=0, W2=5, C2=-12, LV1=70, LV2=127, E1=60, CUT=44, RES=4, FEGD=22, FD=50, FS=20, AD=92, AS=70, AR=26, KEYMODE=2, PORTA=30, VOL=118), 'E1!~ E1 . . G1:90 . . E1! . . B0:90 . D1~ D1 . .',
-    ['h.....h..h......', 'p.p.p.p.p.p.pPp.', '....i.......i...'], dict(CUT=66, FEGD=44), ('delay1', 32, 0), {1: dict(vol=118), 2: dict(vol=60), 3: dict(vol=96, send=26)}, swing=64)
 pat('COLD KEYS', 84, dict(W1=1, PW1=58, W2=5, C2=19, LV1=80, LV2=60, FMD=0, E1=70, CUT=66, RES=10, FEGD=30, FD=74, FS=0, AD=88, AS=0, AR=78, VOL=112, L1S=60, FMOD=6, KTRK=20, svol=122), 'D3!:150 . . F3:150 . . A3!:150 . . C4:150 . . E3!:150 . A3:90 .',
     ['h....h....h.....', 'c.c.c.c.c.cOc.c.|6.4.6.4.6.456.4.', '....l.......l...'], dict(CUT=96, FEGD=10, AR=100), ('delay2', 60, 72), {1: dict(vol=116), 2: dict(vol=62), 3: dict(vol=98, send=20)}, swing=60)
 pat('GHOST LEAD', 138, dict(W1=1, PW1=40, W2=0, F2=9, LV1=90, LV2=80, CUT=84, RES=26, FEGD=30, FD=66, FS=50, AA=20, AD=80, AS=90, AR=76, KEYMODE=2, PORTA=62, VOL=104, L1S=92, L1D=50, PMD1=34, PMD2=34), 'G3!~ G3:200 . . Bb3:180 . A3~ G3:200 . . . D3:180 . F3:180 . .',
     ['k......k..k.....', 'c.cccc.cc.cccOcc|6.5353.56.535453', '........a......a|........9......4'], dict(CUT=100, NOISE=40), ('reverb', 74, 88), {1: dict(vol=120), 2: dict(vol=62), 3: dict(vol=104, send=30)})
-pat('MACHINE', 134, dict(W1=6, SYNC=1, SPIT=0, LV1=100, W2=1, C2=-12, PW2=30, LV2=100, CUT=62, RES=58, FEGD=52, FD=40, FS=0, AD=54, AS=0, AR=20, KEYMODE=1, svol=127, VOL=127), 'C1! . C1 . C1! C1 . C1 . C1! . C1 C1 . Db1! .',
-    ['x...x...x...x...', 'e.eEe.eEe.eEe.eE|6.466.466.466.46', '....H.......H.Z.'], dict(SPIT=30, CUT=80), ('phaser2', 20, 60), {1: dict(vol=106), 2: dict(vol=64), 3: dict(vol=74, send=40)}, drive=30)
 pat('RUST DRONE', 118, dict(W1=0, W2=0, F1=-7, F2=7, C2=-12, LV2=127, CUT=46, RES=40, FEGD=20, FA=60, FD=90, FS=40, AA=30, AD=100, AS=110, AR=90, KEYMODE=2, VOL=104, L1W=5, L1S=8, FMOD=22, FB=50, svol=84), 'C1!:800 . . . . . . . Db1:760 . . . . . . .',
     ['K..............K', '......r...R...r.', '....G.......V...|....4.......4...'], dict(CUT=62, RES=70, FB=84), ('reverb', 92, 96), {1: dict(vol=104, send=30), 2: dict(vol=70, send=60), 3: dict(vol=60, send=70)})
 pat('FROST PAD', 100, dict(W1=4, PW1=127, PWMD1=-20, W2=1, PWMD2=30, LV1=110, LV2=60, CUT=80, RES=10, FEGD=20, FA=80, FD=100, FS=60, AA=74, AD=100, AS=120, AR=100, VOL=100, HPF=20, L2S=18, svol=92), 'A2:1500 . E3:1500 . B3:1500 . C4:1400 . F2:700 . C3:700 . G3:700 . A3:700 .',
@@ -185,16 +183,10 @@ pat('NEON 12', 128, dict(W1=1, PW1=36, W2=0, C2=12, LV2=60, CUT=74, RES=36, FEGD
 H4 = 'K...K...K...K...'
 pat('OPEN ROAD', 138, dict(W1=4, PW1=112, PWMD1=34, W2=0, C2=-12, F2=5, LV2=70, E1=127, CUT=86, RES=10, FEGD=24, FD=60, FS=30, AD=76, AS=50, AR=70, HPF=24, VOL=100), 'A2! A3 E3 A3 C4! A3 E3 A3 F2! F3 C3 F3 G2! G3 D3 B3',
     [H4, '..Y...Y...Y...Yy|5.8...8...8...85', 'w.wwL.wwwwwwL.ww|4.55..5545.5..56'], dict(CUT=118, AR=92, FEGD=0), ('delay3', 54, 62))
-pat('GATED SKY', 140, dict(W1=4, PW1=127, PWMD1=30, W2=4, PWMD2=0, C2=7, LV1=120, LV2=60, CUT=94, RES=6, FEGD=10, AD=90, AS=110, AR=30, HPF=34, VOL=98, L2S=20), 'A2! A2 . A2 A2! . A2 A2 F2! F2 . F2 G2! . G2 G2',
-    [H4, '..H...H...H...H.', '....L.......L..R|....8.......8..4'], dict(CUT=60, RES=40), ('reverb', 78, 80), _=.5)
 pat('BIG FLOOR', 128, dict(W1=0, W2=0, C2=-12, F2=8, LV2=110, uni=1, det=9, CUT=70, RES=14, FEGD=54, FD=56, FS=20, AD=80, AS=60, AR=34, KEYMODE=1, VOL=104), 'F2! . F2 F2! . F2 Ab2! . F2! . F2 C3! . Bb2 Ab2 .',
     [H4, '..Y...Y...Y...Y.', '....S.......S...'], dict(CUT=102, FEGD=20, det=22), ('delay2', 30, 34))
 pat('DISCO WIRE', 121, dict(W1=0, W2=1, PW2=40, C2=0, F2=6, LV2=100, CUT=64, RES=20, FEGD=52, FD=50, FS=10, AD=70, AS=40, AR=24, KEYMODE=1, VOL=110), 'D2! D3 D2 D3 D2! D3 D2 D3 F2! F3 F2 F3 G2! G3 C2 C3',
     [H4, 'y.J.y.J.y.J.y.J.|5.8.5.8.5.8.5.8.', '....L.......L..L|....9.......9..5'], dict(CUT=90, FD=64), ('phaser1', 10, 40), _=.45)
-pat('FILTERLOOP', 124, dict(W1=0, W2=0, C2=7, F1=-4, F2=4, LV2=110, FT=2, CUT=60, RES=34, FEGD=0, AD=90, AS=110, AR=30, HPF=30, VOL=104, KEYMODE=0), 'D3!:90 . . D3:60 . C3!:90 . . F3!:90 . . F3:60 . E3!:90 . C3:60',
-    [H4, '..Y...Y...Y...Y.', '....S.......S...'], dict(RES=62), ('phaser3', 16, 40), None, [(43, lambda x: 60 + 150 * (0.5 - 0.5 * math.cos(2 * math.pi * x)) ** 1.5)], flen=8, swing=53)
-pat('WHISTLER', 94, dict(W1=5, W2=5, C2=12, LV1=120, LV2=20, NOISE=0, CUT=110, AD=90, AS=120, AR=50, AA=16, KEYMODE=2, PMODE=0, PORTA=70, VOL=106, L1S=110, L1D=60, PMD1=22, PMD2=22), 'E4!:260 . . D4:180 . B3:180 . . E4!:260 . . G4:180 . E4:150 . D4',
-    ['h.....h..h......', 'p.p.p.p.p.p.p.pP|7.5.7.5.7.5.7.57', '....i.......i...'], dict(LV2=70, PORTA=84), ('delay2', 40, 50), {1: dict(vol=118)}, swing=58)
 pat('BRICK LANE', 91, dict(W1=5, W2=4, C2=12, LV1=110, LV2=50, FMD=12, FM2=0, CUT=74, FEGD=24, FD=66, FS=20, AD=86, AS=40, AR=60, VOL=114, L1S=80, AMD=10, AVEL=20), 'C3!:200 . . Eb3:120 . . G3!:200 . . . Bb3:120 . G3:90 . F3:90 .',
     ['h..h.....hh.....|9..6.....85.....', 'p.p.pPp.p.p.p.pp|7.4.757.7.4.7.45', '....l..l....l...|....9..3....9...'], dict(FMD=24, AR=90), ('reverb', 34, 40), {1: dict(vol=106), 3: dict(vol=110, send=18)}, swing=64)
 pat('HORN SECT', 142, dict(W1=0, W2=0, C2=-12, F1=5, F2=-5, LV2=110, CUT=58, RES=4, FEGD=50, FA=26, FD=74, FS=50, AA=10, AD=90, AS=90, AR=40, VOL=108, PEGDEP=-3, PEGD=30), 'D3!:200 . . . . . D3:80 . F3!:160 . . E3:120 . . C3!:120 .',
@@ -205,14 +197,8 @@ pat('LIQUID', 174, dict(W1=4, PW1=100, PWMD1=20, W2=5, C2=0, LV1=90, LV2=80, CUT
     ['K.........K.....', 'y.y.y.y.y.y.y.yY|7.5.7.5.7.5.7.57', '....S..R.R..S...|....9..4.3..9...'], dict(CUT=100), ('reverb', 60, 60), {2: dict(send=16), 3: dict(send=14)})
 pat('REESE', 174, dict(W1=0, W2=0, C1=0, C2=0, F1=-9, F2=9, LV2=127, CUT=62, RES=18, FEGD=0, AD=100, AS=127, AR=30, KEYMODE=2, PORTA=40, VOL=112, L1W=5, L1S=30, FMOD=26), 'D1!:500 . . . . . . D1:200 . . F1!:300 . . . C1:200 .',
     ['K.........K.....', 'yyyyyyyyyyyyyyyY|7364736473647365', '....S.......S..R|....9.......9..4'], dict(RES=50, CUT=84, FMOD=40), ('phaser2', 12, 30), drive=36)
-pat('BLOCK ROCK', 112, dict(W1=1, PW1=64, W2=0, C2=-12, LV2=110, CUT=78, RES=26, FEGD=30, FD=54, FS=30, AD=80, AS=80, AR=22, KEYMODE=1, VOL=112, DSW=1, DWET=90), 'A1! . A1 C2! . A1 D2! . Eb2 D2! . C2 A1! . G1 .',
-    ['h..h..h...h..h..', 'p.p.P.p.p.p.P.p.|8.6.8.6.8.6.8.6.', '....i..i....i...|....9..4....9...'], dict(CUT=104, RES=50), ('amp2', 60, 40), {1: dict(vol=116), 3: dict(vol=112)}, drive=52, amp=2, dlevel=56)
-pat('IRON WORKS', 126, dict(W1=6, SYNC=1, SPIT=10, SDEP=0, LV1=100, W2=0, C2=-24, LV2=127, RING=60, CUT=66, RES=30, FEGD=44, FD=42, FS=0, AD=60, AS=0, AR=20, KEYMODE=1, VOL=112, DSW=1, DWET=100), 'C2! . . C2 C2! . . C2 . C2! . . C2 . Db2! .',
-    ['x...x...x...x...', 'g.G.g.G.g.G.g.GG|8.6.8.6.8.6.8.67', '....H..H....H..Z|....9..5....9..6'], dict(SPIT=34, RING=110), ('amp1', 70, 40), {1: dict(vol=92), 3: dict(vol=92)}, drive=60, amp=3, dlevel=54)
 pat('SPEED CORE', 178, dict(W1=0, W2=1, C2=-12, PWMD2=40, LV2=110, uni=1, det=26, CUT=92, RES=14, FEGD=30, AD=84, AS=90, AR=30, KEYMODE=1, VOL=96, PEGDEP=-9, PEGD=40, DSW=1, DWET=70), 'E2!:200 . . G2:150 . . B2!:150 . E2!:200 . . D2:150 . . Bb1!:150 .',
     ['x...x...x...x...', '..Y...Y...Y...Y.', '....H.......H.H.'], dict(CUT=70, RES=50), ('flanger2', 14, 26), {1: dict(vol=102)}, drive=44)
-pat('ACID RAIN', 127, dict(acid, CUT=60, RES=64, FEGD=40, FD=66, PORTA=44, VOL=112), 'F1! . F1 Ab1~ F1 Eb1! . F1 C2!~ Bb1 . F1 Ab1! F1~ F2 .',
-    [H4, '..Y...Y...Y...Y.', 'u.uuL.uuu.uuL.uu|5.35..355.35..35'], dict(CUT=92, RES=80, FEGD=20), ('delay2', 50, 48), swing=55)
 pat('DEEP DIVE', 108, dict(W1=5, W2=0, C2=-12, F2=6, LV1=100, LV2=80, CUT=64, RES=44, FEGD=30, FA=70, FD=100, FS=40, AA=20, AD=100, AS=100, AR=96, VOL=108, L1W=0, L1S=14, FMOD=30), 'D2:700 . . . . . A2:600 . . . F2:700 . . . C3:500 .',
     ['K.......K.......', '....u.......u..u|....5.......5..3', '..........a.....'], dict(RES=70, CUT=84), ('phaser1', 6, 100), {3: dict(vol=90, send=80)})
 pat('SLOW BOWS', 104, dict(W1=1, PW1=64, PWMD1=34, W2=1, PW2=64, PWMD2=-34, F2=6, LV1=110, LV2=110, L2S=30, CUT=86, RES=0, FEGD=6, AA=60, AD=100, AS=120, AR=90, HPF=30, VOL=100), 'A2:800 . . . C3:800 . . . E3:800 . . . G3:800 . . .',
@@ -235,31 +221,27 @@ pat('NITE DRIVE', 94, dict(W1=4, PW1=104, PWMD1=20, W2=1, PW2=60, PWMD2=24, C2=-
     ['T.......T.......|9.......8.......', 'c.c.c.c.c.c.c.cO|6.4.6.4.6.4.6.46', '....S.......S...|....9.......9...'], dict(CUT=84, FEGD=20), ('reverb', 50, 70), {1: dict(vol=122), 2: dict(vol=76), 3: dict(vol=112, send=74)})
 pat('NITE DRV 2', 94, dict(W1=4, PW1=104, PWMD1=20, W2=1, PW2=60, PWMD2=24, C2=-12, F2=4, LV1=120, LV2=96, CUT=70, RES=8, FEGD=34, FA=30, FD=92, FS=50, AA=24, AD=104, AS=112, AR=80, VOL=104, L2S=24, HPF=8), 'D2:780 F2:680 A2:580 C3:480 . . . . G2:780 B2:680 D3:580 F3:480 . . . .',
     ['T.......T.......|9.......8.......', 'c.c.c.c.c.c.c.cO|6.4.6.4.6.4.6.46', '....S.......S.mm|....9.......9.67'], dict(CUT=90, FEGD=20), ('reverb', 50, 70), {1: dict(vol=122), 2: dict(vol=76), 3: dict(vol=112, send=74)})
+pat('NITE DRV 3', 94, dict(W1=4, PW1=104, PWMD1=20, W2=1, PW2=60, PWMD2=24, C2=-12, F2=4, LV1=120, LV2=96, CUT=70, RES=8, FEGD=34, FA=30, FD=92, FS=50, AA=24, AD=104, AS=112, AR=80, VOL=104, L2S=24, HPF=8), 'A2:780 C3:680 E3:580 . E4!:200 . D4:150 C4:250 F2:780 A2:680 C3:580 . C4!:200 . D4:150 E4:250',
+    ['T.......T.....T.|9.......8.....5.', 'c.ccc.ccc.ccc.cO|6.445.446.445.46', '....S.......S...|....9.......9...'], dict(CUT=90, FEGD=20), ('reverb', 50, 70), {1: dict(vol=122), 2: dict(vol=76), 3: dict(vol=112, send=74)})
+pat('NITE DRV 4', 94, dict(W1=4, PW1=104, PWMD1=20, W2=1, PW2=60, PWMD2=24, C2=-12, F2=4, LV1=120, LV2=96, CUT=70, RES=8, FEGD=34, FA=30, FD=92, FS=50, AA=24, AD=104, AS=112, AR=80, VOL=104, L2S=24, HPF=8), 'D2:780 F2:680 A2:580 . F4!:200 . E4:150 D4:250 G2:780 B2:680 D3:580 . D4!:200 . B3:150 A3:250',
+    ['T.......T.....T.|9.......8.....5.', 'c.ccc.ccc.ccc.cO|6.445.446.445.46', '....S.......S.mm|....9.......9.67'], dict(CUT=90, FEGD=20), ('reverb', 50, 70), {1: dict(vol=122), 2: dict(vol=76), 3: dict(vol=112, send=74)})
 pat('HORIZON', 126, dict(W1=4, PW1=96, PWMD1=14, W2=0, C2=-12, F2=7, LV1=120, LV2=84, CUT=52, RES=12, FEGD=40, FD=66, FS=16, AD=82, AS=60, AR=70, HPF=12, VOL=106), 'C2! G2 C3 Eb3! G2 C3 Eb3 G3! Ab2 Eb3 G3! C3 Ab2! Eb3 G3 Bb3',
     ['K...K...K...K...', '..Y...Y...Y...Yy|..8...8...8...84', 'w.wwL.wwwwwwL.ww|4.55..5545.5..56'], dict(CUT=84, FEGD=30), ('delay3', 48, 50), None, [(43, lambda x: 60 + 130 * x ** 1.3)], flen=9)
 pat('MOTOR TOWN', 132, dict(W1=1, PW1=58, PWMD1=30, W2=1, PW2=70, PWMD2=-30, C2=7, F2=5, LV1=116, LV2=104, L2S=30, CUT=78, RES=8, FEGD=24, FD=70, FS=30, AA=8, AD=88, AS=50, AR=88, HPF=16, VOL=104), 'B2!:260 . . B2:120 . . A2!:260 . . . F#2:260 . . D2:180 . .',
     ['K...K...K...K...', 'y.YyyyYyyyYyyyYy|6.8467846.846784', '....L.......L..R|....8.......8..5'], dict(CUT=96), ('reverb', 44, 58), {2: dict(vol=86)})
-pat('MONO CLUB', 124, dict(FAT, CUT=44, RES=16, FEGD=48, FD=52, FS=12, AD=78, AS=60, AR=24, KEYMODE=2, PORTA=16, DSW=1, DWET=70, VOL=114, FVEL=20), 'F1!:90 . F1:50 F1:70 . . Ab1!:90 . F1:60 . . F2:50 Eb1!:90 . . C1:80',
-    ['K...K...K...K...', '..Y..yY...Y..yYy|..8..48...8..484', '....L..r.r..L..R|....8..4.3..8..4'], dict(CUT=70, FEGD=60), ('delay2', 32, 30), {1: dict(vol=118), 2: dict(vol=86), 3: dict(vol=92, send=30)}, drive=34, amp=1, dlevel=62, uni=1, det=6, swing=56)
 pat('WEST GLIDE', 93, dict(W1=0, W2=5, C2=12, LV1=70, LV2=100, E1=70, CUT=84, RES=10, FEGD=12, FD=70, FS=60, AA=4, AD=100, AS=112, AR=60, KEYMODE=2, PMODE=1, PORTA=66, VOL=108, L1S=94, L1D=48, PMD1=26, PMD2=26), 'G3!:330 . . . F3:180 . D3!:330 . . . C3:180 . D3:130 F3:130 . .',
     ['h.....h.h.......|9.....7.8.......', 'c.c.c.c.c.c.c.cO|7.5.7.5.7.5.7.56', '....l.......l...|....9.......9...'], dict(CUT=100, PORTA=80), ('delay2', 42, 46), {1: dict(vol=120), 2: dict(vol=78), 3: dict(vol=108, send=30)}, swing=58)
-pat('TAPE KEYS', 82, dict(W1=5, W2=5, C2=12, FMD=14, FM2=0, LV1=122, LV2=44, CUT=84, RES=0, FEGD=20, FD=74, FS=20, AA=0, AD=98, AS=40, AR=80, VOL=114, L1S=78, AMD=12, AVEL=20), 'D3:720 F3:620 A3:520 C4:420 . . . . G2:720 B2:620 D3:520 A3:420 . . . .',
-    ['h......h..h.....|9......7..8.....', 'c.c.c.c.c.c.c.cO|7.4.7.4.7.4.7.46', '....l.......l..l|....9.......9..3'], dict(FMD=22), ('reverb', 40, 46), {1: dict(vol=120), 2: dict(vol=74), 3: dict(vol=108, send=24)}, swing=62)
 pat('ANTHEM', 138, dict(W1=4, PW1=120, PWMD1=22, W2=0, C2=-12, F2=6, LV1=122, LV2=90, CUT=88, RES=6, FEGD=16, FD=70, FS=60, AD=96, AS=96, AR=60, HPF=14, VOL=100, uni=0), 'A2!:170 . A2:80 C3!:170 . E3:170 . D3!:170 . C3:80 E3!:260 . . A3:90 G3:90 E3:90',
     ['K...K...K...K...', 'y.Yyy.Yyy.Yyy.Yy|6.946.946.946.94', '....L.......L.LL|....9.......9.58'], dict(CUT=104), ('delay3', 48, 60), {1: dict(vol=116), 3: dict(vol=100, send=30)}, uni=1, det=7)
 pat('RAIN CITY', 72, dict(W1=0, W2=0, F1=-7, F2=7, LV1=120, LV2=120, CUT=40, RES=8, FEGD=62, FA=74, FD=104, FS=60, AA=52, AD=104, AS=118, AR=100, VOL=104, L1S=84, L1D=80, PMD1=12, PMD2=12), 'A2:1560 . E3:1360 . A3:1160 . B3:960 . C4:760 . B3:560 . E3:400 . . .',
     ['T...............|9...............', 'u.u.u.u.u.u.u.u.|3.2.3.2.3.2.3.2.', '........m......m|........6......4'], dict(CUT=60, FEGD=74), ('reverb', 84, 90), {1: dict(vol=116, send=60), 2: dict(vol=70, send=60), 3: dict(vol=90, send=84)})
-pat('BRICK 808', 142, dict(W1=5, W2=0, C2=0, LV1=127, LV2=34, FMD=6, FM2=0, CUT=62, RES=0, FEGD=26, FD=46, AD=106, AS=70, AR=50, KEYMODE=2, PMODE=1, PORTA=52, VOL=122, PEGDEP=12, PEGD=22, DSW=1, DWET=90), 'G0!:520 . . . . . G0:180 . Bb0!~ G0:200 . . F0:260 . D1:200 .',
-    ['T.....T...T.....|9.....7...8.....', 'cccccccccccccOcc|7464746474647465', '........L.......|........9.......'], dict(CUT=90, DWET=110), ('delay1', 40, 0), {1: dict(vol=108), 2: dict(vol=76), 3: dict(vol=106, send=40)}, drive=40, amp=2, dlevel=60)
-pat('DISCO BALL', 117, dict(FAT, CUT=54, RES=16, FEGD=52, FD=54, FS=14, AD=78, AS=50, AR=22, KEYMODE=2, VOL=112, FVEL=24), 'A1!:80 A2:60 A1:70 A2:60 A1!:80 A2:60 G1:70 G2:60 F1!:80 F2:60 F1:70 F2:60 G1!:80 G2:60 E1:70 E2:60',
-    ['K...K...K...K...', 'y.Y.y.Y.y.Y.y.Yy|6.9.6.9.6.9.6.95', '....L.......L..l|....9.......9..5'], dict(CUT=76, FEGD=60), ('phaser1', 12, 50), {1: dict(vol=116), 2: dict(vol=86), 3: dict(vol=98, send=20)}, uni=1, det=7)
-ORDER = ['DIRTY FUNK', 'DIRTY FUN2', 'NITE DRIVE', 'NITE DRV 2', 'HORIZON', 'MONO CLUB', 'TAPE KEYS', 'BRICK 808', 'DISCO BALL', 'MOTOR TOWN', 'WEST GLIDE', 'ANTHEM', 'RAIN CITY', 'NIGHT BUS', 'LIQUID', 'BLOCK ROCK', 'SLOW JAM', 'OPEN ROAD', 'SLOW BOWS', 'WOBBLE', 'DISCO WIRE', 'HOOVER 91', 'BRICK LANE', 'GATED SKY', 'FILTERLOOP', 'REESE', 'GHOST LEAD', 'DUSTY 88', 'BIG FLOOR', 'BRASS HALL', 'FROST PAD', 'HORN SECT', 'CLAV ALLEY', 'NEON 12', 'COLD KEYS', 'IRON WORKS', 'DEEP DIVE', 'VINYL BASS', 'MACHINE', 'WHISTLER', 'ACID RAIN', 'END TITLES', 'RUST DRONE', 'SPEED CORE']
+ORDER = ['NITE DRIVE', 'NITE DRV 2', 'NITE DRV 3', 'NITE DRV 4', 'RAIN CITY', 'LIQUID', 'OPEN ROAD', 'SLOW BOWS', 'DEEP DIVE', 'FROST PAD', 'MOTOR TOWN', 'NEON 12', 'NIGHT BUS', 'SLOW JAM', 'BRICK LANE', 'ANTHEM', 'COLD KEYS', 'HOOVER 91', 'GHOST LEAD', 'WEST GLIDE', 'DISCO WIRE', 'END TITLES', 'HORN SECT', 'CLAV ALLEY', 'SPEED CORE', 'BRASS HALL', 'WOBBLE', 'DUSTY 88', 'DIRTY FUNK', 'DIRTY FUN2', 'HORIZON', 'BIG FLOOR', 'REESE', 'RUST DRONE']
 assert sorted(ORDER) == sorted(n for n, _ in PATS), set(ORDER) ^ {n for n, _ in PATS}
 PATS.sort(key=lambda p: ORDER.index(p[0]))
 SONGS = [                                # tempo; pattern, times, pitch, tracks muted
-    (110, [('DIRTY FUNK', 2, 0, 'S'), ('DIRTY FUNK', 4, 0, ''), ('DIRTY FUN2', 2), ('DIRTY FUNK', 2), ('MONO CLUB', 4), ('DIRTY FUNK', 2, 0, '12'), ('DIRTY FUNK', 4, 0, ''), ('DIRTY FUN2', 2), ('DIRTY FUNK', 2)]),
-    (138, [('GATED SKY', 2, 0, '123'), ('GATED SKY', 2, 0, '1'), ('OPEN ROAD', 4, 0, ''), ('OPEN ROAD', 2, -2), ('OPEN ROAD', 2, 3), ('BIG FLOOR', 4, 0), ('GATED SKY', 2, 0, '123'), ('OPEN ROAD', 4, 0, ''), ('OPEN ROAD', 2, 0, 'S')]),
-    (90, [('TAPE KEYS', 2), ('BRICK LANE', 2, 0, '3'), ('BRICK LANE', 4, 0, ''), ('DUSTY 88', 4), ('CLAV ALLEY', 2, 0, '1'), ('CLAV ALLEY', 2, 0, ''), ('BRICK LANE', 4), ('TAPE KEYS', 2)])]
+    (94, [('NITE DRIVE', 1, 0, '123'), ('NITE DRV 2', 1, 0, '123'), ('NITE DRIVE', 1, 0, '123'), ('NITE DRV 2', 1, 0, '123'), ('NITE DRIVE', 1, 0, '2'), ('NITE DRV 2', 1, 0, '2'), ('NITE DRIVE', 1, 0, '2'), ('NITE DRV 2', 1, 0, '2'), ('NITE DRIVE', 1, 0, ''), ('NITE DRV 2', 1, 0, ''), ('NITE DRIVE', 1, 0, ''), ('NITE DRV 2', 1, 0, ''), ('NITE DRIVE', 1, 0, ''), ('NITE DRV 2', 1, 0, ''), ('NITE DRIVE', 1, 0, ''), ('NITE DRV 2', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, '12'), ('NITE DRV 4', 1, 0, '12'), ('NITE DRV 3', 1, 0, '12'), ('NITE DRV 4', 1, 0, '12'), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRV 3', 1, 0, ''), ('NITE DRV 4', 1, 0, ''), ('NITE DRIVE', 1, 0, '123'), ('NITE DRV 2', 1, 0, '123')]),
+    (138, [('ANTHEM', 2, 0, '123'), ('ANTHEM', 2, 0, '1'), ('OPEN ROAD', 4, 0, ''), ('OPEN ROAD', 2, -2), ('OPEN ROAD', 2, 3), ('BIG FLOOR', 4, 0), ('ANTHEM', 2, 0, '123'), ('OPEN ROAD', 4, 0, ''), ('OPEN ROAD', 2, 0, 'S')]),
+    (90, [('BRICK LANE', 2, 0, '3'), ('BRICK LANE', 4, 0, ''), ('DUSTY 88', 4), ('CLAV ALLEY', 2, 0, '1'), ('CLAV ALLEY', 2, 0, ''), ('BRICK LANE', 4), ('SLOW JAM', 2)])]
 data = []; at = []
 def steps(b, t):                         # a track: which steps play (16 bits), then each one's note, velocity, length; bit 7 of the note: both as before
     q = O['seq'] + 102 * t; on = [i for i in range(16) if not b[q + 0x56 + i]]; m = sum(1 << i for i in on); o = [m & 255, m >> 8]; was = None

@@ -1449,7 +1449,7 @@ static void live_read(void)              /* the pattern's voice, once a tick, be
 }
 static inline float lv7(float v) { v *= 1.0f / 127.0f; return v * v; }
 
-#define ROOM 0.50f                       /* room for the drums' heads: recordings have 14 dB of it. What goes over all the same, the limiter turns down (out.h) */
+#define ROOM 0.46f                       /* room for the drums' heads: recordings have 14 dB of it. What goes over all the same, the limiter turns down (out.h) */
 static uint32_t scw;
 void eng_render(int32_t *lr, uint32_t n, uint32_t master)
 {

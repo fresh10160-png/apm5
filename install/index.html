@@ -87,7 +87,7 @@ footer { border-top: 2px solid var(--orange); padding: 18px 0 40px; }
 <header><div class="wrap">
   <div class="top"><a class="half" href="../#halfbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v20H2z" fill="currentColor"/><path d="M14.25 3.25h6.5v17.5h-6.5z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>HALFBOX</a><a href="../">APM-5</a></div>
   <h1>Install APM-5</h1>
-  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. The version before it: <a href="../app/APM-5-0.3.3.apk">app 0.3.3</a>, <a href="../firmware/apm-5-0.3.3.fwsc">firmware 0.3.3</a>. Tell us what goes wrong: <a href="https://github.com/fresh10160-png/apm5/issues">issues</a>.</p>
+  <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. The version before it: <a href="../app/APM-5-0.3.3.apk">app 0.3.3</a>, <a href="../firmware/apm-5-0.3.3.fwsc">firmware 0.3.3</a>. New in 0.5.0: a cleaner, warmer mix, 36 patterns in place of 64, and a tune to make yourself, Back Room. Tell us what goes wrong: <a href="https://github.com/fresh10160-png/apm5/issues">issues</a>.</p>
   <div class="front" aria-hidden="true">
     <div class="head"><div class="led" id="led"></div><div class="name"><span id="nm"></span><small id="vs"></small></div></div>
     <div class="filter"><b>FILTER</b><div><canvas id="k1"></canvas></div></div>
@@ -121,8 +121,8 @@ footer { border-top: 2px solid var(--orange); padding: 18px 0 40px; }
   </section>
   <section class="sec"><h2 class="tag"><span class="num">2</span>App, on the Android phone</h2>
     <p>Open the downloaded file and allow installs from your browser when Android asks. It needs Android 8 or newer.</p>
-    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.4.0.apk" download>Download the app</a></p>
-    <p class="small sum">Version 0.4.0, 369 KB. SHA-256: <code>e02c2bfb2564d46a4636dcbafdae34325491d5e84598d9f590df11455cbcee60</code></p>
+    <p class="go"><a class="key" id="appkey" href="../app/APM-5-0.5.0.apk" download>Download the app</a></p>
+    <p class="small sum">Version 0.5.0, 369 KB. SHA-256: <code>b03cba14c5e607912e9a5f013e076e508cdcae93f3530f35af6d662e5cc77a35</code></p>
   </section>
   <section class="sec"><h2 class="tag"><span class="num">3</span>Join them</h2>
     <p>Close this tab, since only one page or app can hold the FM-1 at a time. With the USB-C cable in, open the app. FM-1 CONNECTED lights up and the loaded pattern appears.</p>
@@ -1153,7 +1153,7 @@ const log = (t) => {
   if (atEnd) el.scrollTop = el.scrollHeight;
 };
 let image = null, boot = null, res = null;
-const meta = {"version": "0.4.0", "product": "FM-1_57000400", "pkg": "../firmware/apm-5-0.4.0.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
+const meta = {"version": "0.5.0", "product": "FM-1_57000500", "pkg": "../firmware/apm-5-0.5.0.fwsc", "backup": false, "res": null, "boot": {"pkg": "../firmware/m-bootloader-2.4.fwsc", "version": "2.4", "sha256": "28fb1336dbff22882f545169d57afbb5a732eeb6268331aaa444f1c657b286d3"}};
 /* the firmware's own steps around an install (its site's install_app script, or none): before(midi, ui) runs before
    anything is written, may ask (ui.ask) and returns its state, or false to stop there; after(midi, ui, state) once
    the new firmware has started (it waits for it itself). A failure in after is said, the install stays done */

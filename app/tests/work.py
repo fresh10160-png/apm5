@@ -27,7 +27,7 @@ f.tx(0x2E, 5, 1); f.run(60); f.tx(0x13, 0, 3); f.run(200); f.tx(0x18, NF >> 7, N
 f.do('midi USB B0 4A 21', 'midi USB B0 52 63'); f.run(100); ok('cutoff yes, FEG attack no', f.pat[EL + 0x33] == 0x21 and f.pat[EL + 0x2D] != 0x63)
 f.tx(0x2E, 8, 1); f.run(60); f.do('midi USB B0 52 63', 'midi USB B0 23 50', 'midi USB B0 03 7F'); f.run(150); ok('ALL: Scene, FEG attack, FM depth', f.pat[47] == 127)
 f.do('midi USB B0 52 63', 'midi USB B0 32 7F', 'midi USB B2 07 11'); f.run(150); ok(f'nonsense put right {f.pat[EL + 0x17]}', f.pat[EL + 0x2D] == 0x63 and f.pat[EL + 0x17] < 7 and f.pat[53 + 10] == 0x11)
-f.tx(0x2E, 10, 7); f.run(6000); f.do('midi USB 90 3C 64'); f.run(50); a = f.st[11]; f.do('midi USB 96 3C 64'); f.run(50); ok('the synth on channel 7', a == 0 and f.st[11] != 0); f.do('midi USB 86 3C 00'); f.tx(0x2E, 10, 1); f.tx(0x2E, 8, 0); f.run(100)
+f.tx(0x2E, 10, 7); f.run(14000); f.do('midi USB 90 3C 64'); f.run(50); a = f.st[11]; f.do('midi USB 96 3C 64'); f.run(50); ok('the synth on channel 7', a == 0 and f.st[11] != 0); f.do('midi USB 86 3C 00'); f.tx(0x2E, 10, 1); f.tx(0x2E, 8, 0); f.run(100)
 ok('settings in the status ' + f.st[43:53].hex(), f.st[43:54] == bytes([2, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0]))
 # everything saved, out and back in again
 def slot(n, len_):

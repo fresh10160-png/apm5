@@ -17,7 +17,7 @@ do not match.
 
 As on the AN200, everything lives in a **pattern**: one bar that holds the synth's sound (its voice), the synth's steps, three
 rhythm tracks and the effect. Where the synth plays a melody or chords, the bass is on rhythm track 3, as in many of the AN200's
-own patterns; mute it, or put another sound on its steps. The 64 factory patterns are the presets, and you make your own out of them:
+own patterns; mute it, or put another sound on its steps. The 34 factory patterns are the presets, and you make your own out of them:
 
 1. Pick a pattern and press PLAY.
 2. Like the drums but not the synth? Change only its sound: the SOUND window over the VCOs on the phone, or HOME held and PRESETS turned on the FM-1. PATTERNS also takes only the steps or the rhythm out of another pattern. You hear it at once; the rest stays.
@@ -141,6 +141,12 @@ Hold SAVE and press OCT- or OCT+ to store the sound as Scene 1 or 2. Tap SAVE, c
 it with KNOB 1 and 2, tap SAVE again. A star means unsaved changes: choosing another pattern drops them. PROTECT on the UTILITY
 page guards patterns and Songs from being saved over.
 
+## The finish
+
+A small room round all that is not bass, the synth spread a little to both sides, and a soft curve over the lows and the middle, as on
+tape: so the mix leaves the FM-1. An AN200 has none of it. GLO, FINISH on OFF gives you the plain sound. What is added on the left is
+taken away on the right, so one loudspeaker has the plain middle back in any case.
+
 ## With other gear
 
 - One USB cable carries the sound and MIDI. The sound goes out with room to spare: peaks a few dB under full, whatever MASTER is at. GLO, page MIDI IN AND OUT, USB OUT (in the app EDIT, UTILITY, USB LEVEL) sets 6 dB less. With SPEAKER on AUTO the FM-1's own speaker rests while a phone or computer records.
@@ -157,4 +163,4 @@ page guards patterns and Songs from being saved over.
 - **Measured on recordings of an AN200:** how velocity sets their loudness, how fast they end after the gate, the Sine Bass, one hi-hat, and the balance of the whole. The recordings, 23 patterns as audio and most as MIDI too, are P. J. Drongowski's ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)). Since 0.3.1 the factory patterns keep that balance: rhythm about as loud as all the rest, bass drum, snare and hats each near where they are in the recordings, on a small speaker too. Playing the same drum notes, ours lie within 1.5 dB of theirs in the octaves of kick and hi-hat, in the middle of 22 patterns.
 - **Estimated:** the cutoff's frequencies, the filter's exact curve (three candidates fit a recorded bass equally well), the three Inner waves, distortion, the sound of the effects, three of the basses. No AN200 was at hand; a recording of its synth with known settings would settle these.
 - **The way of working:** patterns, Scenes, Pattern Select, Songs, Copy, Transpose, Roll, Top, half and double time, Utility and MIDI setup do what the manual says, under the FM-1's own keys. The choice of the synth's sound by itself is an addition.
-- **Not Yamaha's:** none of its samples or patterns are here. The rhythm sounds keep the original list's order and kinds. The bass drums, the Pick Bass and the two drone basses are public domain recordings, chosen and shaped to come close to it: thanks to Karoryfer Samples, Fugue State Audio, microlag, the Stargate DAW team, Versilian Studios, Switch Angel, Snapper4298, cubix and arctis. All the others are synthesised, and the 64 factory patterns and three factory Songs are APM-5's own.
+- **Not Yamaha's:** none of its samples or patterns are here. The rhythm sounds keep the original list's order and kinds. The bass drums, the Pick Bass and the two drone basses are public domain recordings, chosen and shaped to come close to it: thanks to Karoryfer Samples, Fugue State Audio, microlag, the Stargate DAW team, Versilian Studios, Switch Angel, Snapper4298, cubix and arctis. All the others are synthesised, and the 34 factory patterns and three factory Songs are APM-5's own.

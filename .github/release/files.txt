@@ -1,0 +1,2 @@
+b03cba14c5e607912e9a5f013e076e508cdcae93f3530f35af6d662e5cc77a35 https://fresh10160-png.github.io/apm5/app/APM-5-0.5.0.apk
+27ff2ca829a6f0833ff7e4b4b1280ac6aceab97f71b78813152df50dfdf44fb6 https://fresh10160-png.github.io/apm5/firmware/apm-5-0.5.0.fwsc

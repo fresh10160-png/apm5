@@ -24,9 +24,9 @@ It follows Yamaha's AN200 of 2001 as its manuals describe it.
 - Pattern Select from the pads, Roll, ten Songs of 256 measures
 - Thirteen effects, distortion, a three-band EQ
 - Yamaha's published SysEx addresses; opens AN200 dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved
-- The bass drums and plucked basses are public domain recordings, the other rhythm sounds synthesised, the patterns its own: no samples, patterns or code of Yamaha's
+- The bass drums, most snares, one tom and the plucked basses are made from public domain recordings, the other rhythm sounds are worked out here, the patterns are its own: no samples, patterns or code of Yamaha's
 
-[Manual](app/docs/MANUAL.md) · [The link](PROTOCOL.md) · [Who recorded the drums](app/samples/README.md) · [Licences](LICENSING.md)
+[Manual](app/docs/MANUAL.md) · [The link](PROTOCOL.md) · [Who recorded the drums](app/samples/README.md) · [Licences](LICENSING.md) · [All of the playground](https://ungiftedkids.github.io/)
 
 ## What is where
 

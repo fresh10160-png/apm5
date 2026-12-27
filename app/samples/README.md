@@ -1,6 +1,6 @@
 # Recordings
 
-The bass drums, three plucked basses and the snares among APM-5's rhythm sounds. All were given to the public domain by the people who
+The bass drums, three plucked basses, most of the snares and one tom among APM-5's rhythm sounds. All were given to the public domain by the people who
 made them, so they may be copied, changed and passed on, also in a firmware. Thank you!
 
 Each was cut, tuned, equalised and shaped once, towards the pitch, balance and length measured on the sound of the same

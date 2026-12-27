@@ -34,13 +34,16 @@ en = once(en, "screen shows UPDATING and a bar, or stays dark", "screen shows UP
 script = head + en
 body = fill(read("install.html"))
 for i in set(re.findall(r'\$\("([\w-]+)"\)', script)): assert f'id="{i}"' in body, f"installer: no #{i}"
-p.write_text('<!doctype html>\n<!-- SPDX-License-Identifier: MPL-2.0. The script: Copyright (C) 2026 Charles Vestal, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (fm1-base, web/installer.html) -->\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Install APM-5</title>\n<meta name="theme-color" content="#27506d">\n<style>\n'
+p.write_text('<!doctype html>\n<!-- SPDX-License-Identifier: MPL-2.0. The script: Copyright (C) 2026 Charles Vestal, Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments (fm1-base, web/installer.html) -->\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Install APM-5</title>\n<meta name="description" content="Put APM-5 on an M-VAVE FM-1 from Chrome or Edge, and its app on an Android phone.">\n<meta name="theme-color" content="#27506d">\n<style>\n'
              + theme("../") + read("install.css") + "</style>\n</head>\n" + body + script + "\n<script>\n" + read("panel.js") + read("install.js") + "</script>\n</body>\n</html>\n", encoding="utf-8")
 # the manual, in the same colours
 p = out / "manual/index.html"; s = p.read_text(encoding="utf-8")
 s = re.sub(r"--paper: #\w+; --sheet: #\w+; --rule: #\w+; --ink: #\w+; --muted: #\w+;", "--paper: #e9ecf2; --sheet: #d9dee8; --rule: #b3bccb; --ink: #193850; --muted: #465364;", s)
 s = re.sub(r"--hot: #\w+; --hot-t: #\w+; --cool: #\w+; --cool-t: #\w+;", "--hot: #e8a238; --hot-t: #f6e2bd; --cool: #e8a238; --cool-t: #f6e2bd;", s); s = re.sub(r"--hot-ink: #\w+;", "--hot-ink: #8f5608;", s)
 s = once(s, "</style>", 'figure.shot { flex-basis: 100%; } figure.shot img { width: 100%; image-rendering: auto; border-radius: 8px; box-shadow: none; } figure.shot img[src$="fm1.png"] { width: 280px; image-rendering: pixelated; } figcaption { max-width: none; } td:first-child { font-weight: 700; padding-right: 1.2rem; }\n</style>', None)
+# the way in: the chapters, before the first one
+heads = re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', s); assert heads[0][0] == "install", heads
+s = once(s, '<h2 id="install">', '<nav class="contents" aria-label="Contents"><h2 id="contents">Contents</h2><ol>' + "".join(f'<li><a href="#{i}">{t}</a></li>' for i, t in heads) + '</ol></nav>\n<h2 id="install">')
 p.write_text(s, encoding="utf-8")
 # the emulator, in the same colours, whatever the browser's theme, with a way home
 p = out / "emu/index.html"; s = p.read_text(encoding="utf-8")

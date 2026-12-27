@@ -5,15 +5,14 @@
 > New in 0.5.0: a cleaner, warmer mix, 36 patterns in place of 64, and a tune to make yourself, Back Room. Your own patterns and Songs stay. Where a Song of yours plays a factory pattern, it plays the one that has that number now.
 > Please report what goes wrong in the [issues](https://github.com/fresh10160-png/apm5/issues).
 
-[![APM-5: the front panel on a phone, the FM-1's screen beside it. Watch: one bar from nothing, two and a half minutes](site/img/film-play.jpg)](https://fresh10160-png.github.io/apm5/#watch)
-
 An analog-modelling groovebox for the M-VAVE FM-1 and an Android phone, played as one instrument: the FM-1 makes all the sound
 and plays alone too, the phone is the front panel. The first of the HALFBOX series, before
 [TRIODE](https://github.com/fresh10160-png/triode) and [NEXT-8](https://github.com/fresh10160-png/next-8): old grooveboxes rebuilt as two halves.
 
-**[Install](https://fresh10160-png.github.io/apm5/install/)** the firmware and the app from one page ·
-**[Listen, watch, read](https://fresh10160-png.github.io/apm5/)** ·
-**[Try the FM-1 half in the browser](https://fresh10160-png.github.io/apm5/emu/)**
+[![APM-5: the front panel on a phone, the FM-1's screen beside it. Watch: one bar from nothing, two and a half minutes](site/img/film-play.jpg)](https://fresh10160-png.github.io/apm5/#watch)
+
+**[Install](https://fresh10160-png.github.io/apm5/install/)** · **[Listen, watch, read](https://fresh10160-png.github.io/apm5/)** ·
+**[Try it in the browser](https://fresh10160-png.github.io/apm5/emu/)** · **[Manual](https://fresh10160-png.github.io/apm5/manual/)** · **[All of the playground](https://ungiftedkids.github.io/)**
 
 It follows Yamaha's AN200 of 2001 as its manuals describe it.
 
@@ -26,18 +25,7 @@ It follows Yamaha's AN200 of 2001 as its manuals describe it.
 - Yamaha's published SysEx addresses; opens AN200 dumps, AN1x voices and MIDI files of patterns that you have, and backs up all you saved
 - The bass drums, most snares, one tom and the plucked basses are made from public domain recordings, the other rhythm sounds are worked out here, the patterns are its own: no samples, patterns or code of Yamaha's
 
-[Manual](app/docs/MANUAL.md) · [The link](PROTOCOL.md) · [Who recorded the drums](app/samples/README.md) · [Licences](LICENSING.md) · [All of the playground](https://ungiftedkids.github.io/)
-
-## What is where
-
-| | |
-|---|---|
-| `app/` | the firmware: `dsp/engine.c` the sound and the sequencer, `app.c` panel, screen, MIDI, SysEx, the phone |
-| `app/tools/` | makes the rhythm sounds (from the numbers in `drum_fit.py` and `drum_hits.py`, and the recordings in `app/samples/`) and the factory patterns |
-| `app/tests/` | scripts for the simulator, the phone link (`phone.py`, `work.py`), measurements (`level.py`, `solo.py`) |
-| `android/` | the app, in Kotlin |
-| `site/` | the site: `make.py` |
-| `base/` | [fm1-base](https://github.com/charlesvestal/fm1-base), a submodule |
+[The link](PROTOCOL.md) · [Who recorded the drums](app/samples/README.md) · [Licences](LICENSING.md)
 
 ## Tested
 
@@ -49,6 +37,17 @@ versions have been played on a real FM-1 and phone; 0.5.0 has not been confirmed
 - Measured: the rhythm sounds, on Legowelt's single hits of the DX200, which has the same ones ([archive.org](https://archive.org/details/SAMPLES-Legowelt-YamahaDX200Samples)), and on P. J. Drongowski's recordings of an AN200 ([sandsoftwaresound.net](https://sandsoftwaresound.net/yamaha-an-200-crate-digging/)).
 - Fitted to how 192 of Yamaha's AN1x voices are set: envelope times, LFO speeds, FM strength, resonance.
 - Estimated: the filter's frequencies and exact curve, the distortion, the sound of the effects.
+
+## What is where
+
+| | |
+|---|---|
+| `app/` | the firmware: `dsp/engine.c` the sound and the sequencer, `app.c` panel, screen, MIDI, SysEx, the phone |
+| `app/tools/` | makes the rhythm sounds (from the numbers in `drum_fit.py` and `drum_hits.py`, and the recordings in `app/samples/`) and the factory patterns |
+| `app/tests/` | scripts for the simulator, the phone link (`phone.py`, `work.py`), measurements (`level.py`, `solo.py`) |
+| `android/` | the app, in Kotlin |
+| `site/` | the site: `make.py` |
+| `base/` | [fm1-base](https://github.com/charlesvestal/fm1-base), a submodule |
 
 ## Build
 

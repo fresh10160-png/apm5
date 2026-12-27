@@ -1,8 +1,4 @@
 /* APM-5's pages: the instrument's own front. Navy metal, orange bands, an LED window, grey pads lit red. SPDX-License-Identifier: MPL-2.0 */
-@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(FONTS/Barlow-400.woff2) format("woff2"); }
-@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(FONTS/Barlow-600.woff2) format("woff2"); }
-@font-face { font-family: BarlowSC; font-weight: 600; font-display: swap; src: url(FONTS/BarlowSemiCondensed-600.woff2) format("woff2"); }
-@font-face { font-family: BarlowSC; font-weight: 700; font-display: swap; src: url(FONTS/BarlowSemiCondensed-700.woff2) format("woff2"); }
 :root { --navy: #193850; --hi: #27506d; --lo: #10293b; --deep: #0b1e2e; --print: #f3f6fa; --soft: #c0d2e1; --orange: #eda63c; --ink: #12171d; --sil: #e3e7ee; --sil2: #cad1df; --red: #ff282c; --black: #0a0a0c; --amber: #ffd28a; color-scheme: dark; }
 * { box-sizing: border-box; }
 html { background: #081019; }

@@ -3,7 +3,7 @@
 """APM-5's site: fm1-base's (the installer, the manual, the emulator), with this folder's front page, look and the app.
 
   site/make.py VERSION APK DEMO_MP3 FILM_MP4 OUT_DIR      after ./build.sh --release VERSION and ./build.sh --web --release VERSION"""
-import hashlib, json, re, shutil, subprocess, sys
+import base64, hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent; ROOT = HERE.parent
 TESTED = "In a simulator, on an emulation of the FM-1's chip, and the app against the same firmware. Earlier versions have been played on a real FM-1 and phone; {{VERSION}} has not been confirmed there yet."
@@ -52,4 +52,14 @@ p = out / "emu/index.html"; s = p.read_text(encoding="utf-8")
 s = once(s, "</style>", ':root, :root:not([data-theme="light"]) { --ground: #193850; --ink: #f3f6fa; --muted: #c4d5e4; --rule: #3a5c76; --accent: #e8a238; --teal: #e8a238; --card: #122b40; --bad: #ff9a8f; --focus: #ffd28a; color-scheme: dark; }\n</style>', None)
 s = once(s, "<h1>APM-5</h1>", '<p><a href="../">APM-5</a></p>\n  <h1>The FM-1 half, in the browser</h1>\n  <p>The same code the FM-1 runs. The phone\'s panel is not here: it needs the app and a real FM-1.</p>')
 p.write_text(s, encoding="utf-8")
+# the fonts inside the pages, and nothing drawn before they are ready: no other font shows first
+def fonts(narrow):
+    face = lambda family, weight, f: f'@font-face {{ font-family: {family}; font-weight: {weight}; font-display: block; src: url(data:font/woff2;base64,{base64.b64encode((out / "fonts" / (f + ".woff2")).read_bytes()).decode()}) format("woff2"); }}\n'
+    return ("<style>\n" + face("Barlow", 400, "Barlow-400") + face("Barlow", 600, "Barlow-600") + face(narrow, 600, "BarlowSemiCondensed-600") + face(narrow, 700, "BarlowSemiCondensed-700") + ".wait body { visibility: hidden; }\n</style>\n"
+            '<script>(d => { const c = d.documentElement.classList, go = () => c.remove("wait"); c.add("wait"); setTimeout(go, 1000); Promise.all([...d.fonts].map(f => f.load())).then(go, go); })(document);</script>\n')
+for page, narrow in (("index.html", "BarlowSC"), ("install/index.html", "BarlowSC"), ("emu/index.html", "'Barlow Semi Condensed'"), ("backup/index.html", "'Barlow Semi Condensed'")):
+    p = out / page
+    if not p.exists(): continue
+    s = p.read_text(encoding="utf-8").replace('<link rel="stylesheet" href="../fonts/fonts.css">\n', ""); assert "<style>" in s, page
+    p.write_text(s.replace("<style>", fonts(narrow) + "<style>", 1), encoding="utf-8")
 print("site:", sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) // 1024, "KB")

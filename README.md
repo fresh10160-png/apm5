@@ -1,5 +1,7 @@
 # APM-5
 
+**It comes in two halves. [1. The firmware, for the FM-1](https://fresh10160-png.github.io/apm5/install/) · [2. The app, for the Android phone](https://github.com/fresh10160-png/apm5/releases/download/v0.5.0/APM-5-0.5.0.apk)**
+
 > **Version 0.5.0 is a test version.** It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet.
 > Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. Before it: [0.3.3](https://fresh10160-png.github.io/apm5/app/APM-5-0.3.3.apk), with [its firmware](https://fresh10160-png.github.io/apm5/firmware/apm-5-0.3.3.fwsc).
 > New in 0.5.0: a cleaner, warmer mix, 36 patterns in place of 64, and a tune to make yourself, Back Room. Your own patterns and Songs stay. Where a Song of yours plays a factory pattern, it plays the one that has that number now.

@@ -28,7 +28,7 @@ p = out / "install/index.html"; s = p.read_text(encoding="utf-8")
 script = s[s.index('<script type="module">'):s.index("</script>", s.index('<script type="module">')) + 9]
 en = script.index("  en: {"); head, en = script[:en], script[en:]
 en = once(en, 'confirmbak: "Installing can lose what APM-5 has saved."', 'confirmbak: "Installing can lose sounds and patterns saved on the FM-1, by APM-5 or by the firmware on it now. That firmware\'s own page may offer a backup."')
-en = once(en, 'reboot: "Restarting", done: "Done"', 'reboot: "Restarting", done: "Done. APM-5 is on the FM-1. Now step 2, the app."')
+en = once(en, 'reboot: "Restarting", done: "Done"', 'reboot: "Restarting", done: "Done. APM-5 is on the FM-1. That is one half. The other is the app on your phone."')
 en = once(en, 'close other apps and browser tabs that use MIDI (another firmware\'s installer or editor)', 'close the APM-5 app and any other app or browser tab that uses MIDI')
 en = once(en, "screen shows UPDATING and a bar, or stays dark", "screen shows UPDATING and sixteen steps that fill, or stays dark")
 script = head + en

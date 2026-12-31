@@ -20,7 +20,9 @@ header .wrap { padding-top: 14px; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 14px; font-size: 18px; }
 h1 { font-size: clamp(33px, 7.4vw, 58px); font-weight: 700; margin: 26px 0 10px; max-width: 20ch; }
 .lede { font-size: 20px; max-width: 46ch; margin: 0 0 24px; }
-.keys { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 34px; }
+.halves { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 560px; margin: 0 0 18px; }
+.halves .key { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; padding: 18px 16px 12px; text-align: left; line-height: 1.2; }
+.halves small { font: 400 14px/1.3 Barlow, sans-serif; } .alt { margin: 0 0 32px; }
 .hero { display: block; width: 100%; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #070b0f; margin: 0 0 34px; background: #000; }
 .film { display: block; width: 100%; max-width: 22rem; height: auto; border-radius: 10px; box-shadow: 0 0 0 3px #070b0f; margin: 0 0 14px; background: #000; }
 .steps { display: grid; gap: 26px; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
@@ -52,7 +54,8 @@ nav { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 14px; font-weig
   <h1>An analog-modelling groovebox in two halves</h1>
   <p class="lede">Your FM-1 makes the sound. Your Android phone is the front panel. One USB cable makes them one instrument.</p>
   <p class="test" id="test"><b>This is a test version.</b> It runs in a simulator and on an emulated FM-1. Nobody has tried it on a real one yet. Coming from APM-5 0.3, put the new app on first and open it with the FM-1 connected, until it says that your patterns are kept. Only then install the firmware: it has room for 36 patterns, the others stay on the phone. The last one before the test versions: <a href="app/APM-5-0.3.3.apk">app 0.3.3</a>, <a href="firmware/apm-5-0.3.3.fwsc">firmware 0.3.3</a>. Tell us what goes wrong: <a href="{{REPO}}/issues">issues</a>.</p>
-  <div class="keys"><a class="key on" href="install/">Install</a><a class="key" href="emu/">Try the FM-1 half in the browser</a></div>
+  <div class="halves"><a class="key on" href="install/"><span>1 Firmware</span><small>for the FM-1</small></a><a class="key on" href="{{REPO}}/releases/download/v{{VERSION}}/{{APK}}" download><span>2 App</span><small>for the phone, {{APKSIZE}} KB</small></a></div>
+  <p class="alt"><a href="emu/">Try the FM-1 half in the browser</a></p>
   <img class="hero" src="img/apm-5.jpg" width="1600" height="1091" alt="APM-5, FM-1 plus phone: the front panel on a phone and the FM-1's screen beside it, lit in the dark">
 </div></header>
 <main class="wrap">
